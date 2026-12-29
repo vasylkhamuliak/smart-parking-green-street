@@ -6,7 +6,7 @@ A map for shared yards where parking spaces belong to nobody. The goal is to let
 see what is free, how fresh that information is, who is blocking them and how to drive out.
 
 This is a personal learning project, built stage by stage with AI agents.
-The interface is in Ukrainian. The code and documentation are in English.
+The interface is in Ukrainian and English. The code and documentation are in English.
 
 ![The layout editor with a fictional yard: a building, trees, parking zones, cars and side lengths](docs/assets/editor.png)
 
@@ -18,9 +18,10 @@ The first module, the Parking Layout Editor, works:
 - add entrances, fences, barriers, obstacles, and allowed and forbidden parking zones;
 - import a JSON plan, save it and continue later;
 - invalid geometry is rejected by the same rules in the browser and on the server;
-- simultaneous edits are detected instead of silently overwritten.
+- simultaneous edits are detected instead of silently overwritten;
+- the interface works in Ukrainian and English, and switching keeps unsaved edits.
 
-An English version of the interface, accounts, the residents' map with parking sessions, statistics
+Accounts, the residents' map with parking sessions, statistics
 in Python, Telegram notifications, a 3D view and photo recognition are planned. See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone, and the [idea and decisions](docs/ideas/parking-map.md).
 
@@ -82,7 +83,7 @@ Docker Desktop is the only requirement.
 make up
 ```
 
-Open http://localhost:3080 and choose **Відкрити демо** to see a fictional yard with 19 cars. The demo stays in the browser
+Open http://localhost:3080 and choose **Open the demo** (**Відкрити демо**) to see a fictional yard with 19 cars. The demo stays in the browser
 until you save it, and it never replaces a saved yard. The first start builds images and takes a few minutes.
 http://localhost:3080/api/health answers `ok` when the API reaches the database.
 No `.env` file is needed; copy `.env.example` to `.env` to change the port or the
@@ -96,7 +97,8 @@ local database credentials.
 | `make migrate` | Apply database migrations by hand |
 
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
-Run `make up` again after changing dependencies or configuration files.
+Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
+Otherwise the running container lacks the new packages and shows `Module not found`.
 
 ## Checks
 

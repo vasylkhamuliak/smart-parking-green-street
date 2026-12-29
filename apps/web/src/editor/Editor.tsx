@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
+import { useTranslations } from 'next-intl';
+import { LanguageSwitch } from '../i18n/Language';
 import { Check, ChevronDown, CloudOff, FolderOpen, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
-import type { ApiError } from '@spgs/shared';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
 import { Dialog } from './Dialogs';
 import { Inspector } from './Inspector';
 import { Toolbar } from './Toolbar';
-import { locate, messages } from './issues';
+import { locate } from './issues';
 import { base, boundary, remove, translate, type Target } from './objects';
 import { dirty, forServer, initial, reducer } from './state';
 import type { Source } from './Workspace';
@@ -21,15 +22,8 @@ interface Props {
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-const errors: Record<ApiError['error']['code'], string> = {
-  invalid_request: 'Сервер не прийняв запит.',
-  not_found: 'Цей двір видалено. Можна зберегти копію.',
-  revision_conflict: 'На сервері вже є новіша версія двору. Якщо завантажити її, локальні зміни буде втрачено.',
-  payload_too_large: 'Файл завеликий. Зменште кількість об’єктів.',
-  invalid_yard: 'Перевірте позначені помилки.',
-  internal: 'Не вдалося зберегти. Перевірте з’єднання.',
-};
 export function Editor({ source, busy, changed, open, reload, cancelNew }: Props) {
+  const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
@@ -59,14 +53,13 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
     changed.current = unsaved && !untouched;
   }, [changed, unsaved, untouched]);
   const select = (target: Target) => send({ type: 'select', target });
-  const jump = (t: Target) => {
+  const jump = (target: Target) => {
     show(false);
-    select(t);
-    canvas.current?.jump(t);
+    select(target);
+    canvas.current?.jump(target);
   };
   function cancel() {
-    if (creating && drawing.length >= 3 && !window.confirm('Скасувати малювання? Усі точки контуру буде втрачено.'))
-      return;
+    if (creating && drawing.length >= 3 && !window.confirm(t('canvas.discard'))) return;
     if (creating) cancelNew(doc.yard.name);
     else select(boundary);
   }
@@ -172,22 +165,17 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-  const status = saving
-    ? 'Збереження…'
-    : failure
-      ? 'Не збережено'
-      : untouched
-        ? 'Демо, не збережено'
-        : unsaved
-          ? 'Незбережені зміни'
-          : 'Збережено';
+  const status = t(
+    `status.${saving ? 'saving' : failure ? 'failed' : untouched ? 'demo' : unsaved ? 'unsaved' : 'saved'}`,
+  );
+  const countKey = validation.warnings.length >= WARNING_LIMIT ? 'notices.countOrMore' : 'notices.count';
   return (
     <>
       <header inert={busy}>
         <button
           className="yard-name"
           title={doc.yard.name}
-          aria-label="Двори"
+          aria-label={t('yards.title')}
           onClick={() => open(revision ? state.id : '')}
           disabled={!!saving}
         >
@@ -197,24 +185,30 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         </button>
         <i />
         <button
-          aria-label="Скасувати"
-          title="Скасувати (⌘/Ctrl Z)"
+          aria-label={t('header.undo')}
+          title={t('header.undoHint')}
           disabled={!state.past.length && !drawing.length}
           onClick={back}
         >
           <Undo2 />
         </button>
         <button
-          aria-label="Повторити"
-          title="Повторити (⌘/Ctrl ⇧ Z)"
+          aria-label={t('header.redo')}
+          title={t('header.redoHint')}
           disabled={!state.future.length || !!drawing.length}
           onClick={() => send({ type: 'redo' })}
         >
           <Redo2 />
         </button>
         <div className="spacer" />
+        <LanguageSwitch />
         {!!notices.length && (
-          <button className={blocking.length ? 'danger' : ''} aria-label="Зауваження" onClick={() => show(true)}>
+          <button
+            className={'notices ' + (blocking.length ? 'danger' : '')}
+            data-testid="notices"
+            aria-label={t(countKey, { count: notices.length })}
+            onClick={() => show(true)}
+          >
             <TriangleAlert />
             {notices.length}
             {validation.warnings.length >= WARNING_LIMIT && '+'}
@@ -226,27 +220,27 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         </span>
         <button
           className="primary save"
-          title="Зберегти (⌘/Ctrl S)"
-          aria-label="Зберегти"
+          title={t('header.saveHint')}
+          aria-label={t('header.save')}
           disabled={!!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag}
           onClick={() => void save()}
         >
           <Save />
-          <span>Зберегти</span>
+          <span>{t('header.save')}</span>
         </button>
       </header>
       {failure && (
         <div className="failure floating" role="alert" inert={busy}>
-          <span>{errors[failure.code]}</span>
+          <span>{t(`saveError.${failure.code}`)}</span>
           {failure.code === 'revision_conflict' ? (
             <>
-              <button onClick={() => reload(state.id)}>Завантажити новішу версію</button>
-              <button onClick={() => void save(failure.currentRevision)}>Перезаписати</button>
+              <button onClick={() => reload(state.id)}>{t('saveError.load')}</button>
+              <button onClick={() => void save(failure.currentRevision)}>{t('saveError.overwrite')}</button>
             </>
           ) : failure.code === 'not_found' ? (
-            <button onClick={() => void save(0, true)}>Зберегти копію</button>
+            <button onClick={() => void save(0, true)}>{t('saveError.copy')}</button>
           ) : (
-            <button onClick={() => void save()}>Спробувати ще раз</button>
+            <button onClick={() => void save()}>{t('saveError.again')}</button>
           )}
         </div>
       )}
@@ -256,7 +250,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         <Inspector state={state} send={send} jump={jump} />
       </div>
       {issues && (
-        <Dialog title={blocking.length ? 'Виправте перед збереженням' : 'Зауваження'} close={() => show(false)}>
+        <Dialog title={t(blocking.length ? 'notices.blocking' : 'notices.title')} close={() => show(false)}>
           <div className="object-list issues">
             {notices.map((issue, i) => {
               const target = locate(doc, issue);
@@ -264,11 +258,11 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
                 <button key={i} onClick={() => jump(target)}>
                   <TriangleAlert className={issue.severity === 'error' ? 'danger' : ''} />
                   <span>
-                    {messages[issue.code]}{' '}
+                    {t(`issues.${issue.code}`)}{' '}
                     {target.vertex !== undefined
-                      ? 'Вершина ' + (target.vertex + 1)
+                      ? t('inspector.vertex', { n: target.vertex + 1 })
                       : target.edge !== undefined
-                        ? 'Сторона ' + (target.edge + 1)
+                        ? t('inspector.side', { n: target.edge + 1 })
                         : ''}
                   </span>
                 </button>

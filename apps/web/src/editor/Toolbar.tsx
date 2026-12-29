@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { DoorOpen, Fence, Hand, MousePointer2, SquareDashed, Trees } from 'lucide-react';
 import { kinds, lists, options, type Tool } from './objects';
 import type { Send, State } from './state';
 import { Dialog } from './Dialogs';
 const groups = {
-  entrances: [DoorOpen, 'Проїзди'],
-  barriers: [Fence, 'Огорожі й шлагбауми'],
-  obstacles: [Trees, 'Перешкоди'],
-  parkingZones: [SquareDashed, 'Зони паркування'],
+  entrances: DoorOpen,
+  barriers: Fence,
+  obstacles: Trees,
+  parkingZones: SquareDashed,
 } as const;
 export function Toolbar({ state, send }: { state: State; send: Send }) {
+  const t = useTranslations();
   const [menu, show] = useState<keyof typeof groups | null>(null);
   const busy = state.tool === 'boundary';
   const choose = (tool: Tool) => {
@@ -18,10 +20,10 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
     requestAnimationFrame(() => document.querySelector<SVGSVGElement>('.canvas')?.focus());
   };
   return (
-    <nav className="tools floating" aria-label="Інструменти">
+    <nav className="tools floating" aria-label={t('tools.title')}>
       <button
-        title="Вибрати (V)"
-        aria-label="Вибрати"
+        title={t('tools.selectHint')}
+        aria-label={t('tools.select')}
         disabled={busy}
         aria-pressed={state.tool === 'select'}
         onClick={() => choose('select')}
@@ -29,8 +31,8 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
         <MousePointer2 />
       </button>
       <button
-        title="Переміщати карту (H)"
-        aria-label="Переміщати карту"
+        title={t('tools.panHint')}
+        aria-label={t('tools.pan')}
         disabled={busy}
         aria-pressed={state.tool === 'pan'}
         onClick={() => choose('pan')}
@@ -39,8 +41,9 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
       </button>
       <i />
       {lists.map((list) => {
-        const [Icon, label] = groups[list];
-        const active = options.some((k) => k === state.tool && kinds[k][0] === list);
+        const Icon = groups[list];
+        const label = t(`tools.${list}`);
+        const active = options.some((k) => k === state.tool && kinds[k] === list);
         return (
           <button
             key={list}
@@ -55,13 +58,13 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
         );
       })}
       {menu && (
-        <Dialog title={groups[menu][1]} close={() => show(null)}>
+        <Dialog title={t(`tools.${menu}`)} close={() => show(null)}>
           <div className="object-list">
             {options
-              .filter((k) => kinds[k][0] === menu)
+              .filter((k) => kinds[k] === menu)
               .map((k) => (
                 <button key={k} onClick={() => choose(k)}>
-                  {kinds[k][1]}
+                  {t(`kinds.${k}`)}
                 </button>
               ))}
           </div>

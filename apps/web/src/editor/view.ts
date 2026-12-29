@@ -1,4 +1,5 @@
 import { boundsOf, type Point } from '@spgs/yard';
+import type { Locale } from '../i18n/locale';
 
 export function address(id?: string) {
   history.replaceState(null, '', (id ? '/yards/' + encodeURIComponent(id) : '/') + location.search);
@@ -42,16 +43,23 @@ export function step(scale: number, pixels = 18) {
   const power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].find((n) => n * power >= raw)! * power;
 }
-export function parseNumber(raw: string) {
+/** Accepts a decimal comma and a decimal point in every language. */
+export function parseNumber(raw: string, locale: Locale) {
   const text = raw.trim();
+  // In English "1,200" means 1200, so reading it as 1.2 would be a silent mistake.
+  if (locale === 'en' && /^[+-]?[1-9]\d{0,2},\d{3}$/.test(text)) return;
   if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) return;
   const n = Number(text.replace(',', '.'));
   if (Number.isFinite(n)) return n;
 }
-const formats = new Map<number, Intl.NumberFormat>();
-export function format(n: number, precision = 2) {
+const formats = new Map<string, Intl.NumberFormat>();
+export function format(n: number, locale: Locale, precision = 2) {
   const digits = Math.min(12, Math.max(precision, n === 0 ? 0 : 1 - Math.floor(Math.log10(Math.abs(n)))));
-  if (!formats.has(digits))
-    formats.set(digits, new Intl.NumberFormat('uk-UA', { maximumFractionDigits: digits, useGrouping: false }));
-  return formats.get(digits)!.format(n);
+  const key = locale + digits;
+  let formatter = formats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, useGrouping: false });
+    formats.set(key, formatter);
+  }
+  return formatter.format(n);
 }

@@ -1,8 +1,10 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { snapPoint, type Point } from '@spgs/yard';
+import { useTranslations } from 'next-intl';
 import { Check, Magnet, Maximize, Minus, Plus, Undo2, X } from 'lucide-react';
 import { create, footprint, kinds, points, type Target } from './objects';
-import { center, distance, fit, format, middle, screen, step, world, zoom, type Size, type View } from './view';
+import { center, distance, fit, middle, screen, step, world, zoom, type Size, type View } from './view';
+import { useNumbers } from '../i18n/numbers';
 import { useGestures } from './gestures';
 import { coords } from './Symbols';
 import { Scene } from './Scene';
@@ -21,6 +23,8 @@ interface Props {
   cancel: () => void;
 }
 export function Canvas({ state, send, ref, cancel }: Props) {
+  const t = useTranslations();
+  const numbers = useNumbers();
   const svg = useRef<SVGSVGElement>(null);
   const size = useRef<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 20 });
@@ -36,16 +40,8 @@ export function Canvas({ state, send, ref, cancel }: Props) {
   const initial = useRef(outline);
   const snap = magnet ? step(view.scale, 4) : 0;
   const scale = step(view.scale, 40);
-  const scaleText =
-    scale >= 1000
-      ? format(scale / 1000) + ' км'
-      : scale < 0.01
-        ? format(scale * 1000) + ' мм'
-        : scale < 1
-          ? format(scale * 100) + ' см'
-          : format(scale) + ' м';
   const kind = tool === 'select' || tool === 'pan' || tool === 'boundary' ? null : tool;
-  const list = kind ? kinds[kind][0] : null;
+  const list = kind ? kinds[kind] : null;
   const region = list === 'obstacles' || list === 'parkingZones';
   const multi = tool === 'boundary' || list === 'barriers' || (region && polygon);
   const enough = drawing.length >= (list === 'barriers' ? 2 : 3);
@@ -74,9 +70,9 @@ export function Canvas({ state, send, ref, cancel }: Props) {
     snap,
     finish,
     cancelDrag,
-    jump(t) {
-      const path = points(doc, t);
-      const p = path[t.vertex ?? t.edge ?? -1];
+    jump(target) {
+      const path = points(doc, target);
+      const p = path[target.vertex ?? target.edge ?? -1];
       if (path.length) {
         const next = fit(path, size.current);
         const at = p ?? world(next, center(size.current));
@@ -147,12 +143,12 @@ export function Canvas({ state, send, ref, cancel }: Props) {
   const mid = last && marker ? middle(screen(view, last), marker) : null;
   const measured = last && previous ? middle(screen(view, previous), screen(view, last)) : null;
   return (
-    <section className="map" aria-label="Робоча область">
+    <section className="map" aria-label={t('canvas.area')}>
       <svg
         {...handlers}
         ref={svg}
         className={'canvas ' + (kind || multi ? 'drawing' : tool)}
-        aria-label="Карта двору"
+        aria-label={t('canvas.map')}
         role="application"
         tabIndex={0}
         onKeyDown={(e) => {
@@ -192,7 +188,7 @@ export function Canvas({ state, send, ref, cancel }: Props) {
             ))}
             {last && previous && measured && (!marker || !cursor || distance(last, cursor) < 1e-8) && (
               <text x={measured.x} y={measured.y - 12} textAnchor="middle" className="measure">
-                {format(distance(last, previous))} м
+                {numbers.metres(distance(last, previous))}
               </text>
             )}
             {marker && <circle cx={marker.x} cy={marker.y} r={4} />}
@@ -206,7 +202,7 @@ export function Canvas({ state, send, ref, cancel }: Props) {
                   strokeDasharray="5 4"
                 />
                 <text x={mid.x} y={mid.y - 12} textAnchor="middle" className="measure">
-                  {format(distance(last, cursor))} м
+                  {numbers.metres(distance(last, cursor))}
                 </text>
               </>
             )}
@@ -216,8 +212,10 @@ export function Canvas({ state, send, ref, cancel }: Props) {
       {(multi || kind) && (
         <div className="drawing-bar floating">
           <span>
-            {tool === 'boundary' ? 'Контур' : kind ? kinds[kind][1] : ''} ·{' '}
-            {multi ? 'Додайте точки' : list === 'entrances' ? 'Виберіть сторону' : 'Вкажіть місце'}
+            {t('canvas.hint', {
+              shape: kind ? t(`kinds.${kind}`) : t('canvas.outline'),
+              action: t(multi ? 'canvas.addPoints' : list === 'entrances' ? 'canvas.chooseSide' : 'canvas.choosePlace'),
+            })}
           </span>
           {region && (
             <button
@@ -227,13 +225,13 @@ export function Canvas({ state, send, ref, cancel }: Props) {
               }}
               aria-pressed={polygon}
             >
-              За точками
+              {t('newYard.points')}
             </button>
           )}
           {multi && (
             <>
               <button
-                aria-label="Прибрати останню точку"
+                aria-label={t('canvas.removePoint')}
                 disabled={!drawing.length}
                 onClick={() => send({ type: 'draw', drawing: drawing.slice(0, -1) })}
               >
@@ -241,37 +239,37 @@ export function Canvas({ state, send, ref, cancel }: Props) {
               </button>
               <button className="primary" disabled={!enough} onClick={finish}>
                 <Check />
-                Готово
+                {t('canvas.done')}
               </button>
             </>
           )}
-          <button aria-label="Скасувати малювання" onClick={cancel}>
+          <button aria-label={t('canvas.cancel')} onClick={cancel}>
             <X />
           </button>
         </div>
       )}
       <div className="map-bottom">
         <div className="scale" style={{ width: scale * view.scale }}>
-          <span>{scaleText}</span>
+          <span>{numbers.scale(scale)}</span>
         </div>
         <div className="zoom floating">
           <button
-            aria-label="Прив’язка до сітки"
+            aria-label={t('canvas.snap')}
             aria-pressed={magnet}
-            title="Прив’язка до сітки"
+            title={t('canvas.snap')}
             onClick={() => setMagnet(!magnet)}
           >
             <Magnet />
-            <span>{snap ? format(snap) + ' м' : 'Вимк.'}</span>
+            <span>{snap ? numbers.metres(snap) : t('canvas.snapOff')}</span>
           </button>
           <i />
-          <button aria-label="Зменшити" title="Зменшити" onClick={() => magnify(0.8)}>
+          <button aria-label={t('canvas.zoomOut')} title={t('canvas.zoomOut')} onClick={() => magnify(0.8)}>
             <Minus />
           </button>
-          <button aria-label="Збільшити" title="Збільшити" onClick={() => magnify(1.25)}>
+          <button aria-label={t('canvas.zoomIn')} title={t('canvas.zoomIn')} onClick={() => magnify(1.25)}>
             <Plus />
           </button>
-          <button aria-label="Вмістити у вікно" title="Вмістити у вікно" onClick={reset}>
+          <button aria-label={t('canvas.fit')} title={t('canvas.fit')} onClick={reset}>
             <Maximize />
           </button>
         </div>

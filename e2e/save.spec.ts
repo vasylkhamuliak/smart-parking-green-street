@@ -14,6 +14,7 @@ import {
   test,
   unique,
   yardName,
+  tr,
 } from './support.ts';
 
 async function moveVertex(page: Page, n: number, x: number, y: number) {
@@ -35,13 +36,13 @@ test('a self-intersecting outline is not saved until it is fixed', async ({ page
   await moveVertex(page, 2, 15, 30);
   await expect(button(page, 'Зберегти')).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+s');
-  const dialog = page.getByRole('dialog', { name: 'Виправте перед збереженням' });
-  await expect(dialog).toContainText('Сторони перетинаються. Перемістіть вершину.');
-  await dialog.getByRole('button', { name: 'Закрити' }).click();
+  const dialog = page.getByRole('dialog', { name: tr('Виправте перед збереженням') });
+  await expect(dialog).toContainText(tr('Сторони перетинаються. Перемістіть вершину.'));
+  await dialog.getByRole('button', { name: tr('Закрити') }).click();
   expect(writes).toEqual([]);
 
   await moveVertex(page, 2, 32, 0);
-  await expect(button(page, 'Зауваження')).toHaveCount(0);
+  await expect(page.getByTestId('notices')).toHaveCount(0);
   await save(page);
   const record = await stored(request, yard.id);
   expect(record.revision).toBe(2);
@@ -61,7 +62,9 @@ test.describe('a newer revision saved elsewhere', () => {
       d.yard.name = theirs;
     });
     await button(page, 'Зберегти').click();
-    await expect(failure(page)).toContainText('На сервері вже є новіша версія двору.');
+    await expect(failure(page)).toContainText(
+      tr('На сервері вже є новіша версія двору. Якщо завантажити її, локальні зміни буде втрачено.'),
+    );
     await expect(button(page, 'Завантажити новішу версію')).toBeVisible();
     await expect(button(page, 'Перезаписати')).toBeVisible();
     // Until a choice is made both versions are intact.
@@ -97,7 +100,9 @@ test.describe('a newer revision saved elsewhere', () => {
       d.yard.name = unique('Ще новіша назва');
     });
     await button(page, 'Перезаписати').click();
-    await expect(failure(page)).toContainText('На сервері вже є новіша версія двору.');
+    await expect(failure(page)).toContainText(
+      tr('На сервері вже є новіша версія двору. Якщо завантажити її, локальні зміни буде втрачено.'),
+    );
     await expect(field(page, 'Назва двору')).toHaveValue(mine);
     expect((await stored(request, yard.id)).document).toEqual(newest.document);
   });
@@ -115,7 +120,7 @@ test.describe('a network failure during save', () => {
     const url = '**/api/yards/' + yard.id;
     await page.route(url, (route) => route.abort());
     await button(page, 'Зберегти').click();
-    await expect(failure(page)).toContainText('Не вдалося зберегти. Перевірте з’єднання.');
+    await expect(failure(page)).toContainText(tr('Не вдалося зберегти. Перевірте з’єднання.'));
     await expect(status(page, 'Не збережено')).toBeVisible();
     await expect(field(page, 'Назва двору')).toHaveValue(name);
     expect((await stored(request, yard.id)).revision).toBe(1);
@@ -153,7 +158,10 @@ test.describe('a write succeeds but its response is lost', () => {
     await open(page, existing);
     await yardName(page).click();
     await button(page, 'Створити двір').click();
-    await page.getByRole('dialog').getByRole('textbox', { name: 'Назва двору' }).fill(name);
+    await page
+      .getByRole('dialog')
+      .getByRole('textbox', { name: tr('Назва двору') })
+      .fill(name);
     await button(page, 'Прямокутник').click();
     await button(page, 'Створити прямокутник').click();
     await dropResponse(page, '**/api/yards');

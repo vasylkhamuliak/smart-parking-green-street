@@ -1,11 +1,24 @@
-import { button, createViaApi, expect, invented, map, open, save, status, stored, test, yardName } from './support.ts';
+import {
+  button,
+  createViaApi,
+  expect,
+  invented,
+  map,
+  open,
+  save,
+  status,
+  stored,
+  test,
+  yardName,
+  tr,
+} from './support.ts';
 
 test('the first visit offers create, import and a demo', async ({ page }) => {
   // Other tests share the database, so only the empty list itself is stubbed.
   await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Створіть перший двір' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('Створіть перший двір') })).toBeVisible();
   await expect(button(page, 'Створити двір')).toBeVisible();
   await expect(button(page, 'Імпортувати JSON')).toBeVisible();
   await expect(button(page, 'Відкрити демо')).toBeVisible();
@@ -23,10 +36,10 @@ test('one click opens the demo, and nothing is stored until it is saved @phone',
   );
   await page.goto('/');
   await button(page, 'Відкрити демо').click();
-  await expect(yardName(page)).toHaveText('Липовий двір');
+  await expect(yardName(page)).toHaveText(tr('Липовий двір'));
   await expect(page.getByTestId(/^vehicle-/)).toHaveCount(19);
   await expect(status(page, 'Демо, не збережено')).toBeAttached();
-  await expect(button(page, 'Зауваження')).toHaveCount(0);
+  await expect(page.getByTestId('notices')).toHaveCount(0);
   expect(writes).toEqual([]);
 
   const id = await save(page);
@@ -44,7 +57,7 @@ test('the demo leaves a stored yard unchanged and closes without a question', as
   await open(page, record);
   await yardName(page).click();
   await button(page, 'Відкрити демо').click();
-  await expect(yardName(page)).toHaveText('Липовий двір');
+  await expect(yardName(page)).toHaveText(tr('Липовий двір'));
   await expect(page).toHaveURL('/');
   await page.goto('/yards/' + record.id);
   await expect(yardName(page)).toHaveText(record.document.yard.name);

@@ -41,7 +41,16 @@ export default defineConfig(
     plugins: { 'react-hooks': hooks },
     settings: { next: { rootDir: 'apps/web' } },
     // Only the classic rules: the others describe React Compiler, which this project does not use.
-    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+      'no-restricted-syntax': [
+        'error',
+        ...['JSXText[value=/\\p{L}/u]', 'JSXAttribute[name.name=/^(aria-label|title|placeholder|alt)$/] > Literal'].map(
+          (selector) => ({ selector, message: 'Interface text belongs to apps/web/src/messages.' }),
+        ),
+      ],
+    },
   },
   {
     // Tests build broken input on purpose, and Playwright fixtures need an empty pattern.

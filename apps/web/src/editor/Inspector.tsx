@@ -1,5 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { boundsOf, openingWidth, resizePoints, summarize, type YardDocument, type Point } from '@spgs/yard';
+import { useTranslations } from 'next-intl';
+import { useNumbers } from '../i18n/numbers';
 import {
   CarFront,
   ChevronDown,
@@ -37,7 +39,7 @@ import {
   type Kind,
   type Target,
 } from './objects';
-import { distance, format, middle } from './view';
+import { distance, middle } from './view';
 import { Field, Numeric } from './Fields';
 import type { State, Send } from './state';
 interface Props {
@@ -59,18 +61,20 @@ const icons = {
   boundary: Scan,
 };
 function Objects({ doc, target, choose }: { doc: YardDocument; target: Target; choose: (t: Target) => void }) {
+  const text = useTranslations('inspector');
+  const kindName = useTranslations('kinds');
   const objects = lists.flatMap((list) =>
-    doc.yard[list].map((o, i) => ({ list, id: o.id, name: o.label || kinds[o.kind][1] + ' ' + (i + 1) })),
+    doc.yard[list].map((o, i) => ({ list, id: o.id, name: o.label || kindName(o.kind) + ' ' + (i + 1) })),
   );
   const cars =
     doc.snapshot?.vehicles.map((v, i) => ({
       list: 'vehicles' as const,
       id: v.id,
-      name: v.label || 'Авто ' + (i + 1),
+      name: v.label || text('car') + ' ' + (i + 1),
     })) ?? [];
   return (
     <div className="object-list">
-      {[{ ...boundary, name: 'Контур двору' }, ...objects, ...cars].map(({ list, id, name }) => {
+      {[{ ...boundary, name: text('boundary') }, ...objects, ...cars].map(({ list, id, name }) => {
         const Icon = icons[list];
         return (
           <button key={list + id} onClick={() => choose({ list, id })} aria-pressed={same(target, { list, id })}>
@@ -91,18 +95,18 @@ function Coordinates({ point, change }: { point: Point; change: (p: Point) => vo
   );
 }
 function Figures({ doc }: { doc: YardDocument }) {
+  const text = useTranslations('inspector');
+  const numbers = useNumbers();
   const { area, perimeter } = summarize(doc);
   const { width, depth } = boundsOf(doc.yard.boundary.vertices);
   return (
     <dl className="figures">
-      <dt>Площа</dt>
-      <dd>{format(area)} м²</dd>
-      <dt>Периметр</dt>
-      <dd>{format(perimeter)} м</dd>
-      <dt>Ширина × глибина</dt>
-      <dd>
-        {format(width)} × {format(depth)} м
-      </dd>
+      <dt>{text('area')}</dt>
+      <dd>{numbers.area(area)}</dd>
+      <dt>{text('perimeter')}</dt>
+      <dd>{numbers.metres(perimeter)}</dd>
+      <dt>{text('size')}</dt>
+      <dd>{numbers.size(width, depth)}</dd>
     </dl>
   );
 }
@@ -123,10 +127,12 @@ const VertexRow = memo(function VertexRow({
   list: Target['list'];
   send: Send;
 }) {
+  const text = useTranslations('inspector');
+  const { metres } = useNumbers();
   return (
     <div className="vertex-row">
       <button
-        aria-label={'Вершина ' + (i + 1)}
+        aria-label={text('vertex', { n: i + 1 })}
         aria-pressed={activeVertex}
         onClick={() => send({ type: 'select', target: { list, id, vertex: i } })}
       >
@@ -135,11 +141,11 @@ const VertexRow = memo(function VertexRow({
       </button>
       {length !== null && (
         <button
-          aria-label={'Сторона ' + (i + 1)}
+          aria-label={text('side', { n: i + 1 })}
           aria-pressed={activeEdge}
           onClick={() => send({ type: 'select', target: { list, id, edge: i } })}
         >
-          {format(length)} м
+          {metres(length)}
         </button>
       )}
     </div>
@@ -147,6 +153,8 @@ const VertexRow = memo(function VertexRow({
 });
 function Properties({ state, send, jump }: Props) {
   const { doc, target: t } = state;
+  const text = useTranslations('inspector');
+  const kindName = useTranslations('kinds');
   const [mode, setMode] = useState<'side' | 'vertex'>('side');
   const edit = (value: YardDocument, target = t) => send({ type: 'edit', doc: value, target });
   const yard = t.list === 'boundary',
@@ -162,19 +170,23 @@ function Properties({ state, send, jump }: Props) {
   const canDelete = vertex ? shape.length > (line ? 2 : 3) : !yard && t.edge === undefined;
   const select = (target: Target) => send({ type: 'select', target });
   const detail = t.vertex !== undefined || t.edge !== undefined;
-  const label = yard ? 'Контур двору' : item ? kinds[item.kind][1] : 'Авто';
-  const title = vertex ? 'Вершина ' + (t.vertex! + 1) : t.edge !== undefined ? 'Сторона ' + (t.edge + 1) : label;
+  const label = yard ? text('boundary') : item ? kindName(item.kind) : text('car');
+  const title = vertex
+    ? text('vertex', { n: t.vertex! + 1 })
+    : t.edge !== undefined
+      ? text('side', { n: t.edge + 1 })
+      : label;
   return (
     <>
       <section key={JSON.stringify(t)}>
         <div className="row">
           {detail && (
-            <button aria-label={'Назад до об’єкта'} title={label} onClick={() => select(base(t))}>
+            <button aria-label={text('back')} title={label} onClick={() => select(base(t))}>
               <ChevronLeft />
             </button>
           )}
           <h2>{title}</h2>
-          <button title="Показати на карті" aria-label="Показати на карті" onClick={() => jump(t)}>
+          <button title={text('show')} aria-label={text('show')} onClick={() => jump(t)}>
             <Scan />
           </button>
         </div>
@@ -184,28 +196,24 @@ function Properties({ state, send, jump }: Props) {
           <>
             {len(t.edge) > 0 ? (
               <Numeric
-                label="Довжина сторони"
+                label={text('sideLength')}
                 value={len(t.edge)}
                 positive
                 change={(n) => edit(lengthen(doc, t, t.edge!, n, mode))}
               />
             ) : (
-              <p>Розсуньте сусідні вершини.</p>
+              <p>{text('spread')}</p>
             )}
             {yard && (
               <>
                 <label className="field">
-                  Як змінити довжину
+                  {text('resizeMode')}
                   <select value={mode} onChange={(e) => setMode(e.target.value === 'side' ? 'side' : 'vertex')}>
-                    <option value="side">Зсунути наступну сторону</option>
-                    <option value="vertex">Зсунути кінцеву вершину</option>
+                    <option value="side">{text('moveSide')}</option>
+                    <option value="vertex">{text('moveVertex')}</option>
                   </select>
                 </label>
-                <p>
-                  {mode === 'side'
-                    ? 'Обидва кінці наступної сторони змістяться разом. Прямокутник збереже форму.'
-                    : 'Зміниться лише кінець вибраної сторони. Кут може змінитися.'}
-                </p>
+                <p>{text(mode === 'side' ? 'moveSideHint' : 'moveVertexHint')}</p>
               </>
             )}
             <button
@@ -213,12 +221,12 @@ function Properties({ state, send, jump }: Props) {
               onClick={() => edit(insert(doc, t, t.edge!), { ...base(t), vertex: t.edge! + 1 })}
             >
               <Plus />
-              Додати вершину
+              {text('addVertex')}
             </button>
           </>
         ) : yard ? (
           <Field
-            label="Назва двору"
+            label={text('yardName')}
             value={doc.yard.name}
             accept={(raw) => {
               if (!raw.trim()) return false;
@@ -229,7 +237,7 @@ function Properties({ state, send, jump }: Props) {
         ) : (
           <>
             <Field
-              label="Підпис"
+              label={text('label')}
               value={item?.label ?? v?.car.label ?? ''}
               accept={(label) => {
                 edit(item ? patchObject(doc, t, { label }) : patchCar(doc, t, { label }));
@@ -239,16 +247,16 @@ function Properties({ state, send, jump }: Props) {
             {item && (
               <>
                 <label className="field">
-                  Тип
+                  {text('kind')}
                   <select
                     value={item.kind}
                     onChange={(e) => edit(patchObject(doc, t, { kind: e.target.value as Kind }))}
                   >
                     {options
-                      .filter((k) => kinds[k][0] === t.list)
+                      .filter((k) => kinds[k] === t.list)
                       .map((k) => (
                         <option key={k} value={k}>
-                          {kinds[k][1]}
+                          {kindName(k)}
                         </option>
                       ))}
                   </select>
@@ -260,19 +268,19 @@ function Properties({ state, send, jump }: Props) {
                 {'start' in item ? (
                   <>
                     <Numeric
-                      label="Ширина проїзду"
+                      label={text('openingWidth')}
                       positive
                       value={openingWidth(item)}
                       change={(n) => edit(resizeOpening(doc, t, n))}
                     />
-                    <p>Центр проїзду рухається вздовж межі двору.</p>
+                    <p>{text('openingHint')}</p>
                   </>
                 ) : (
                   <>
                     <div className="pair">
                       {width > 0 && (
                         <Numeric
-                          label="Ширина"
+                          label={text('width')}
                           positive
                           value={width}
                           change={(n) => edit(reshape(doc, t, resizePoints(shape, n, depth)))}
@@ -280,7 +288,7 @@ function Properties({ state, send, jump }: Props) {
                       )}
                       {depth > 0 && (
                         <Numeric
-                          label="Глибина"
+                          label={text('depth')}
                           positive
                           value={depth}
                           change={(n) => edit(reshape(doc, t, resizePoints(shape, width, n)))}
@@ -289,7 +297,7 @@ function Properties({ state, send, jump }: Props) {
                     </div>
                     {'path' in item && (
                       <Numeric
-                        label="Товщина"
+                        label={text('thickness')}
                         positive
                         value={item.thickness}
                         change={(n) => edit(patchObject(doc, t, { thickness: n }))}
@@ -314,17 +322,17 @@ function Properties({ state, send, jump }: Props) {
                 {v.position ? (
                   <Coordinates point={v.position.center} change={(center) => edit(patchCar(doc, t, {}, { center }))} />
                 ) : (
-                  <p>Позиція авто не вказана.</p>
+                  <p>{text('noPosition')}</p>
                 )}
                 <div className="pair">
                   <Numeric
-                    label="Довжина"
+                    label={text('length')}
                     positive
                     value={v.car.length}
                     change={(length) => edit(patchCar(doc, t, { length }))}
                   />
                   <Numeric
-                    label="Ширина"
+                    label={text('width')}
                     positive
                     value={v.car.width}
                     change={(width) => edit(patchCar(doc, t, { width }))}
@@ -333,12 +341,12 @@ function Properties({ state, send, jump }: Props) {
                 {v.position && (
                   <>
                     <Numeric
-                      label="Кут повороту"
+                      label={text('heading')}
                       unit="°"
                       value={v.position.headingDeg}
                       change={(headingDeg) => edit(patchCar(doc, t, {}, { headingDeg }))}
                     />
-                    <p>Від вертикалі за годинниковою стрілкою.</p>
+                    <p>{text('headingHint')}</p>
                   </>
                 )}
               </>
@@ -348,7 +356,7 @@ function Properties({ state, send, jump }: Props) {
         {canDelete && (
           <button className="delete" onClick={() => edit(remove(doc, t), vertex ? base(t) : boundary)}>
             <Trash2 />
-            {vertex ? 'Видалити вершину' : 'Видалити об’єкт'}
+            {text(vertex ? 'deleteVertex' : 'deleteObject')}
           </button>
         )}
       </section>
@@ -360,8 +368,8 @@ function Properties({ state, send, jump }: Props) {
       {t.list !== 'vehicles' && t.list !== 'entrances' && (
         <section className="vertices">
           <div className="row">
-            <h3>Вершини</h3>
-            <h3>Сторони</h3>
+            <h3>{text('vertices')}</h3>
+            <h3>{text('sides')}</h3>
           </div>
           {shape.map((_, i) => (
             <VertexRow
@@ -385,20 +393,22 @@ export function Inspector(props: Props) {
   const [list, showList] = useState(false);
   const [open, expand] = useState(false);
   const { target: t, doc } = state;
+  const text = useTranslations('inspector');
+  const kindName = useTranslations('kinds');
   useEffect(() => {
     if (state.tool !== 'select') expand(false);
   }, [state.tool]);
   const item = findObject(doc, t);
   const title =
     t.vertex !== undefined
-      ? 'Вершина ' + (t.vertex + 1)
+      ? text('vertex', { n: t.vertex + 1 })
       : t.edge !== undefined
-        ? 'Сторона ' + (t.edge + 1)
+        ? text('side', { n: t.edge + 1 })
         : item
-          ? kinds[item.kind][1]
+          ? kindName(item.kind)
           : t.list === 'vehicles'
-            ? 'Авто'
-            : 'Контур двору';
+            ? text('car')
+            : text('boundary');
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     showList(false);
@@ -406,7 +416,7 @@ export function Inspector(props: Props) {
   }, [t]);
   const creating = !doc.yard.boundary.vertices.length;
   return (
-    <aside className={'inspector ' + (open ? 'expanded' : '')} aria-label="Панель властивостей">
+    <aside className={'inspector ' + (open ? 'expanded' : '')} aria-label={text('title')}>
       <div className="tabs">
         <button
           className="mobile"
@@ -420,11 +430,11 @@ export function Inspector(props: Props) {
           <span>{title}</span>
         </button>
         <button className="desktop" aria-pressed={!list} onClick={() => showList(false)}>
-          Властивості
+          {text('properties')}
         </button>
         <button
           aria-pressed={list}
-          aria-label="Об’єкти"
+          aria-label={text('objects')}
           disabled={creating}
           onClick={() => {
             showList(!list);
@@ -432,15 +442,15 @@ export function Inspector(props: Props) {
           }}
         >
           <Layers />
-          <span>Об’єкти</span>
+          <span>{text('objects')}</span>
         </button>
       </div>
       <div className="scroll" ref={scroll}>
         {creating ? (
           <section>
-            <h2>Контур двору</h2>
-            <p>Поставте щонайменше три точки. Натисніть першу точку або Enter, щоб замкнути контур.</p>
-            <p>З клавіатури рухайтеся стрілками, додавайте точки через Shift + Enter.</p>
+            <h2>{text('boundary')}</h2>
+            <p>{text('drawHint')}</p>
+            <p>{text('keyboardHint')}</p>
           </section>
         ) : list ? (
           <Objects

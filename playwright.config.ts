@@ -14,6 +14,8 @@ const phone = {
 };
 // Depends on which yard was saved last, so it runs after everything that saves.
 const ordered = /recent\.spec\.ts/;
+// Chooses its own languages.
+const languages = /languages\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,10 +26,12 @@ export default defineConfig({
   workers: 4,
   reporter: 'list',
   timeout: 30_000,
-  use: { baseURL, locale: 'uk-UA', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  use: { baseURL, locale: 'uk-UA', actionTimeout: 10_000, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'desktop', use: desktop, testIgnore: ordered },
     { name: 'phone', use: phone, grep: /@phone/, testIgnore: ordered },
-    { name: 'recent', use: desktop, testMatch: ordered, dependencies: ['desktop', 'phone'] },
+    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: [ordered, languages] },
+    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: [ordered, languages] },
+    { name: 'recent', use: desktop, testMatch: ordered, dependencies: ['desktop', 'phone', 'desktop-en', 'phone-en'] },
   ],
 });

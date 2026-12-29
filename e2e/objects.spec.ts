@@ -16,11 +16,15 @@ import {
   status,
   stored,
   test,
+  tr,
 } from './support.ts';
 
 async function tool(page: Page, group: string, kind: string) {
   await button(page, group).click();
-  await page.getByRole('dialog', { name: group }).getByRole('button', { name: kind, exact: true }).click();
+  await page
+    .getByRole('dialog', { name: tr(group) })
+    .getByRole('button', { name: tr(kind), exact: true })
+    .click();
 }
 async function choose(page: Page, name: string) {
   await button(page, 'Об’єкти').click();
