@@ -125,7 +125,7 @@ Cross-references to absent upstream skills are optional. Do not reinstall or del
 - Respect `prefers-reduced-motion`.
 
 **Words**
-- Plain Ukrainian. Use specific action labels, such as the Ukrainian equivalent of "Notify owner".
+- Plain Ukrainian and plain English, both in the message files. Use specific action labels, such as the Ukrainian equivalent of "Notify owner".
 - An empty state says why it is empty and what to do. An error says what happened and how to fix it.
 - No marketing words, exclamation marks or arrows after links.
 

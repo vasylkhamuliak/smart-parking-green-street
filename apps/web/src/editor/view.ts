@@ -1,4 +1,5 @@
 import { boundsOf, type Point } from '@spgs/yard';
+import type { Locale } from '../i18n/locale';
 
 export function address(id?: string) {
   history.replaceState(null, '', (id ? '/yards/' + encodeURIComponent(id) : '/') + location.search);
@@ -48,10 +49,14 @@ export function parseNumber(raw: string) {
   const n = Number(text.replace(',', '.'));
   if (Number.isFinite(n)) return n;
 }
-const formats = new Map<number, Intl.NumberFormat>();
-export function format(n: number, precision = 2) {
+const formats = new Map<string, Intl.NumberFormat>();
+export function format(n: number, locale: Locale, precision = 2) {
   const digits = Math.min(12, Math.max(precision, n === 0 ? 0 : 1 - Math.floor(Math.log10(Math.abs(n)))));
-  if (!formats.has(digits))
-    formats.set(digits, new Intl.NumberFormat('uk-UA', { maximumFractionDigits: digits, useGrouping: false }));
-  return formats.get(digits)!.format(n);
+  const key = locale + digits;
+  let formatter = formats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, useGrouping: false });
+    formats.set(key, formatter);
+  }
+  return formatter.format(n);
 }

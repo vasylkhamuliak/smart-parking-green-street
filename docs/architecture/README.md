@@ -26,6 +26,7 @@ graph LR
 | [0002](decisions/0002-yard-as-json.md) | Store a yard as JSONB documents |
 | [0003](decisions/0003-optimistic-concurrency.md) | Detect conflicting saves with a revision |
 | [0004](decisions/0004-isolated-test-stack.md) | Run database and browser tests in a separate stack |
+| [0005](decisions/0005-language-as-client-state.md) | Keep the interface language in client state |
 
 ## Coordinates
 

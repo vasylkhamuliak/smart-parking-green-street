@@ -1,4 +1,4 @@
-import { createViaApi, expect, invented, saveViaApi, test, yardName } from './support.ts';
+import { createViaApi, expect, invented, saveViaApi, test, yardName, tr } from './support.ts';
 
 // Runs in its own project after the others: nothing else may save meanwhile.
 test('the start page opens the most recently saved yard, and the list opens another', async ({ page, request }) => {
@@ -18,7 +18,7 @@ test('the start page opens the most recently saved yard, and the list opens anot
   await expect(page).toHaveURL('/yards/' + older.id);
 
   await yardName(page).click();
-  const list = page.getByRole('dialog', { name: 'Двори' });
+  const list = page.getByRole('dialog', { name: tr('Двори') });
   await list.getByRole('button', { name: newer.document.yard.name }).click();
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
   await expect(page).toHaveURL('/yards/' + newer.id);

@@ -7,7 +7,8 @@ Briefly explain important decisions and how to verify them.
 
 - Write AGENTS.md, CLAUDE.md, skills and their supporting materials, code comments and docstrings in English.
 - Write the README and everything in `docs/` in English.
-- The product UI is in Ukrainian, so tests that look for UI text use Ukrainian strings.
+- The product UI is in Ukrainian and English. Texts live in `apps/web/src/messages`, never in components.
+  Browser tests name controls in Ukrainian, and `tr` in `e2e/support.ts` finds the English text.
 
 ## Project scope
 

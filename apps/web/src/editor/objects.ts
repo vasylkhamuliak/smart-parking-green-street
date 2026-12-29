@@ -21,19 +21,20 @@ import {
 } from '@spgs/yard';
 import { distance, middle } from './view';
 
+/** The list that holds each kind. */
 export const kinds = {
-  entry: ['entrances', 'В’їзд'],
-  exit: ['entrances', 'Виїзд'],
-  both: ['entrances', 'В’їзд і виїзд'],
-  fence: ['barriers', 'Огорожа'],
-  barrier: ['barriers', 'Шлагбаум'],
-  building: ['obstacles', 'Будівля'],
-  tree: ['obstacles', 'Дерево'],
-  pole: ['obstacles', 'Стовп'],
-  other: ['obstacles', 'Інша перешкода'],
-  allowed: ['parkingZones', 'Паркування дозволено'],
-  forbidden: ['parkingZones', 'Паркування заборонено'],
-} as const satisfies Record<YardObject['kind'], readonly [ObjectList, string]>;
+  entry: 'entrances',
+  exit: 'entrances',
+  both: 'entrances',
+  fence: 'barriers',
+  barrier: 'barriers',
+  building: 'obstacles',
+  tree: 'obstacles',
+  pole: 'obstacles',
+  other: 'obstacles',
+  allowed: 'parkingZones',
+  forbidden: 'parkingZones',
+} as const satisfies Record<YardObject['kind'], ObjectList>;
 export type Kind = keyof typeof kinds;
 export const options = Object.keys(kinds) as Kind[];
 export const lists: ObjectList[] = ['entrances', 'barriers', 'obstacles', 'parkingZones'];
@@ -71,7 +72,7 @@ export function create(
 ): { doc: YardDocument; target: Target } {
   const { yard } = doc;
   if (tool === 'boundary') return { doc: { yard: createYard(yard.id, yard.name, path) }, target: boundary };
-  const list = kinds[tool][0],
+  const list = kinds[tool],
     id = nextId(yard, tool);
   const shape =
     list === 'entrances'

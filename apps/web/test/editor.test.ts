@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createYard, parseYardDocument, rectangle, placeOpening, type YardDocument } from '@spgs/yard';
 import { dirty, forServer, initial, reducer } from '../src/editor/state';
-import { locate, messages } from '../src/editor/issues';
+import { locate } from '../src/editor/issues';
 import { boundary, moveTo, translate, remove } from '../src/editor/objects';
 import { fit, format, parseNumber, screen, step, world, zoom } from '../src/editor/view';
 
@@ -63,7 +63,7 @@ describe('numbers', () => {
   it.each(['', '-', '1,2,3', 'Infinity', '5m', '1e5', '1.2,3'])('rejects %s', (raw) =>
     expect(parseNumber(raw)).toBeUndefined(),
   );
-  it('round trips tiny negative coordinates', () => expect(parseNumber(format(-0.000002))).toBe(-0.000002));
+  it('round trips tiny negative coordinates', () => expect(parseNumber(format(-0.000002, 'uk'))).toBe(-0.000002));
 });
 describe('view', () => {
   const v = fit(path, { width: 320, height: 440 });
@@ -79,9 +79,7 @@ describe('view', () => {
     expect(step(scale) * scale).toBeLessThan(46);
   });
 });
-it('has Ukrainian guidance for every issue and locates boundary errors', () => {
-  expect(Object.keys(messages)).toHaveLength(26);
-  for (const message of Object.values(messages)) expect(message).toMatch(/[а-яіїє]/);
+it('locates boundary errors', () => {
   const result = parseYardDocument(moveTo(doc, vertex, path[0]!));
   if (result.ok) throw Error('Expected duplicate vertex');
   expect(locate(doc, result.errors[0]!)).toEqual(vertex);

@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { LanguageSwitch } from '../i18n/Language';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
 import type { StoredYard, YardListItem } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
@@ -7,7 +9,6 @@ import { forServer } from './state';
 import { demoYard } from './demo';
 import { Editor } from './Editor';
 import { address } from './view';
-import { messages } from './issues';
 
 export interface Source {
   doc: YardDocument;
@@ -17,19 +18,23 @@ export interface Source {
   demo?: boolean;
 }
 
+type Failure = 'notFound' | 'failed' | 'unreadable' | Issue[];
+
 export function Workspace({ id }: { id?: string }) {
+  const t = useTranslations();
   const [source, set] = useState<Source | null>(null);
   const [key, reset] = useState(0);
   const [busy, wait] = useState(true);
-  const [error, fail] = useState('');
+  const [error, fail] = useState<Failure | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [modal, show] = useState<'new' | 'list' | null>(null);
   const [current, select] = useState('');
   const [name, rename] = useState('');
+  const demoText = useTranslations('demo');
   const file = useRef<HTMLInputElement>(null);
   const changed = useRef(false);
   const request = useRef<AbortController | null>(null);
-  const guard = () => !changed.current || window.confirm('Є незбережені зміни. Відкинути їх і продовжити?');
+  const guard = () => !changed.current || window.confirm(t('app.discard'));
   function activate(doc: YardDocument, revision = 0, warnings: Issue[] = [], demo = false) {
     request.current?.abort();
     request.current = null;
@@ -37,7 +42,7 @@ export function Workspace({ id }: { id?: string }) {
     reset((k) => k + 1);
     changed.current = false;
     show(null);
-    fail('');
+    fail(null);
     wait(false);
   }
   async function load(target?: string) {
@@ -46,7 +51,7 @@ export function Workspace({ id }: { id?: string }) {
     request.current = controller;
     const { signal } = controller;
     wait(true);
-    fail('');
+    fail(null);
     show(null);
     setLoadFailed(false);
     try {
@@ -67,11 +72,7 @@ export function Workspace({ id }: { id?: string }) {
     } catch (e) {
       if (!signal.aborted) {
         setLoadFailed(true);
-        fail(
-          e instanceof Error && e.message === '404'
-            ? 'Цей двір не знайдено.'
-            : 'Не вдалося відкрити двір. Перевірте з’єднання.',
-        );
+        fail(e instanceof Error && e.message === '404' ? 'notFound' : 'failed');
       }
     } finally {
       if (!signal.aborted) wait(false);
@@ -102,7 +103,7 @@ export function Workspace({ id }: { id?: string }) {
     demo: () => {
       if (!guard()) return;
       address();
-      activate(demoYard(), 0, [], true);
+      activate(demoYard(demoText), 0, [], true);
     },
   };
   async function read(input: File) {
@@ -112,11 +113,11 @@ export function Workspace({ id }: { id?: string }) {
         input.name
           .replace(/\.json$/i, '')
           .trim()
-          .slice(0, 120) || 'Імпортований двір';
+          .slice(0, 120) || t('start.imported');
       const result =
         value && typeof value === 'object' && 'border' in value ? importDraft(value, name) : parseYardDocument(value);
       if (!result.ok) {
-        fail('Файл містить помилки. ' + result.errors.map((i) => [i.path, messages[i.code]].join(' — ')).join('\n'));
+        fail(result.errors);
         return;
       }
       if (!guard()) return;
@@ -127,7 +128,7 @@ export function Workspace({ id }: { id?: string }) {
         result.warnings.filter((i) => i.code === 'draft_size_mismatch'),
       );
     } catch {
-      fail('Не вдалося прочитати файл. Виберіть коректний файл JSON.');
+      fail('unreadable');
     }
   }
   return (
@@ -137,7 +138,7 @@ export function Workspace({ id }: { id?: string }) {
         type="file"
         accept=".json,application/json"
         ref={file}
-        aria-label="Файл JSON"
+        aria-label={t('start.file')}
         onChange={(e) => {
           const input = e.target.files?.[0];
           e.target.value = '';
@@ -166,15 +167,16 @@ export function Workspace({ id }: { id?: string }) {
         <>
           <header>
             <strong>Green Street</strong>
+            <LanguageSwitch />
           </header>
           <section className="start">
             {busy ? (
-              <p role="status">Завантаження…</p>
+              <p role="status">{t('app.loading')}</p>
             ) : (
               <div>
-                <h1>{loadFailed ? 'Двори' : 'Створіть перший двір'}</h1>
+                <h1>{t(loadFailed ? 'yards.title' : 'start.first')}</h1>
                 <Start {...actions} />
-                {loadFailed && <button onClick={() => show('list')}>Відкрити інший двір</button>}
+                {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
               </div>
             )}
           </section>
@@ -182,7 +184,7 @@ export function Workspace({ id }: { id?: string }) {
       )}
       {busy && source && (
         <div className="busy" role="status">
-          Завантаження…
+          {t('app.loading')}
         </div>
       )}
       {modal === 'new' && (
@@ -208,9 +210,13 @@ export function Workspace({ id }: { id?: string }) {
         />
       )}
       {error && (
-        <Dialog title="Не вдалося відкрити" close={() => fail('')}>
-          <p role="alert">{error}</p>
-          {!source && <button onClick={() => void load(id)}>Повторити</button>}
+        <Dialog title={t('openError.title')} close={() => fail(null)}>
+          <p role="alert">
+            {typeof error === 'string'
+              ? t(`openError.${error}`)
+              : [t('openError.invalid'), ...error.map((i) => [i.path, t(`issues.${i.code}`)].join(' — '))].join('\n')}
+          </p>
+          {!source && <button onClick={() => void load(id)}>{t('app.retry')}</button>}
         </Dialog>
       )}
     </main>

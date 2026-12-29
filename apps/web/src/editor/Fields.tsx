@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { TEXT_LIMIT } from '@spgs/yard';
-import { format, parseNumber } from './view';
+import { useTranslations } from 'next-intl';
+import { useNumbers } from '../i18n/numbers';
+import { parseNumber } from './view';
 interface Props {
   label: string;
   value: string;
@@ -8,6 +10,7 @@ interface Props {
   accept: (raw: string) => boolean;
 }
 export function Field({ label, value, unit, accept }: Props) {
+  const t = useTranslations('inspector');
   const [draft, set] = useState<string | null>(null);
   const [invalid, warn] = useState(false);
   return (
@@ -45,7 +48,7 @@ export function Field({ label, value, unit, accept }: Props) {
         />
         {unit && <span>{unit}</span>}
       </span>
-      {invalid && <small role="alert">Значення не змінено. Перевірте введення.</small>}
+      {invalid && <small role="alert">{t('badValue')}</small>}
     </label>
   );
 }
@@ -54,28 +57,31 @@ export function Numeric({
   value,
   change,
   positive = false,
-  unit = 'м',
+  unit,
   clear,
 }: {
   label: string;
   value: number | undefined;
   change: (n: number) => void;
   positive?: boolean;
+  /** Metres when absent. */
   unit?: string;
   clear?: () => void;
 }) {
+  const { number } = useNumbers();
+  const t = useTranslations('units');
   return (
     <Field
       label={label}
-      value={value === undefined ? '' : format(value, 6)}
-      unit={unit}
+      value={value === undefined ? '' : number(value, 6)}
+      unit={unit ?? t('metre')}
       accept={(raw) => {
         if (!raw.trim() && clear) {
           clear();
           return true;
         }
         const num = parseNumber(raw);
-        if (num === undefined || (positive && num <= 0) || (unit === 'м' && Math.abs(num) > 1e6)) return false;
+        if (num === undefined || (positive && num <= 0) || (!unit && Math.abs(num) > 1e6)) return false;
         if (num !== value) change(num);
         return true;
       }}

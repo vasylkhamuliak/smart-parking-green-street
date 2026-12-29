@@ -1,6 +1,7 @@
 import { type Point } from '@spgs/yard';
 import { boundary } from './objects';
-import { distance, format, middle } from './view';
+import { useNumbers } from '../i18n/numbers';
+import { distance, middle } from './view';
 import { hit } from './Symbols';
 
 export function Dimensions({
@@ -12,6 +13,7 @@ export function Dimensions({
   lengths: number[];
   edge: number | undefined;
 }) {
+  const { metres } = useNumbers();
   const winding =
     outline.reduce((sum, p, i) => {
       const q = outline[(i + 1) % outline.length]!;
@@ -29,7 +31,7 @@ export function Dimensions({
     const active = edge === i;
     const x = m.x + Math.sin(angle) * 28 * winding,
       y = m.y - Math.cos(angle) * 28 * winding;
-    const text = format(lengths[i]!) + ' м',
+    const text = metres(lengths[i]!),
       w = text.length * 7 + 12;
     if (!active && (len < w + 4 || occupied.some((p) => distance(p, { x, y }) < w))) return null;
     occupied.push({ x, y });

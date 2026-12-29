@@ -15,6 +15,7 @@ import {
   stored,
   test,
   unique,
+  tr,
 } from './support.ts';
 
 const area = (page: Page) => page.getByRole('definition').nth(0);
@@ -22,8 +23,8 @@ const perimeter = (page: Page) => page.getByRole('definition').nth(1);
 
 async function expectVertex(page: Page, n: number, x: string, y: string) {
   await button(page, 'Вершина ' + n).click();
-  await expect(field(page, 'X')).toHaveValue(x);
-  await expect(field(page, 'Y')).toHaveValue(y);
+  await expect(field(page, 'X')).toHaveValue(tr(x));
+  await expect(field(page, 'Y')).toHaveValue(tr(y));
   await button(page, 'Назад до об’єкта').click();
 }
 
@@ -38,14 +39,14 @@ test('rectangle, side length, vertex editing, figures, undo and redo', async ({ 
   await field(page, 'Ширина, м').fill('30');
   await field(page, 'Глибина, м').fill('20');
   await button(page, 'Створити прямокутник').click();
-  await expect(area(page)).toHaveText('600 м²');
-  await expect(perimeter(page)).toHaveText('100 м');
+  await expect(area(page)).toHaveText(tr('600 м²'));
+  await expect(perimeter(page)).toHaveText(tr('100 м'));
 
   await button(page, 'Сторона 1').click();
   await fill(page, 'Довжина сторони', 34);
   await button(page, 'Назад до об’єкта').click();
-  await expect(area(page)).toHaveText('680 м²');
-  await expect(perimeter(page)).toHaveText('108 м');
+  await expect(area(page)).toHaveText(tr('680 м²'));
+  await expect(perimeter(page)).toHaveText(tr('108 м'));
 
   // The longer side reaches under the properties panel until the view is fitted again.
   await button(page, 'Вмістити у вікно').click();
@@ -55,19 +56,19 @@ test('rectangle, side length, vertex editing, figures, undo and redo', async ({ 
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 30, { steps: 8 });
-  await expect(area(page)).not.toHaveText('680 м²');
+  await expect(area(page)).not.toHaveText(tr('680 м²'));
   await page.mouse.move(from.x + 80, from.y + 60, { steps: 8 });
   await page.mouse.up();
   const draggedArea = await area(page).textContent();
 
   // The whole drag is one step.
   await button(page, 'Скасувати').click();
-  await expect(area(page)).toHaveText('680 м²');
-  await expect(perimeter(page)).toHaveText('108 м');
+  await expect(area(page)).toHaveText(tr('680 м²'));
+  await expect(perimeter(page)).toHaveText(tr('108 м'));
   await button(page, 'Повторити').click();
   await expect(area(page)).toHaveText(draggedArea!);
   await button(page, 'Скасувати').click();
-  await expect(area(page)).toHaveText('680 м²');
+  await expect(area(page)).toHaveText(tr('680 м²'));
 
   await button(page, 'Сторона 3').click();
   await button(page, 'Додати вершину').click();
@@ -75,16 +76,16 @@ test('rectangle, side length, vertex editing, figures, undo and redo', async ({ 
   await fill(page, 'Y', 26);
   await button(page, 'Назад до об’єкта').click();
   // A 34 by 6 triangle on top of the rectangle.
-  await expect(area(page)).toHaveText('782 м²');
+  await expect(area(page)).toHaveText(tr('782 м²'));
   await button(page, 'Скасувати').click();
-  await expect(area(page)).toHaveText('680 м²');
+  await expect(area(page)).toHaveText(tr('680 м²'));
   await button(page, 'Повторити').click();
-  await expect(area(page)).toHaveText('782 м²');
+  await expect(area(page)).toHaveText(tr('782 м²'));
 
   await button(page, 'Вершина 4').click();
   await button(page, 'Видалити вершину').click();
   await expect(page.getByTestId(/^vertex-/)).toHaveCount(4);
-  await expect(area(page)).toHaveText('680 м²');
+  await expect(area(page)).toHaveText(tr('680 м²'));
 
   await button(page, 'Вершина 3').click();
   await fill(page, 'X', 36.25);
@@ -138,8 +139,8 @@ test('a dragged vertex lands on the grid step only while snapping is on', async 
   const yard = await createViaApi(request, invented('Двір із сіткою', rect(30, 20)));
   await open(page, yard);
   const magnet = button(page, 'Прив’язка до сітки');
-  await expect(magnet).toHaveText(/^[\d,]+ м$/);
-  const step = Number((await magnet.textContent())!.replace(' м', '').replace(',', '.'));
+  await expect(magnet).toHaveText(/^[\d.,]+ (м|m)$/);
+  const step = Number((await magnet.textContent())!.replace(/ [мm]$/, '').replace(',', '.'));
   // Distance from a coordinate to the grid, in steps.
   const offGrid = (value: number) => Math.abs(value / step - Math.round(value / step));
   const { scale } = await mapper(page, rect(30, 20));
@@ -160,7 +161,7 @@ test('a dragged vertex lands on the grid step only while snapping is on', async 
   expect(offGrid(snapped.y)).toBeLessThan(1e-6);
 
   await magnet.click();
-  await expect(magnet).toHaveText('Вимк.');
+  await expect(magnet).toHaveText(tr('Вимк.'));
   await expect(magnet).toHaveAttribute('aria-pressed', 'false');
   await pull();
   const free = await vertex();

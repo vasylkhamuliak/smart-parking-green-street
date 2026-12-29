@@ -49,7 +49,7 @@ Schema or document format changes, compatibility with saved yards, who may read 
 
 - Keep it to about one screen, in plain sentences without code.
 - Never invent behavior. Put unknowns in open questions.
-- Write the spec in Ukrainian unless the user says otherwise. Keep identifiers as in the code.
+- Write the spec in English, like everything in `docs/`. Keep identifiers as in the code.
 - Use fictional data. Exclude the real layout, addresses and contacts.
 - Derive tests from the behavior lines with [feature-test](../feature-test/SKILL.md)
   and [test-edge-cases](../test-edge-cases/SKILL.md).

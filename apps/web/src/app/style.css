@@ -205,6 +205,15 @@ header > strong {
   background: currentColor;
   border-radius: 50%;
 }
+.language {
+  font-size: 13px;
+  color: var(--muted);
+}
+.object-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
 .work {
   position: relative;
   display: grid;
@@ -878,12 +887,12 @@ form button.primary {
   .scale {
     margin-left: 4px;
   }
-  header button[aria-label='Зауваження'] {
+  header .notices {
     font-size: 12px;
     padding: 0 3px;
     gap: 2px;
   }
-  header:has([aria-label='Зауваження']) .yard-name {
+  header:has(.notices) .yard-name {
     font-size: 13px;
   }
 }

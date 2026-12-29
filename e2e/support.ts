@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { StoredYard } from '../packages/shared/src/index.ts';
+import en from '../apps/web/src/messages/en.json' with { type: 'json' };
+import uk from '../apps/web/src/messages/uk.json' with { type: 'json' };
 import { createYard } from '../packages/yard/src/edit.ts';
 import type { Point, YardDocument } from '../packages/yard/src/model.ts';
 
@@ -69,10 +71,54 @@ export async function saveViaApi(
   return response.json();
 }
 
-export const map = (page: Page) => page.getByRole('application', { name: 'Карта двору' });
-export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-export const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
-export const status = (page: Page, name: string) => page.getByRole('status', { name, exact: true });
+type Messages = { [key: string]: string | Messages };
+const flat = (tree: Messages): string[] =>
+  Object.values(tree).flatMap((value) => (typeof value === 'string' ? [value] : flat(value)));
+const english = flat(en);
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// "Вершина {n}" becomes a pattern, so "Вершина 3" is found too. Plurals are not used in these tests.
+const pairs = flat(uk).map((text, i) => ({
+  pattern: new RegExp(
+    '^' +
+      text
+        .split(/\{\w+\}/)
+        .map(escape)
+        .join('(.+)') +
+      '$',
+  ),
+  source: text,
+  target: english[i]!,
+}));
+
+export const isEnglish = () => test.info().project.use.locale?.startsWith('en') ?? false;
+
+/**
+ * Tests name controls in Ukrainian. In the English projects this returns the English text of the same message.
+ * Text that is in no message, such as a yard name, stays as it is.
+ */
+export function tr(text: string): string {
+  if (!isEnglish()) return text;
+  if (/^-?\d+,\d+$/.test(text)) return text.replace(',', '.');
+  const exact = pairs.filter(({ source }) => source === text);
+  const found = new Set(exact.map(({ target }) => target));
+  for (const { pattern, target } of exact.length ? [] : pairs) {
+    const match = pattern.exec(text);
+    if (match) {
+      let i = 1;
+      found.add(target.replace(/\{\w+\}/g, () => tr(match[i++]!.replace(/(\d),(\d)/g, '$1.$2'))));
+    }
+  }
+  if (found.size > 1) throw new Error(`"${text}" has several translations: ${[...found].join(', ')}`);
+  if (found.size) return [...found][0]!;
+  // "Будівля 1" is a kind and a number.
+  const numbered = /^(.+) (\d+)$/.exec(text);
+  return numbered ? `${tr(numbered[1]!)} ${numbered[2]}` : text;
+}
+
+export const map = (page: Page) => page.getByRole('application', { name: tr('Карта двору') });
+export const button = (page: Page, name: string) => page.getByRole('button', { name: tr(name), exact: true });
+export const field = (page: Page, name: string) => page.getByRole('textbox', { name: tr(name), exact: true });
+export const status = (page: Page, name: string) => page.getByRole('status', { name: tr(name), exact: true });
 export const yardName = (page: Page) => button(page, 'Двори');
 
 export async function open(page: Page, record: StoredYard) {
@@ -83,7 +129,7 @@ export async function open(page: Page, record: StoredYard) {
 
 export async function fill(page: Page, label: string, value: string | number) {
   const input = field(page, label);
-  await input.fill(String(value).replace('.', ','));
+  await input.fill(isEnglish() ? String(value) : String(value).replace('.', ','));
   await input.press('Enter');
 }
 

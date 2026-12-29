@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useTranslations } from 'next-intl';
 import { boundsOf, sideLengths, vehicleFootprint, type Point, type YardDocument } from '@spgs/yard';
 import { Car, Opening, Ground, coords, hit } from './Symbols';
 import { Dimensions } from './Dimensions';
@@ -56,6 +57,7 @@ function Handles({ path, target }: { path: Point[]; target: Target }) {
   });
 }
 export const Scene = memo(function Scene({ doc, target, view }: { doc: YardDocument; target: Target; view: View }) {
+  const t = useTranslations('kinds');
   const { yard, snapshot } = doc;
   const pixel = (p: Point) => screen(view, p);
   const outline = yard.boundary.vertices.map(pixel);
@@ -134,7 +136,7 @@ export const Scene = memo(function Scene({ doc, target, view }: { doc: YardDocum
         return position && <Car key={car.id} car={car} position={position} view={view} active={activeCar === car.id} />;
       })}
       {[...yard.parkingZones, ...yard.obstacles].map((o) => {
-        const text = o.label || (o.kind === 'tree' ? 'Дерево' : '');
+        const text = o.label || (o.kind === 'tree' ? t('tree') : '');
         return text && <Caption key={o.id} path={o.polygon.map(pixel)} text={text} cars={boxes} />;
       })}
       {target.list !== 'vehicles' && target.list !== 'entrances' && (
