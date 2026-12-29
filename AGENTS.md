@@ -6,7 +6,7 @@ Briefly explain important decisions and how to verify them.
 ## Language conventions
 
 - Write AGENTS.md, CLAUDE.md, skills and their supporting materials, code comments and docstrings in English.
-- Write the README and everything in `docs/` in English.
+- Write the README and everything in `docs/` in English. The roadmap also has a Ukrainian translation: change both texts together.
 - The product UI is in Ukrainian and English. Texts live in `apps/web/src/messages`, never in components.
   Browser tests name controls in Ukrainian, and `tr` in `e2e/support.ts` finds the English text.
 
@@ -21,6 +21,8 @@ Briefly explain important decisions and how to verify them.
   geometry and validation in `packages/yard`, HTTP contract in `packages/shared`.
   Three.js and a separate Python recognition service come later.
 - The [roadmap](docs/roadmap.html) gives the order of stages. Compare it with actual files.
+  All features are built and checked locally first. AWS comes after that, and Telegram is the last stage.
+  Until then, features must work without AWS or Telegram accounts.
 - Record lasting architecture choices in [docs/architecture](docs/architecture/README.md) and real problems worth
   remembering in the [case studies](docs/ai/case-studies.md). Do not invent examples.
 - Keep geometry rules only in `packages/yard`. The web app and the API both import them.
@@ -44,6 +46,7 @@ It routes to the other design skills and references. If the agent does not suppo
 For a new design, compare two or three options and wait for the user's selection before approving the style.
 Preserve the current style for reviews and local fixes.
 Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
+After stage 00.5, every new screen must work in the light and dark themes.
 
 ## Git and review
 
@@ -75,6 +78,8 @@ Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
 - Run checks relevant to the changed area: `make check` for types and unit tests,
   `make test-api` for the API with a database, `make test-e2e` for browser flows.
   `make up` starts the application. See the [README](README.md) for the rest.
+- From stage 00.6, end every stage with the [security check](docs/ai/security.md). Do not call a stage complete while a confirmed
+  critical or high finding is open. The user has requested these scans, including the agents that the scanning tools start.
 - For documentation, check local links. Report what was verified and what remains unverified.
 - Run browser checks once, at the end of a stage with major or important frontend changes,
   not after every edit. Follow [playwright-check](.claude/skills/playwright-check/SKILL.md).

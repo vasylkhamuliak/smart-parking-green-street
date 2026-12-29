@@ -2,18 +2,18 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smart Parking · Green Street · Roadmap</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6f0;color:#132e29;font:16px/1.5 system-ui,sans-serif}main,header>div{max-width:1080px;padding:24px;margin:auto}header{background:#103732;color:white}nav,.row,summary,label{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between}nav b,small{font:700 13px monospace;letter-spacing:1px}nav b{color:#bbec8c}a{color:inherit;text-underline-offset:4px}h1{font-size:clamp(30px,5vw,54px);line-height:1.1;letter-spacing:-.04em;margin:36px 0 8px}header p{color:#d3e7de;margin:0 0 28px}progress{accent-color:#addf83;width:100%;height:16px}#stats{flex:1}#pct{font-size:30px;color:#c1ed94}button,select,.file{font:inherit;background:white;border:1px solid #cbd5cb;border-radius:8px;padding:8px 12px;color:inherit;cursor:pointer}button:hover,.file:hover{background:#e4f2dd}details{border:1px solid #d9e0d5;border-radius:12px;background:white;margin:12px 0;overflow:hidden}summary{list-style:none;cursor:pointer;padding:18px;font-weight:650}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:20px}details[open]>summary:after{content:'−'}summary span{flex:1}small{color:#487363}article{padding:0 18px 16px}article p{margin:0 0 14px;color:#456057}label{border-top:1px solid #e6eae4;padding:10px 0}label span{flex:1;min-width:200px}select{font-size:14px}select[data-s="2"]{background:#daf4cb}select[data-s="1"]{background:#fff0c6}input{accent-color:#176745;width:18px;height:18px}h2{margin:30px 0 10px}#note,footer{font-size:14px;color:#4d655d}.scroll{overflow:auto}svg{width:100%;min-width:730px;display:block}svg text{font:600 15px system-ui;text-anchor:middle;fill:#143c34}svg .sub{font:13px system-ui}svg rect{fill:#eaf2e9;stroke:#bdd6c3}svg .py{fill:#fff0c6;stroke:#e2cf94}svg .aws{fill:#e6effe;stroke:#bccfeb}path.edge{stroke:#467268;stroke-width:2;fill:none;marker-end:url(#tip)}#next{color:#c7eca4;background:none;padding:6px 0;border:none;text-align:left}footer{margin:24px 0} @media(max-width:560px){main,header>div{padding:16px}label span{min-width:100%}summary{padding:14px;gap:8px}nav{font-size:14px}}
+*{box-sizing:border-box}body{margin:0;background:#f5f6f0;color:#132e29;font:16px/1.5 system-ui,sans-serif}main,header>div{max-width:1080px;padding:24px;margin:auto}header{background:#103732;color:white}nav,.row,summary,label{display:flex;gap:12px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between}nav b,small{font:700 13px monospace;letter-spacing:1px}nav b{color:#bbec8c}a{color:inherit;text-underline-offset:4px}h1{font-size:clamp(30px,5vw,54px);line-height:1.1;letter-spacing:-.04em;margin:36px 0 8px}header p{color:#d3e7de;margin:0 0 28px}progress{accent-color:#addf83;width:100%;height:16px}#stats{flex:1}#pct{font-size:30px;color:#c1ed94}button,select,.file{font:inherit;background:white;border:1px solid #cbd5cb;border-radius:8px;padding:8px 12px;color:inherit;cursor:pointer}button:hover,.file:hover{background:#e4f2dd}details{border:1px solid #d9e0d5;border-radius:12px;background:white;margin:12px 0;overflow:hidden}summary{list-style:none;cursor:pointer;padding:18px;font-weight:650}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:20px}details[open]>summary:after{content:'−'}summary span{flex:1}small{color:#487363}article{padding:0 18px 16px}article p{margin:0 0 14px;color:#456057}label{border-top:1px solid #e6eae4;padding:10px 0}label span{flex:1;min-width:200px}select{font-size:14px}select[data-s="2"]{background:#daf4cb}select[data-s="1"]{background:#fff0c6}input{accent-color:#176745;width:18px;height:18px}h2{margin:30px 0 10px}h3{margin:26px 0 8px;font-size:18px}summary:focus-visible{outline:2px solid #176745;outline-offset:-5px;border-radius:12px}.lang{display:flex;gap:4px}.lang button{background:none;color:#d3e7de;border-color:#4b6f67;padding:5px 10px;font-size:14px}.lang button:hover{background:#1d4c45}.lang button[aria-pressed=true]{background:#bbec8c;border-color:#bbec8c;color:#103732}table{width:100%;border-collapse:collapse;background:white;border:1px solid #d9e0d5}th,td{text-align:left;padding:10px 14px;border-top:1px solid #e6eae4;vertical-align:top}thead th{color:#487363;font-size:14px}tbody th{font-weight:600}.links{display:flex;gap:18px;align-items:center}#note,footer{font-size:14px;color:#4d655d}.scroll{overflow:auto}svg{width:100%;min-width:730px;display:block}svg text{font:600 15px system-ui;text-anchor:middle;fill:#143c34}svg .sub{font:13px system-ui}svg rect{fill:#eaf2e9;stroke:#bdd6c3}svg .py{fill:#fff0c6;stroke:#e2cf94}svg .aws{fill:#e6effe;stroke:#bccfeb}path.edge{stroke:#467268;stroke-width:2;fill:none;marker-end:url(#tip)}#next{color:#c7eca4;background:none;padding:6px 0;border:none;text-align:left}footer{margin:24px 0} @media(max-width:560px){main,header>div{padding:16px}label span{min-width:100%}summary{padding:14px;gap:8px}nav{font-size:14px}}
 </style>
-<header><div><nav><b>SPGS / GREEN STREET</b><a href="ideas/parking-map.md">Idea ↗</a></nav>
-<h1>Smart Parking</h1><p>From the first mark in a yard to photo analysis · 15–20 cars · free parking</p>
+<header><div><nav><b>SPGS / GREEN STREET</b><div class="links"><a href="ideas/parking-map.md" data-uk="Ідея">Idea</a><div class="lang" role="group" aria-label="Language" data-uk-label="Мова"><button data-lang="uk" lang="uk" aria-pressed="false">Українська</button><button data-lang="en" lang="en" aria-pressed="true">English</button></div></div></nav>
+<h1>Smart Parking</h1><p data-uk="Від першої позначки у дворі до аналізу фото · 15–20 авто · вільне паркування">From the first mark in a yard to photo analysis · 15–20 cars · free parking</p>
 <div class="row"><strong id="pct"></strong><div id="stats" aria-live="polite"></div></div>
-<progress id="bar" aria-label="Completed tasks"></progress><br><button id="next"></button></div></header>
+<progress id="bar" aria-label="Completed tasks" data-uk-label="Виконані завдання"></progress><br><button id="next"></button></div></header>
 <main>
-<div class="row"><button id="save">Export JSON ↓</button><button id="restore">Import JSON ↑</button><input type="file" hidden id="file" accept=".json"><button id="expand">Expand all</button></div>
+<div class="row"><button id="save" data-uk="Експорт JSON ↓">Export JSON ↓</button><button id="restore" data-uk="Імпорт JSON ↑">Import JSON ↑</button><input type="file" hidden id="file" accept=".json"><button id="expand">Expand all</button></div>
 <p id="note" role="status"></p>
-<details open id="diagram"><summary><span>How the parts work together</span><small>TARGET DIAGRAM</small></summary>
+<details open id="diagram"><summary><span data-uk="Як частини працюють разом">How the parts work together</span><small data-uk="ЦІЛЬОВА СХЕМА">TARGET DIAGRAM</small></summary>
 <article><div class="scroll">
-<svg viewBox="0 0 960 408" role="img" aria-label="Next.js and Telegram call NestJS. NestJS works with PostgreSQL, Redis, Python and AWS. SQS passes jobs to a worker that reads photos from S3 and returns the result to the API.">
+<svg viewBox="0 0 960 408" role="img" aria-label="Next.js and Telegram call NestJS. NestJS works with PostgreSQL, Redis, Python, photo storage and a queue. The queue passes jobs to a worker that reads photos from the storage and returns the result to the API." data-uk-label="Next.js і Telegram звертаються до NestJS. NestJS працює з PostgreSQL, Redis, Python, сховищем фото та чергою. Черга передає завдання worker, який читає фото зі сховища й повертає результат до API.">
 <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#467268"/></marker></defs>
 <path class="edge" d="M196 61H355"/><path class="edge" d="M355 86H196"/><path class="edge" d="M197 200H239V107H355"/>
 <path class="edge" d="M585 52H739"/><path class="edge" d="M585 89H672V157H739"/>
@@ -21,172 +21,273 @@
 <path class="edge" d="M558 116V336H604"/><path class="edge" d="M740 336H778"/>
 <path class="edge" d="M852 303V259H600V106H585"/><path class="edge" d="M852 369V394H108V368"/>
 <text x="276" y="50" class="sub">HTTPS / REST</text><text x="293" y="105" class="sub">WebSocket</text><text x="663" y="41" class="sub">SQL</text>
-<text x="453" y="157" class="sub">HTTP · metrics</text><text x="344" y="288" class="sub">photo</text><text x="509" y="305" class="sub">job ID</text><text x="724" y="249" class="sub">result → API</text><text x="480" y="386" class="sub">reads the frame by key</text>
+<text x="453" y="157" class="sub" data-uk="HTTP · метрики">HTTP · metrics</text><text x="344" y="288" class="sub" data-uk="фото">photo</text><text x="509" y="305" class="sub" data-uk="ID завдання">job ID</text><text x="724" y="249" class="sub" data-uk="результат → API">result → API</text><text x="480" y="386" class="sub" data-uk="читає кадр за ключем">reads the frame by key</text>
 <g transform="translate(16 32)"><rect width="180" height="65" rx="10" class=""/><text x="90" y="27">Next.js · React</text><text x="90" y="48" class="sub">SVG / Three.js</text></g>
-<g transform="translate(16 171)"><rect width="181" height="65" rx="10" class=""/><text x="90.5" y="27">Telegram</text><text x="90.5" y="48" class="sub">bot and group</text></g>
-<g transform="translate(355 30)"><rect width="230" height="86" rx="10" class=""/><text x="115" y="27">NestJS · Node.js</text><text x="115" y="48" class="sub">REST · access · events</text></g>
-<g transform="translate(739 19)"><rect width="205" height="65" rx="10" class=""/><text x="102.5" y="27">PostgreSQL</text><text x="102.5" y="48" class="sub">state and versions</text></g>
-<g transform="translate(739 125)"><rect width="205" height="65" rx="10" class=""/><text x="102.5" y="27">Redis · BullMQ</text><text x="102.5" y="48" class="sub">cache and notifications</text></g>
-<g transform="translate(355 177)"><rect width="180" height="65" rx="10" class="py"/><text x="90" y="27">Python · FastAPI</text><text x="90" y="48" class="sub">Pandas · forecast</text></g>
-<g transform="translate(16 303)"><rect width="182" height="65" rx="10" class="aws"/><text x="91" y="27">AWS S3</text><text x="91" y="48" class="sub">private photos</text></g>
-<g transform="translate(604 303)"><rect width="136" height="65" rx="10" class="aws"/><text x="68" y="27">AWS SQS</text><text x="68" y="48" class="sub">queue + DLQ</text></g>
+<g transform="translate(16 171)"><rect width="181" height="65" rx="10" class=""/><text x="90.5" y="27">Telegram</text><text x="90.5" y="48" class="sub" data-uk="бот і група · етап 11">bot and group · stage 11</text></g>
+<g transform="translate(355 30)"><rect width="230" height="86" rx="10" class=""/><text x="115" y="27">NestJS · Node.js</text><text x="115" y="48" class="sub" data-uk="REST · доступ · події">REST · access · events</text></g>
+<g transform="translate(739 19)"><rect width="205" height="65" rx="10" class=""/><text x="102.5" y="27">PostgreSQL</text><text x="102.5" y="48" class="sub" data-uk="стан і версії">state and versions</text></g>
+<g transform="translate(739 125)"><rect width="205" height="65" rx="10" class=""/><text x="102.5" y="27">Redis · BullMQ</text><text x="102.5" y="48" class="sub" data-uk="розклад і сповіщення">schedule and notices</text></g>
+<g transform="translate(355 177)"><rect width="180" height="65" rx="10" class="py"/><text x="90" y="27">Python · FastAPI</text><text x="90" y="48" class="sub" data-uk="Pandas · прогноз">Pandas · forecast</text></g>
+<g transform="translate(16 303)"><rect width="182" height="65" rx="10" class="aws"/><text x="91" y="27" data-uk="Сховище S3">S3 storage</text><text x="91" y="48" class="sub" data-uk="приватні фото">private photos</text></g>
+<g transform="translate(604 303)"><rect width="136" height="65" rx="10" class="aws"/><text x="68" y="27" data-uk="Черга SQS">SQS queue</text><text x="68" y="48" class="sub" data-uk="завдання + DLQ">jobs + DLQ</text></g>
 <g transform="translate(778 303)"><rect width="166" height="65" rx="10" class="py"/><text x="83" y="27">Python Worker</text><text x="83" y="48" class="sub">OpenCV</text></g>
 </svg></div>
-<p>Start · Next.js → NestJS → PostgreSQL. In stage 03 NestJS sends anonymised intervals to FastAPI. Stage 04 adds events and Telegram. For photos in stage 08 Python takes jobs from SQS. The map works without recognition.</p>
-<p>Hosting · Docker Compose locally, one AWS server for the pilot after a cost check. The database and Redis are reachable only inside the application network.</p></article></details>
-<h2>Roadmap</h2>
-<div class="row"><input type="checkbox" id="hide" aria-label="Hide completed"><label for="hide" style="border:0">Hide completed</label></div>
-<section id="list"></section><footer>Progress counts completed tasks without weighting them by difficulty. Stages 00 to 00.4 are done, and work continues with stage 01 in the order of the list. The first pilot ends with stage 05.</footer></main>
+<p data-uk="Спочатку все працює на цьому комп’ютері в Docker Compose. Етап 03 надсилає знеособлені інтервали до FastAPI, етап 04 додає живі події та Redis, етап 07 — фото через локальні контейнери, сумісні з S3 і SQS. Мапа працює і без розпізнавання.">Everything runs on this computer in Docker Compose first. Stage 03 sends anonymised intervals to FastAPI, stage 04 adds live events and Redis, and stage 07 adds photos through local containers compatible with S3 and SQS. The map works without recognition.</p>
+<p data-uk="Етап 09 переносить готовий застосунок на один сервер AWS після перевірки вартості та замінює локальні контейнери на справжні S3 і SQS. База та Redis доступні лише всередині мережі застосунку. Telegram з’являється останнім, на етапі 11.">Stage 09 moves the finished application to one AWS server after a cost check and replaces the local containers with real S3 and SQS. The database and Redis are reachable only inside the application network. Telegram comes last, in stage 11.</p></article></details>
+<h2 data-uk="План розробки">Roadmap</h2>
+<p data-uk="Етап завершено, коли його мета досягнута, тести проходять, а перевірка безпеки не має відкритих критичних чи високих знахідок. Нові екрани одразу працюють обома мовами та в обох темах.">A stage is complete when its goal is met, the tests pass and the security check has no open critical or high findings. New screens work in both languages and both themes from the start.</p>
+<div class="row"><input type="checkbox" id="hide"><label for="hide" style="border:0" data-uk="Сховати виконані">Hide completed</label></div>
+<div id="list"></div><h2 data-uk="Де що працюватиме">Where everything will run</h2>
+<p data-uk="До етапу 08 включно все працює на цьому комп’ютері. З етапу 09 весь застосунок працює на AWS, а на ukraine.com.ua лишаються домен і його DNS.">Through stage 08 everything runs on this computer. From stage 09 the whole application runs on AWS, while the domain and its DNS stay at ukraine.com.ua.</p>
+<div class="scroll"><table><thead><tr><th scope="col" data-uk="Частина">Part</th><th scope="col" data-uk="Місце">Place</th></tr></thead><tbody>
+<tr><th scope="row" data-uk="Застосунок: Next.js, NestJS, Python">Application: Next.js, NestJS, Python</th><td data-uk="AWS, один сервер із Docker">AWS, one server with Docker</td></tr>
+<tr><th scope="row" data-uk="PostgreSQL і Redis">PostgreSQL and Redis</th><td data-uk="AWS, той самий сервер, закриті ззовні">AWS, the same server, closed from outside</td></tr>
+<tr><th scope="row" data-uk="Фото та їхня черга">Photos and their queue</th><td data-uk="AWS S3 і SQS">AWS S3 and SQS</td></tr>
+<tr><th scope="row" data-uk="Резервні копії бази">Database backups</th><td data-uk="AWS S3, окремо від сервера">AWS S3, apart from the server</td></tr>
+<tr><th scope="row" data-uk="Сертифікат HTTPS">HTTPS certificate</th><td data-uk="AWS, на сервері">AWS, on the server</td></tr>
+<tr><th scope="row" data-uk="Telegram-бот">Telegram bot</th><td data-uk="AWS, поруч з API">AWS, next to the API</td></tr>
+<tr><th scope="row" data-uk="Домен і піддомени">Domain and subdomains</th><td data-uk="ukraine.com.ua, DNS-записи, що вказують на сервер AWS">ukraine.com.ua, DNS records that point to the AWS server</td></tr>
+</tbody></table></div>
+<p data-uk="Чому не ukraine.com.ua: тариф «Кращий» — це віртуальний хостинг для PHP і MySQL. Він приймає лише готові статичні файли, а нам потрібні постійні процеси Node.js і Python, PostgreSQL та Redis. Бізнес-хостинг підтримує Node.js і Python, але це окрема оплата, а ціль проєкту — навчитися працювати з AWS.">Why not ukraine.com.ua: the current plan is shared hosting for PHP and MySQL. It accepts only ready static files, while we need permanent Node.js and Python processes, PostgreSQL and Redis. Its business hosting supports Node.js and Python, but costs extra, and learning AWS is a goal of this project.</p>
+<p data-uk="Чому не ділити: якщо винести сайт окремо від API, з’являться міжсайтові запити, складніший вхід і два способи розгортання без жодної користі. Один піддомен веде до застосунку, інший — до публічного демо. Перенесення домену не потрібне.">Why not split it: a site apart from its API would bring cross-site requests, a harder sign-in and two ways to deploy, with no benefit. One subdomain leads to the application and another to the public demo. The domain does not have to move.</p>
+<footer data-uk="Прогрес рахує виконані завдання без урахування складності. Етапи 00–00.4 готові, далі етап 00.5 і решта за порядком списку. Локальна версія завершується етапом 08.">Progress counts completed tasks without weighting them by difficulty. Stages 00 to 00.4 are done, and work continues with stage 00.5 in the order of the list. The local version ends with stage 08.</footer></main>
 <script>
-const phases=[
-['Foundation and yard model','A clean clone starts with a demo yard and no private data.',[
-['Start from an estimate. Store any boundary in metres, separately from cars.',2],
-['Create a synthetic JSON layout in metres for 15–20 cars without physical markings.',2],
-['Run Next.js, NestJS and PostgreSQL in Compose. Document the start, migrations, demo data and the /health check.',2]]],
-['Data model and geometry','The validator checks any boundary, and make check passes without private data.',[
-['Describe the yard, entrances, obstacles, zones and cars in TypeScript. Keep geometry apart from occupancy.',2],
-['Calculate area, perimeter and sides. Find self-intersections and cars outside the boundary.',2],
-['Check a private yard draft locally without copying it into Git.',2]],'00.1'],
-['Parking Layout Editor · first module','A yard can be created in the browser, saved, reloaded and edited further. A Docker restart loses no data.',[
-['Run Next.js, NestJS and PostgreSQL in Docker Compose with migrations, health checks and hot reload.',2],
-['Save yards through the API. Reject invalid geometry and conflicting simultaneous changes.',2],
-['Draw and change the boundary: vertices, exact coordinates, side lengths, grid, Undo and Redo.',2],
-['Add entrances, exits, fences, barriers, obstacles, and allowed and forbidden zones.',2],
-['Import a local plan through the interface, correct it and save it.',2],
-['Choose one of the visual directions and record the rules in DESIGN.md.',2]],'00.2'],
-['Languages · Ukrainian and English','Every screen works in both languages, and changing the language loses no unsaved edits.',[
-['Write a spec: choose the i18n library, how the language is stored and whether it appears in the URL.',2],
-['Move the interface text, including labels for screen readers and page titles, into Ukrainian and English message files. Make a missing key fail make check.',2],
-['Add a language switch. Start from the browser language, remember the choice and set the lang attribute of the page.',2],
-['Format numbers, dates and plurals by language. Accept both a decimal comma and a decimal point in size fields.',2],
-['Keep the API language-neutral: it returns error codes and the web app translates them. Do not translate names entered by users.',2],
-['Run the key browser tests in both languages and check that longer labels fit on a phone.',2]],'00.3'],
-['Project presentation and quality','A visitor understands the product, its architecture and its checks from the GitHub page alone.',[
-['Add a screenshot, an architecture diagram, decision records and case studies.',2],
-['Run types, unit, API and browser tests in GitHub Actions and get the first green run.',2],
-['Record a 60–90 second video in English that shows how a yard is drawn and saved.',2],
-['Add a linter and a formatter to make check and CI.',2],
-['Choose a license for the project and check the terms of all included materials.',2],
-['Work in small feature branches with pull requests that state the problem, the solution, alternatives and checks. Track stages as GitHub milestones.',2],
-['Keep zone labels readable when a car stands over them.',2],
-['Limit the total number of validation warnings in one response. Require an explicit marker of a test environment before tests write data.',2]],'00.4'],
-['Access and data model','A member of one yard cannot read or change data of another.',[
-'Separate occupancy from the layout revision: version layouts on their own and store parking sessions as rows, so parking a car never conflicts with editing geometry. Decide what happens to active sessions when a layout changes.',
-'Describe yards, members, cars, layout versions and parking sessions in Prisma. Add foreign keys and indexes.',
-'Group the API by feature modules. Add structured logs with a request ID and pagination of lists.',
-'Implement invitations, sign-in, sign-out and the roles of resident and yard administrator.',
-'Define DTOs, permission checks with Guards and an OpenAPI contract. Test swapped yard and car IDs.']],
-['2D map and parking sessions','Two simultaneous attempts to park in the same place give one record and one conflict.',[
-'Render the SVG map in Next.js. Add a toggle for virtual dash-dotted markings and a legend of three states.',
-'Support “I parked” and “I left”, free x, y and heading, and a mark for an unknown car.',
-'Check overlapping outlines on the server in a transaction that locks the yard row. Test concurrent and repeated requests.',
-'Show the age of each mark. Treat it as unknown after 12 hours without confirmation. Test the threshold with a fake clock.']],
-['Python in the MVP · statistics','For a control day a manual count matches the API, and the unknown state is shown separately.',[
-'Create services/analytics with FastAPI, Pydantic and Pytest. Add a deterministic generator of 30 days of history.',
-'Send intervals from NestJS without names or plates. Calculate hourly occupancy, coverage and session length in Pandas.',
-'Test overnight intervals, gaps, Europe/Kyiv clock changes and zero observations.',
-'Add a chart in Next.js. Set a timeout for FastAPI and check that parking works without analytics.']],
-['Live updates and Telegram','Two tabs show the same state after a lost connection. A repeated event creates no second job.',[
-'Add a WebSocket Gateway, yard rooms, event versions and a state reload after a disconnect.',
-'Implement “I am blocked” and a private message through a bot. Link Telegram with a one-time code.',
-'Add /free for the current state and an hourly report to a connected group. Show free, taken and unknown separately.',
-'Set up Redis and BullMQ for retries, notification limits and protection from duplicate scheduling.']],
-['AWS · pilot','The demo opens over HTTPS. The database has been restored from a backup in a test environment.',[
-'Check available services, region and expected cost. Set budget alerts and a plan for shutting resources down.',
-'Compare Lightsail and EC2. Measure container memory. Choose one server, restrict IAM and open only the required ports.',
-'Extend GitHub Actions with image publishing, HTTPS, migrations, health checks, rollback and secret rotation.',
-'Add CloudWatch, limit log retention and check an off-server backup. Describe the infrastructure in Terraform.',
-'Run the pilot, check the share of unknown marks and adjust the 12-hour threshold from feedback.',
-'Before the pilot starts: define its limits, who sends invitations and how participants give consent.',
-'Before the pilot starts: refine the pilot yard plan with control measurements.']],
-['Editor and 3D','After zooming, the same car and virtual lines match in both views.',[
-'Split the large editor components, starting with Inspector.tsx, before adding object types.',
-'Extend the editor from stage 00.2 with rows of spaces, virtual lines, pavements and other objects. Version published layouts.',
-'Build the Three.js view from the same layout. Test coordinate and rotation conversion.',
-'After saving, recalculate the area and the suggested number of spaces with clear driveways. Allow manual edits. Check that shrinking a yard marks conflicts and deletes no active sessions. Add an exit hint that respects car size and manoeuvres. Show uncertainty.']],
-['Python · forecast','A comparison with a simple forecast on a held-out period is available.',[
-'Calculate a baseline forecast one hour ahead by weekday and hour. Define the minimum coverage.',
-'Train a scikit-learn model. Compare its MAE with the baseline on future dates, separately for synthetic and real data.',
-'Show the forecast apart from the current state. When data is missing, explain why there is no estimate.']],
-['Photos · S3, SQS and OpenCV','A test photo shows the markings. A repeated job or a late result does not overwrite a newer session.',[
-'Start with artificial frames. Define access, consent and deletion rules. Check the model license.',
-'Match at least four ground landmarks with the map. Draw the virtual markings over a frame from above or from the side.',
-'Add private S3, file limits, metadata removal, SQS and a DLQ. Send the object key and the layout version.',
-'Run a Python Worker with OpenCV. Save a suggestion by job ID, check the version and wait for a person to confirm.',
-'Measure precision and recall in different light. Check that frames are deleted after success and after errors.']],
-['System checks and demo','From a clean clone another developer starts the demo and repeats the key checks.',[
-'Test load, p95, the number of database queries, a stopped worker, unavailable Redis and recovery.',
-'Update the diagram, the decision log and the README with exact paths, symbols and tests.',
-'Publish a demo with fictional data only, a demo account, a scheduled data reset and limited writes. Prepare a walkthrough and a hosting migration plan.',
-'Decide separately whether cameras are needed after the pilot. Record the decision, privacy limits and cost first.']]
-];
-const $=id=>document.getElementById(id), key='spgs.roadmap.v1', num=i=>String(i).padStart(2,'0')
-const rows=[],groups=[]
-let numbered=0
-phases.forEach(([title,goal,tasks,own])=>{
- const phase=own??num(numbered++)
- const panel=document.createElement('details')
- panel.innerHTML='<summary><small>'+phase+'</small><span>'+title+'</span><small></small></summary><article><p>'+goal+'</p></article>'
- $('list').append(panel)
- groups.push(panel)
- tasks.forEach((entry,j)=>{
-  const [task,initial]=[entry].flat()
- const label=document.createElement('label'),id=phase+'-'+(j+1)
- label.innerHTML='<span>'+task+'</span><select><option>Planned</option><option>In progress</option><option>Done</option></select>'
- const select=label.querySelector('select')
- panel.lastChild.append(label)
- rows.push({id,task,initial,select,label,panel})
- select.onchange=()=>{state[id]=select.selectedIndex;persist();render()}
+// Text is [English, Ukrainian]. A task is [stable id, text, status], where status 2 means done.
+// Progress is stored by these ids, so tasks can move or change order without losing it. Never reuse an id.
+const parts=[
+{title:['Foundation','Основа'],stages:[
+{no:'00',title:['Foundation and yard model','Основа та модель двору'],goal:['A clean clone starts with a demo yard and no private data.','Чистий клон запускається з демо-двором і без приватних даних.'],tasks:[
+['base.estimate',['Start from an estimate. Store any boundary in metres, separately from cars.','Почати з приблизної оцінки. Зберігати будь-яку межу в метрах, окремо від авто.'],2],
+['base.synthetic',['Create a synthetic JSON layout in metres for 15–20 cars without physical markings.','Створити вигаданий JSON-план у метрах на 15–20 авто без фізичної розмітки.'],2],
+['base.compose',['Run Next.js, NestJS and PostgreSQL in Compose. Document the start, migrations, demo data and the /health check.','Запустити Next.js, NestJS і PostgreSQL у Compose. Описати запуск, міграції, демо-дані та перевірку /health.'],2]]},
+{no:'00.1',title:['Data model and geometry','Модель даних і геометрія'],goal:['The validator checks any boundary, and make check passes without private data.','Валідатор перевіряє будь-яку межу, а make check проходить без приватних даних.'],tasks:[
+['geometry.types',['Describe the yard, entrances, obstacles, zones and cars in TypeScript. Keep geometry apart from occupancy.','Описати двір, в’їзди, перешкоди, зони та авто в TypeScript. Тримати геометрію окремо від зайнятості.'],2],
+['geometry.validate',['Calculate area, perimeter and sides. Find self-intersections and cars outside the boundary.','Рахувати площу, периметр і сторони. Знаходити самоперетини та авто за межею.'],2],
+['geometry.private',['Check a private yard draft locally without copying it into Git.','Перевірити приватну чернетку двору локально, не копіюючи її в Git.'],2]]},
+{no:'00.2',title:['Parking Layout Editor · first module','Редактор плану двору · перший модуль'],goal:['A yard can be created in the browser, saved, reloaded and edited further. A Docker restart loses no data.','Двір можна створити в браузері, зберегти, перезавантажити й редагувати далі. Перезапуск Docker не втрачає даних.'],tasks:[
+['editor.stack',['Run Next.js, NestJS and PostgreSQL in Docker Compose with migrations, health checks and hot reload.','Запустити Next.js, NestJS і PostgreSQL у Docker Compose з міграціями, перевірками стану та гарячим перезавантаженням.'],2],
+['editor.api',['Save yards through the API. Reject invalid geometry and conflicting simultaneous changes.','Зберігати двори через API. Відхиляти хибну геометрію та конфлікти одночасних змін.'],2],
+['editor.boundary',['Draw and change the boundary: vertices, exact coordinates, side lengths, grid, Undo and Redo.','Малювати та змінювати межу: вершини, точні координати, довжини сторін, сітка, скасування й повтор.'],2],
+['editor.objects',['Add entrances, exits, fences, barriers, obstacles, and allowed and forbidden zones.','Додавати в’їзди, виїзди, паркани, шлагбауми, перешкоди, дозволені та заборонені зони.'],2],
+['editor.import',['Import a local plan through the interface, correct it and save it.','Імпортувати локальний план через інтерфейс, виправити та зберегти його.'],2],
+['editor.design',['Choose one of the visual directions and record the rules in DESIGN.md.','Обрати один із візуальних напрямів і записати правила в DESIGN.md.'],2]]},
+{no:'00.3',title:['Languages · Ukrainian and English','Мови · українська та англійська'],goal:['Every screen works in both languages, and changing the language loses no unsaved edits.','Кожен екран працює обома мовами, а зміна мови не втрачає незбережених правок.'],tasks:[
+['i18n.spec',['Write a spec: choose the i18n library, how the language is stored and whether it appears in the URL.','Написати специфікацію: обрати бібліотеку перекладу, спосіб зберігання мови та чи буде вона в URL.'],2],
+['i18n.messages',['Move the interface text, including labels for screen readers and page titles, into Ukrainian and English message files. Make a missing key fail make check.','Перенести тексти інтерфейсу, зокрема підписи для екранних читачів і заголовки сторінок, у файли українською та англійською. Відсутній ключ має ламати make check.'],2],
+['i18n.switch',['Add a language switch. Start from the browser language, remember the choice and set the lang attribute of the page.','Додати перемикач мови. Починати з мови браузера, пам’ятати вибір і встановлювати атрибут lang сторінки.'],2],
+['i18n.formats',['Format numbers, dates and plurals by language. Accept both a decimal comma and a decimal point in size fields.','Форматувати числа, дати й множину за мовою. Приймати в полях розмірів і кому, і крапку.'],2],
+['i18n.api',['Keep the API language-neutral: it returns error codes and the web app translates them. Do not translate names entered by users.','Залишити API незалежним від мови: він повертає коди помилок, а перекладає їх вебзастосунок. Не перекладати назви, введені користувачами.'],2],
+['i18n.tests',['Run the key browser tests in both languages and check that longer labels fit on a phone.','Запускати ключові браузерні тести обома мовами та перевірити, що довші підписи вміщаються на телефоні.'],2]]},
+{no:'00.4',title:['Project presentation and quality','Презентація та якість проєкту'],goal:['A visitor understands the product, its architecture and its checks from the GitHub page alone.','Відвідувач розуміє продукт, його архітектуру та перевірки лише зі сторінки GitHub.'],tasks:[
+['quality.docs',['Add a screenshot, an architecture diagram, decision records and case studies.','Додати знімок екрана, схему архітектури, записи рішень і розбори випадків.'],2],
+['quality.ci',['Run types, unit, API and browser tests in GitHub Actions and get the first green run.','Запускати перевірку типів, модульні, API та браузерні тести в GitHub Actions і отримати перший зелений запуск.'],2],
+['quality.video',['Record a 60–90 second video in English that shows how a yard is drawn and saved.','Записати відео англійською на 60–90 секунд про те, як малюють і зберігають двір.'],2],
+['quality.lint',['Add a linter and a formatter to make check and CI.','Додати лінтер і форматер до make check та CI.'],2],
+['quality.license',['Choose a license for the project and check the terms of all included materials.','Обрати ліцензію проєкту та перевірити умови всіх доданих матеріалів.'],2],
+['quality.workflow',['Work in small feature branches with pull requests that state the problem, the solution, alternatives and checks. Track stages as GitHub milestones.','Працювати в невеликих гілках із pull request, де описано проблему, рішення, альтернативи та перевірки. Вести етапи як GitHub milestones.'],2],
+['quality.labels',['Keep zone labels readable when a car stands over them.','Зберегти читабельність підписів зон, коли на них стоїть авто.'],2],
+['quality.limits',['Limit the total number of validation warnings in one response. Require an explicit marker of a test environment before tests write data.','Обмежити кількість попереджень валідації в одній відповіді. Вимагати явну позначку тестового середовища, перш ніж тести пишуть дані.'],2]]}]},
+{title:['On this computer','На цьому комп’ютері'],stages:[
+{no:'00.5',title:['Themes · light and dark','Теми · світла й темна'],goal:['Every screen is readable in both themes, and switching loses no unsaved edits.','Кожен екран читабельний в обох темах, а перемикання не втрачає незбережених правок.'],tasks:[
+['theme.spec',['Write a spec: how the choice is stored and whether the first visit follows the system setting. The light theme stays as it is.','Написати специфікацію: як зберігати вибір і чи враховувати системну тему під час першого відвідування. Світла тема лишається такою, як зараз.']],
+['theme.design',['Compare two or three dark versions of the map on the same fictional yard. After the owner chooses, record the dark tokens in DESIGN.md.','Порівняти два-три темні варіанти мапи на тому самому вигаданому дворі. Після вибору власника записати темні токени в DESIGN.md.']],
+['theme.switch',['Add a theme switch to the header. Remember the choice, show no flash of the other theme on load, and keep unsaved edits and the map position.','Додати перемикач теми в шапку. Пам’ятати вибір, не блимати іншою темою під час завантаження, зберігати правки та положення мапи.']],
+['theme.tokens',['Take every color from tokens, including the map, shadows, native fields and the browser bar. Check contrast in both themes.','Брати всі кольори з токенів, зокрема для мапи, тіней, стандартних полів і панелі браузера. Перевірити контраст в обох темах.']],
+['theme.tests',['Run the key browser tests in both themes on desktop and phone sizes. Update the screenshot.','Запускати ключові браузерні тести в обох темах для розмірів комп’ютера й телефона. Оновити знімок екрана.']]]},
+{no:'00.6',title:['Security baseline','Базова безпека'],goal:['Automated checks run in CI, and the first full scan has no open critical or high findings.','Автоматичні перевірки працюють у CI, а перше повне сканування не має відкритих критичних чи високих знахідок.'],tasks:[
+['security.model',['Write a threat model: what is protected, who may attack, entry points and trust boundaries. Add SECURITY.md with a private way to report a problem.','Написати модель загроз: що захищаємо, хто може атакувати, точки входу та межі довіри. Додати SECURITY.md із приватним способом повідомити про проблему.']],
+['security.ci',['Turn on Dependabot alerts and add dependency, static code (CodeQL) and container image checks to CI. Keep secret scanning on.','Увімкнути сповіщення Dependabot і додати в CI перевірки залежностей, коду (CodeQL) та образів контейнерів. Залишити пошук секретів увімкненим.']],
+['security.deps',['Review the four high npm audit findings that come through the Prisma tools. Update them or record why they do not apply.','Розібрати чотири високі знахідки npm audit, які приходять з інструментами Prisma. Оновити їх або записати, чому вони не стосуються проєкту.']],
+['security.http',['Set security headers and a content security policy. Test body limits, unsafe text in names and imported plans, and error responses without internal details.','Налаштувати заголовки безпеки та політику вмісту (CSP). Перевірити ліміти запитів, небезпечний текст у назвах та імпортованих планах, а також помилки без внутрішніх деталей.']],
+['security.models',['Compare Opus 5.6 and GPT-6.3 Astra on the same code with planted mistakes in a throwaway local branch. Record what each found, missed and reported falsely.','Порівняти Opus 5.6 і GPT-6.3 Astra на однаковому коді з навмисними помилками в тимчасовій локальній гілці. Записати, що кожна знайшла, пропустила та назвала помилково.']],
+['security.scan',['Run the first full scan with the chosen model and fix the confirmed problems.','Провести перше повне сканування обраною моделлю та виправити підтверджені проблеми.']]]},
+{no:'01',title:['Access and data model','Доступ і модель даних'],goal:['A member of one yard cannot read or change data of another.','Учасник одного двору не може читати чи змінювати дані іншого.'],tasks:[
+['access.layouts',['Separate occupancy from the layout revision: version layouts on their own and store parking sessions as rows, so parking a car never conflicts with editing geometry. Decide what happens to active sessions when a layout changes.','Відокремити зайнятість від ревізії плану: плани мають власні версії, а сесії паркування зберігаються рядками, тож паркування не конфліктує з редагуванням геометрії. Вирішити, що стається з активними сесіями, коли план змінюється.']],
+['access.schema',['Describe yards, members, cars, layout versions and parking sessions in Prisma. Add foreign keys and indexes.','Описати двори, учасників, авто, версії планів і сесії паркування в Prisma. Додати зовнішні ключі та індекси.']],
+['access.modules',['Group the API by feature modules. Add structured logs with a request ID and pagination of lists.','Поділити API на функціональні модулі. Додати структуровані логи з ID запиту та посторінкові списки.']],
+['access.signin',['Implement invitations, sign-in, sign-out and the roles of resident and yard administrator. No email or messenger is needed: an administrator passes on the invitation link.','Реалізувати запрошення, вхід, вихід і ролі мешканця та адміністратора двору. Пошта чи месенджер не потрібні: адміністратор сам передає посилання-запрошення.']],
+['access.guards',['Define DTOs, permission checks with Guards and an OpenAPI contract. Test swapped yard and car IDs.','Описати DTO, перевірку прав через Guards і контракт OpenAPI. Перевірити підміну ID двору та авто.']],
+['access.security',['Security check: foreign yards and cars, session theft and fixation, cross-site requests, guessing of passwords and invitations.','Перевірка безпеки: чужі двори й авто, викрадення та фіксація сесії, міжсайтові запити, підбір паролів і запрошень.']]]},
+{no:'02',title:['2D map and parking sessions','2D-мапа та сесії паркування'],goal:['Two simultaneous attempts to park in the same place give one record and one conflict.','Дві одночасні спроби стати на те саме місце дають один запис і один конфлікт.'],tasks:[
+['map.view',['Render the SVG map in Next.js. Add a toggle for virtual dash-dotted markings and a legend of three states, with status colors for both themes.','Показати SVG-мапу в Next.js. Додати перемикач віртуальної штрихпунктирної розмітки та легенду трьох станів із кольорами для обох тем.']],
+['map.park',['Support “I parked” and “I left”, free x, y and heading, and a mark for an unknown car.','Підтримати «Я припаркувався» та «Я поїхав», довільні x, y і напрямок, а також позначку невідомого авто.']],
+['map.overlap',['Check overlapping outlines on the server in a transaction that locks the yard row. Test concurrent and repeated requests.','Перевіряти перетин контурів на сервері в транзакції, що блокує рядок двору. Перевірити одночасні та повторні запити.']],
+['map.expiry',['Show the age of each mark. Treat it as unknown after 12 hours without confirmation. Test the threshold with a fake clock.','Показувати вік кожної позначки. Вважати її невідомою після 12 годин без підтвердження. Перевірити поріг підробленим годинником.']],
+['map.security',['Security check: closing or moving another person’s session, leaking who is away from home, flooding the map with marks.','Перевірка безпеки: завершення чи переміщення чужої сесії, витік того, хто не вдома, засмічення мапи позначками.']]]},
+{no:'03',title:['Python in the MVP · statistics','Python в MVP · статистика'],goal:['For a control day a manual count matches the API, and the unknown state is shown separately.','За контрольний день ручний підрахунок збігається з API, а невідомий стан показано окремо.'],tasks:[
+['stats.service',['Create services/analytics with FastAPI, Pydantic and Pytest. Add a deterministic generator of 30 days of history.','Створити services/analytics з FastAPI, Pydantic і Pytest. Додати детермінований генератор 30 днів історії.']],
+['stats.metrics',['Send intervals from NestJS without names or plates. Calculate hourly occupancy, coverage and session length in Pandas.','Надсилати інтервали з NestJS без імен і номерів. Рахувати погодинну зайнятість, покриття й тривалість сесій у Pandas.']],
+['stats.time',['Test overnight intervals, gaps, Europe/Kyiv clock changes and zero observations.','Перевірити нічні інтервали, пропуски, переведення годинника Europe/Kyiv та відсутність спостережень.']],
+['stats.chart',['Add a chart in Next.js. Set a timeout for FastAPI and check that parking works without analytics.','Додати графік у Next.js. Встановити тайм-аут для FastAPI та перевірити, що паркування працює без аналітики.']],
+['stats.security',['Security check: the service is closed from outside, statistics of a small yard do not reveal one person, Python packages are audited in CI.','Перевірка безпеки: сервіс закритий ззовні, статистика малого двору не викриває одну людину, пакети Python перевіряються в CI.']]]},
+{no:'04',title:['Live updates and notices in the app','Живі оновлення та сповіщення в застосунку'],goal:['Two tabs show the same state after a lost connection. A repeated event creates no second job.','Дві вкладки показують однаковий стан після втрати зв’язку. Повторна подія не створює другого завдання.'],tasks:[
+['live.socket',['Add a WebSocket Gateway, yard rooms, event versions and a state reload after a disconnect.','Додати WebSocket Gateway, кімнати дворів, версії подій і перезавантаження стану після розриву.']],
+['live.blocked',['Implement “I am blocked”: find the cars in the way and show their owners a notice inside the app. Put delivery behind one interface, so Telegram can be added later.','Реалізувати «Мене заблокували»: знайти авто, що заважають, і показати власникам сповіщення в застосунку. Сховати доставку за одним інтерфейсом, щоб згодом додати Telegram.']],
+['live.queue',['Set up Redis and BullMQ for expiring marks, deleting old history and limiting notices. Protect from duplicate scheduling and test retries.','Налаштувати Redis і BullMQ для застарівання позначок, видалення старої історії та обмеження сповіщень. Захиститися від подвійного планування й перевірити повтори.']],
+['live.security',['Security check: joining a room of another yard, a connection that stays open after sign-out or removal, notice spam, Redis closed from outside.','Перевірка безпеки: вхід до кімнати чужого двору, з’єднання, що лишається після виходу чи вилучення, спам сповіщеннями, закритий ззовні Redis.']]]},
+{no:'05',title:['Editor and 3D','Редактор і 3D'],goal:['After zooming, the same car and virtual lines match in both views.','Після масштабування те саме авто та віртуальні лінії збігаються в обох видах.'],tasks:[
+['three.split',['Split the large editor components, starting with Inspector.tsx, before adding object types.','Розділити великі компоненти редактора, починаючи з Inspector.tsx, перш ніж додавати типи об’єктів.']],
+['three.objects',['Extend the editor from stage 00.2 with rows of spaces, virtual lines, pavements and other objects. Version published layouts.','Розширити редактор з етапу 00.2 рядами місць, віртуальними лініями, тротуарами та іншими об’єктами. Вести версії опублікованих планів.']],
+['three.view',['Build the Three.js view from the same layout, in both themes. Test coordinate and rotation conversion.','Побудувати вид Three.js із того самого плану, в обох темах. Перевірити перетворення координат і повороту.']],
+['three.capacity',['After saving, recalculate the area and the suggested number of spaces with clear driveways. Allow manual edits. Check that shrinking a yard marks conflicts and deletes no active sessions.','Після збереження перераховувати площу та пропоновану кількість місць із вільними проїздами. Дозволити ручні правки. Перевірити, що зменшення двору позначає конфлікти й не видаляє активних сесій.']],
+['three.exit',['Add an exit hint that respects car size and manoeuvres. Show uncertainty.','Додати підказку виїзду, що враховує розмір авто та маневри. Показувати невизначеність.']],
+['three.security',['Security check: publishing a layout without the right role, harmful or huge plans and 3D models, limits on heavy calculations.','Перевірка безпеки: публікація плану без потрібної ролі, шкідливі або завеликі плани та 3D-моделі, обмеження важких обчислень.']]]},
+{no:'06',title:['Python · forecast','Python · прогноз'],goal:['A comparison with a simple forecast on a held-out period of synthetic data is available.','Є порівняння з простим прогнозом на відкладеному періоді синтетичних даних.'],tasks:[
+['forecast.baseline',['Calculate a baseline forecast one hour ahead by weekday and hour. Define the minimum coverage.','Рахувати базовий прогноз на годину вперед за днем тижня та годиною. Визначити мінімальне покриття.']],
+['forecast.model',['Train a scikit-learn model. Compare its MAE with the baseline on future dates of the synthetic history. Real data comes with the pilot.','Навчити модель scikit-learn. Порівняти її MAE з базовою на майбутніх датах синтетичної історії. Реальні дані з’являться в пілоті.']],
+['forecast.ui',['Show the forecast apart from the current state. When data is missing, explain why there is no estimate.','Показувати прогноз окремо від поточного стану. Коли даних бракує, пояснювати, чому оцінки немає.']],
+['forecast.security',['Security check: a model file from an untrusted source is never loaded, a forecast does not reveal one person’s routine.','Перевірка безпеки: файл моделі з ненадійного джерела ніколи не завантажується, прогноз не викриває розпорядок однієї людини.']]]},
+{no:'07',title:['Photos · OpenCV with local storage and queue','Фото · OpenCV з локальним сховищем і чергою'],goal:['A test photo shows the markings. A repeated job or a late result does not overwrite a newer session.','Тестове фото показує розмітку. Повторне завдання чи запізнілий результат не перезаписує новішої сесії.'],tasks:[
+['photo.rules',['Start with artificial frames. Define access, consent and deletion rules. Check the model license.','Почати зі штучних кадрів. Визначити правила доступу, згоди та видалення. Перевірити ліцензію моделі.']],
+['photo.landmarks',['Match at least four ground landmarks with the map. Draw the virtual markings over a frame from above or from the side.','Зіставити щонайменше чотири наземні орієнтири з мапою. Накласти віртуальну розмітку на кадр згори або збоку.']],
+['photo.storage',['Run S3- and SQS-compatible containers in Compose, so AWS later changes only the configuration. Compare the tools and their licenses first. Add file limits, metadata removal and a dead-letter queue.','Запустити в Compose контейнери, сумісні з S3 і SQS, щоб перехід на AWS змінив лише налаштування. Спершу порівняти інструменти та їхні ліцензії. Додати ліміти файлів, видалення метаданих і чергу невдалих завдань.']],
+['photo.worker',['Run a Python Worker with OpenCV. Send it the object key and the layout version. Save a suggestion by job ID, check the version and wait for a person to confirm.','Запустити Python Worker з OpenCV. Передавати йому ключ об’єкта та версію плану. Зберігати пропозицію за ID завдання, перевіряти версію й чекати підтвердження людини.']],
+['photo.quality',['Measure precision and recall in different light on artificial frames. Check that frames are deleted after success and after errors.','Виміряти точність і повноту за різного освітлення на штучних кадрах. Перевірити, що кадри видаляються після успіху та після помилок.']],
+['photo.security',['Security check: disguised, huge and damaged images, links to photos of another yard, location left in metadata, a forged job or result.','Перевірка безпеки: замасковані, завеликі та пошкоджені зображення, посилання на фото чужого двору, місце зйомки в метаданих, підроблене завдання чи результат.']]]},
+{no:'08',title:['Checks of the complete local version','Перевірка повної локальної версії'],goal:['From a clean clone another developer starts all features without AWS or Telegram and repeats the key checks.','Із чистого клону інший розробник запускає всі функції без AWS і Telegram та повторює ключові перевірки.'],tasks:[
+['local.load',['Test load, p95, the number of database queries, a stopped worker, unavailable Redis and recovery.','Перевірити навантаження, p95, кількість запитів до бази, зупинений worker, недоступний Redis і відновлення.']],
+['local.docs',['Update the diagram, the decision log and the README with exact paths, symbols and tests.','Оновити схему, журнал рішень і README з точними шляхами, символами та тестами.']],
+['local.walkthrough',['Walk through all scenarios in both languages and both themes, also on a real phone and in Safari.','Пройти всі сценарії обома мовами та в обох темах, також на справжньому телефоні та в Safari.']],
+['local.security',['Full security check of the whole repository with two models, plus permission tests between two yards. Deployment starts only without open critical or high findings.','Повна перевірка безпеки всього репозиторію двома моделями й тести прав між двома дворами. Розгортання починається лише без відкритих критичних і високих знахідок.']]]}]},
+{title:['On a server','На сервері'],stages:[
+{no:'09',title:['AWS · server','AWS · сервер'],goal:['The application opens over HTTPS. The database has been restored from a backup in a test environment.','Застосунок відкривається через HTTPS. Базу відновлено з резервної копії в тестовому середовищі.'],tasks:[
+['aws.budget',['Check available services, region and expected cost. Set budget alerts and a plan for shutting resources down.','Перевірити доступні сервіси, регіон і очікувану вартість. Налаштувати сповіщення про бюджет і план вимкнення ресурсів.']],
+['aws.server',['Compare Lightsail and EC2. Measure container memory. Choose one server, restrict IAM and open only the required ports.','Порівняти Lightsail та EC2. Виміряти пам’ять контейнерів. Обрати один сервер, обмежити IAM і відкрити лише потрібні порти.']],
+['aws.deploy',['Extend GitHub Actions with image publishing, HTTPS, migrations, health checks, rollback and secret rotation.','Розширити GitHub Actions публікацією образів, HTTPS, міграціями, перевірками стану, відкатом і ротацією секретів.']],
+['aws.domain',['Keep the domain at ukraine.com.ua. Add a subdomain there with an A record that points to the fixed address of the server, and issue the HTTPS certificate on the server.','Залишити домен на ukraine.com.ua. Додати там піддомен з A-записом на постійну адресу сервера, а сертифікат HTTPS випускати на сервері.']],
+['aws.photos',['Replace the local storage and queue with private S3 and SQS. Repeat the photo tests against them.','Замінити локальне сховище та чергу на приватні S3 і SQS. Повторити на них тести фото.']],
+['aws.monitoring',['Add CloudWatch, limit log retention and check an off-server backup. Describe the infrastructure in Terraform.','Додати CloudWatch, обмежити зберігання логів і перевірити резервну копію поза сервером. Описати інфраструктуру в Terraform.']],
+['aws.security',['Security check: open ports, IAM rights, bucket access, TLS, secrets in images and logs, access to the server and to backups, session cookies hidden from other subdomains, DNS records left after a server is removed.','Перевірка безпеки: відкриті порти, права IAM, доступ до бакета, TLS, секрети в образах і логах, доступ до сервера й резервних копій, cookie сесії, недоступні іншим піддоменам, DNS-записи, що лишилися після видалення сервера.']]]},
+{no:'10',title:['Pilot and public demo','Пілот і публічне демо'],goal:['Invited residents use the yard map, and visitors try a separate demo with fictional data only.','Запрошені мешканці користуються мапою двору, а відвідувачі пробують окреме демо лише з вигаданими даними.'],tasks:[
+['pilot.rules',['Before the pilot starts: define its limits, who sends invitations and how participants give consent.','До початку пілоту: визначити його межі, хто надсилає запрошення та як учасники дають згоду.']],
+['pilot.measure',['Before the pilot starts: refine the pilot yard plan with control measurements.','До початку пілоту: уточнити план пілотного двору контрольними вимірами.']],
+['pilot.run',['Run the pilot, check the share of unknown marks and adjust the 12-hour threshold from feedback.','Провести пілот, перевірити частку невідомих позначок і скоригувати поріг у 12 годин за відгуками.']],
+['pilot.models',['Compare the forecast with real history. Measure recognition on real photos only with consent.','Порівняти прогноз із реальною історією. Вимірювати розпізнавання на реальних фото лише за згодою.']],
+['pilot.demo',['Publish a demo on its own subdomain with fictional data only, a demo account, a scheduled data reset and limited writes. Prepare a walkthrough and a hosting migration plan.','Опублікувати демо на окремому піддомені лише з вигаданими даними, демо-акаунтом, скиданням даних за розкладом і обмеженим записом. Підготувати огляд і план переїзду на інший хостинг.']],
+['pilot.cameras',['Decide separately whether cameras are needed after the pilot. Record the decision, privacy limits and cost first.','Окремо вирішити, чи потрібні камери після пілоту. Спершу записати рішення, межі приватності та вартість.']],
+['pilot.security',['Security check: the demo cannot reach pilot data, abuse of open registration and writes, deletion of a participant’s data on request.','Перевірка безпеки: демо не має доступу до даних пілоту, зловживання відкритим входом і записом, видалення даних учасника на його запит.']]]}]},
+{title:['At the end','Наприкінці'],stages:[
+{no:'11',title:['Telegram','Telegram'],goal:['A resident receives a private message, and the application keeps working when Telegram is unavailable.','Мешканець отримує приватне повідомлення, а застосунок працює далі, коли Telegram недоступний.'],tasks:[
+['telegram.bot',['Build and test the bot on this computer with long polling, which needs no public address. Choose polling or a webhook for the server.','Створити й перевірити бота на цьому комп’ютері через long polling, якому не потрібна публічна адреса. Обрати polling або webhook для сервера.']],
+['telegram.link',['Link Telegram with a one-time code. Send “I am blocked” as a private message through the interface from stage 04, in the language of the resident.','Прив’язувати Telegram одноразовим кодом. Надсилати «Мене заблокували» приватним повідомленням через інтерфейс з етапу 04, мовою мешканця.']],
+['telegram.report',['Add /free for the current state and an hourly report to a connected group. Show free, taken and unknown separately.','Додати /free для поточного стану та щогодинний звіт у під’єднану групу. Показувати вільні, зайняті та невідомі окремо.']],
+['telegram.security',['Security check: a stolen or repeated code, commands from an unlinked chat, a forged webhook, yard data in a wrong group, the bot token.','Перевірка безпеки: викрадений або повторний код, команди з неприв’язаного чату, підроблений webhook, дані двору в чужій групі, токен бота.']]]}]}
+]
+const ui={
+ en:{title:'Smart Parking · Green Street · Roadmap',planned:'Planned',active:'In progress',done:'Done',expand:'Expand all',collapse:'Collapse all',status:'Status of task',
+  stats:(d,n,a,p)=>`Done ${d} of ${n} · In progress ${a} · Planned ${p}`,allDone:'All tasks are done ✓',
+  info:'Progress is stored in this browser for this file address. Export JSON before moving the file or clearing data.',
+  storage:'Storage is unavailable. Export JSON before closing the page.',unread:'Could not read the local progress. You can import JSON.',
+  mismatch:'The file does not match this version of the roadmap. Progress is unchanged.',confirm:'Replace the current progress with the data from the file?'},
+ uk:{title:'Smart Parking · Green Street · План розробки',planned:'Заплановано',active:'У роботі',done:'Готово',expand:'Розгорнути все',collapse:'Згорнути все',status:'Стан завдання',
+  stats:(d,n,a,p)=>`Готово ${d} із ${n} · У роботі ${a} · Заплановано ${p}`,allDone:'Усі завдання виконано ✓',
+  info:'Прогрес зберігається в цьому браузері для цієї адреси файлу. Експортуйте JSON, перш ніж переміщати файл або очищати дані.',
+  storage:'Сховище недоступне. Експортуйте JSON, перш ніж закрити сторінку.',unread:'Не вдалося прочитати локальний прогрес. Можна імпортувати JSON.',
+  mismatch:'Файл не відповідає цій версії плану. Прогрес не змінено.',confirm:'Замінити поточний прогрес даними з файлу?'}
+}
+const $=id=>document.getElementById(id),key='spgs.roadmap.v2',langKey='spgs.roadmap.lang'
+const make=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e}
+let lang=navigator.language?.toLowerCase().startsWith('uk')?'uk':'en'
+try{const saved=localStorage.getItem(langKey);if(ui[saved])lang=saved}catch{}
+const t=text=>text[lang==='uk'?1:0]
+const rows=[],groups=[],sections=[]
+parts.forEach(part=>{
+ const section=make('section'),heading=make('h3')
+ section.append(heading)
+ $('list').append(section)
+ const own=[]
+ part.stages.forEach(stage=>{
+  const panel=make('details'),summary=make('summary'),title=make('span'),count=make('small'),body=make('article'),goal=make('p')
+  summary.append(make('small',stage.no),title,count)
+  body.append(goal)
+  panel.append(summary,body)
+  section.append(panel)
+  const group={stage,panel,title,count,goal}
+  groups.push(group);own.push(group)
+  stage.tasks.forEach(([id,text,initial=0],j)=>{
+   const label=make('label'),name=make('span'),select=make('select')
+   select.append(make('option'),make('option'),make('option'))
+   label.append(name,select)
+   body.append(label)
+   rows.push({id,no:stage.no+'-'+(j+1),text,initial,name,select,label,panel})
+   select.onchange=()=>{state[id]=select.selectedIndex;persist();render()}
+  })
  })
+ sections.push({part,section,heading,own})
 })
-const empty=Object.fromEntries(rows.map(r=>[r.id,r.initial??0]))
-let state={...empty}
+const empty=Object.fromEntries(rows.map(r=>[r.id,r.initial]))
+let state={...empty},note='info'
 function parse(raw){
  const data=JSON.parse(raw)
  if(data?.format!==key||!data.tasks)throw Error()
- // Saved progress can be older than this file: tasks are added, moved away or finished since then.
+ // Saved progress can be older than this file: tasks are added or finished since then.
  const tasks=Object.fromEntries(rows.map(r=>[r.id,data.tasks[r.id]??empty[r.id]]))
  if(rows.some(r=>![0,1,2].includes(tasks[r.id])))throw Error()
  rows.forEach(r=>{tasks[r.id]=Math.max(tasks[r.id],empty[r.id])})
  return tasks
 }
-const info='Progress is stored in this browser for this file address. Export JSON before moving the file or clearing data.'
+function say(name){note=name;$('note').textContent=ui[lang][name]}
 function persist(){
- try{localStorage.setItem(key,JSON.stringify({format:key,tasks:state}));$('note').textContent=info}
- catch{$('note').textContent='Storage is unavailable. Export JSON before closing the page.'}
+ try{localStorage.setItem(key,JSON.stringify({format:key,tasks:state}));say('info')}
+ catch{say('storage')}
 }
 function render(){
- const values=Object.values(state),done=values.filter(x=>x===2).length,active=values.filter(x=>x===1).length
+ const text=ui[lang],values=Object.values(state),done=values.filter(x=>x===2).length,active=values.filter(x=>x===1).length
  $('bar').max=rows.length;$('bar').value=done
  $('pct').textContent=Math.round(done*100/rows.length)+'%'
- $('stats').textContent='Done '+done+' of '+rows.length+' · In progress '+active+' · Planned '+(rows.length-done-active)
+ $('stats').textContent=text.stats(done,rows.length,active,rows.length-done-active)
  rows.forEach(({id,label,select})=>{
- select.selectedIndex=state[id];select.dataset.s=state[id]
- label.style.display=$('hide').checked&&state[id]===2?'none':''
+  select.selectedIndex=state[id];select.dataset.s=state[id]
+  label.style.display=$('hide').checked&&state[id]===2?'none':''
  })
- groups.forEach(panel=>{
- const items=rows.filter(r=>r.panel===panel),n=items.filter(r=>state[r.id]===2).length
- panel.querySelector('summary small:last-child').textContent=n+' / '+items.length
- panel.hidden=$('hide').checked&&n===items.length
+ groups.forEach(({panel,count})=>{
+  const items=rows.filter(r=>r.panel===panel),n=items.filter(r=>state[r.id]===2).length
+  count.textContent=n+' / '+items.length
+  panel.hidden=$('hide').checked&&n===items.length
  })
+ sections.forEach(({section,own})=>{section.hidden=own.every(g=>g.panel.hidden)})
  const next=rows.find(r=>state[r.id]===1)||rows.find(r=>!state[r.id])
- $('next').textContent=next?'→ '+next.id+' · '+next.task:'All tasks are done ✓'
+ $('next').textContent=next?'→ '+next.no+' · '+t(next.text):text.allDone
  $('next').disabled=!next
  $('next').onclick=()=>{next.panel.open=true;next.select.focus();next.label.scrollIntoView({block:'center'})}
  return next
 }
-$('note').textContent=info
+function expandLabel(){$('expand').textContent=ui[lang][groups.every(g=>g.panel.open)?'collapse':'expand']}
+// Static text: English stands in the markup, Ukrainian in data-uk and data-uk-label.
+const fixed=[...document.querySelectorAll('[data-uk]')].map(e=>[e,[e.textContent,e.dataset.uk]])
+const fixedLabels=[...document.querySelectorAll('[data-uk-label]')].map(e=>[e,[e.getAttribute('aria-label'),e.dataset.ukLabel]])
+function translate(){
+ const text=ui[lang]
+ document.documentElement.lang=lang
+ document.title=text.title
+ fixed.forEach(([e,value])=>{e.textContent=t(value)})
+ fixedLabels.forEach(([e,value])=>e.setAttribute('aria-label',t(value)))
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang))
+ sections.forEach(({part,heading})=>{heading.textContent=t(part.title)})
+ groups.forEach(({stage,title,goal})=>{title.textContent=t(stage.title);goal.textContent=t(stage.goal)})
+ rows.forEach(({no,text:task,name,select})=>{
+  name.textContent=t(task)
+  select.setAttribute('aria-label',text.status+' '+no)
+  ;[text.planned,text.active,text.done].forEach((value,i)=>{select.options[i].textContent=value})
+ })
+ say(note);expandLabel();return render()
+}
 try{const saved=localStorage.getItem(key);if(saved)state=parse(saved)}
-catch{$('note').textContent='Could not read the local progress. You can import JSON.'}
-const first=render();if(first)first.panel.open=true
+catch{note='unread'}
+const first=translate();if(first)first.panel.open=true
+document.querySelectorAll('[data-lang]').forEach(b=>{b.onclick=()=>{
+ lang=b.dataset.lang
+ try{localStorage.setItem(langKey,lang)}catch{}
+ translate()
+}})
 $('hide').onchange=render
 $('expand').onclick=()=>{
- const open=groups.some(p=>!p.open)
- groups.forEach(p=>p.open=open)
+ const open=groups.some(g=>!g.panel.open)
+ groups.forEach(g=>{g.panel.open=open})
 }
-$('list').addEventListener('toggle',()=>{$('expand').textContent=groups.every(p=>p.open)?'Collapse all':'Expand all'},true)
+$('list').addEventListener('toggle',expandLabel,true)
 $('save').onclick=()=>{
- const a=document.createElement('a')
+ const a=make('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:key,tasks:state},null,2)],{type:'application/json'}))
  a.download='spgs-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
@@ -195,9 +296,9 @@ $('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return
  e.target.value=''
  try{
- const data=parse(await f.text())
- if(!confirm('Replace the current progress with the data from the file?'))return
- state=data;persist();const next=render();if(next)next.panel.open=true
- }catch{$('note').textContent='The file does not match this version of the roadmap. Progress is unchanged.'}
+  const data=parse(await f.text())
+  if(!confirm(ui[lang].confirm))return
+  state=data;persist();const next=render();if(next)next.panel.open=true
+ }catch{say('mismatch')}
 }
 </script></html>

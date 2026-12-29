@@ -17,6 +17,10 @@ builds the rest.
 - **Stack:** TypeScript, NestJS, Next.js and Three.js, with recognition in a separate Python service.
 - **Two languages:** Ukrainian and English. Text lives in message files, so new screens support both languages
   from the start. Telegram messages will follow the same rule.
+- **Two themes:** the current light theme and a dark one, with a switch in the interface. New screens support both.
+- **Local first:** every feature is built and checked on one computer. The move to a server follows, and Telegram comes last.
+  Notices appear inside the application until then, so an owner sees them only when it is open.
+- **Security:** every stage from 00.6 ends with a [security check](../ai/security.md).
 - **Embedding** into other sites through an iframe or the API may come later.
 
 ## What free parking implies
@@ -79,8 +83,8 @@ a design that meets safety and fire access requirements.
 | Yards without physical markings | Draw virtual dash-dotted lines, later also over 3D and photos |
 | Yard size for the pilot | About 15-20 cars |
 | When a mark becomes "unknown" | After 12 hours without confirmation, adjusted after the pilot |
-| How to notify an owner | A Telegram bot first. A group can receive an hourly summary of free spaces |
-| Hosting | AWS, with a cost limit and an exit plan |
+| How to notify an owner | Inside the application first. A Telegram bot is the last stage, and a group can then receive an hourly summary of free spaces |
+| Hosting | Local until all features work, then the whole application on AWS with a cost limit and an exit plan. The domain and DNS stay at the current registrar. See [decision 0006](../architecture/decisions/0006-hosting.md) |
 
 ## What to measure in a yard
 

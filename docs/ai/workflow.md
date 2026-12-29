@@ -30,6 +30,7 @@ reference. Involve Codex through Orca workers.
    Retry once. Without reliable data, report a blocker. If neither provider has a reserve,
    save the state and report the reset time.
 7. Run the relevant checks, go through the review findings and fix the confirmed problems.
+   At the end of a stage, run the [security check](security.md).
    Report the result, the checks and specific remaining blockers.
 
 ## Branches and review
