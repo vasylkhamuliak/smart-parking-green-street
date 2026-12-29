@@ -12,7 +12,7 @@ An example request for Codex or Claude Code:
 > Show how to find a confirmed free space, park and leave. Check each variant and explain the trade-offs.
 
 All concepts share [one scene and set of states](../../.claude/skills/natural-ui/references/yard.md).
-After a choice is made, record it in the root `DESIGN.md`. Until then variant palettes are temporary.
+The chosen editor style is recorded in the root [DESIGN.md](../../DESIGN.md). Palettes of new variants are temporary.
 
 ## How the skills work
 

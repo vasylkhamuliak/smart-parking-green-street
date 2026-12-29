@@ -1,13 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import { Check, ChevronDown, CloudOff, FolderOpen, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
 import type { ApiError } from '@spgs/shared';
@@ -20,13 +11,11 @@ import { locate, messages } from './issues';
 import { base, boundary, remove, translate, type Target } from './objects';
 import { dirty, forServer, initial, reducer } from './state';
 import type { Source } from './Workspace';
-import { address, type Look } from './view';
+import { address } from './view';
 
 interface Props {
   source: Source;
   busy: boolean;
-  look: Look;
-  picker: ReactNode;
   changed: RefObject<boolean>;
   open: (id: string) => void;
   reload: (id: string) => void;
@@ -40,7 +29,7 @@ const errors: Record<ApiError['error']['code'], string> = {
   invalid_yard: 'Перевірте позначені помилки.',
   internal: 'Не вдалося зберегти. Перевірте з’єднання.',
 };
-export function Editor({ source, busy, look, picker, changed, open, reload, cancelNew }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew }: Props) {
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
@@ -215,8 +204,6 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
           <Redo2 />
         </button>
         <div className="spacer" />
-        {picker}
-        <i />
         {!!notices.length && (
           <button className={blocking.length ? 'danger' : ''} aria-label="Зауваження" onClick={() => show(true)}>
             <TriangleAlert />
@@ -255,7 +242,7 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
         </div>
       )}
       <div className="work" inert={busy}>
-        <Canvas ref={canvas} state={state} send={send} look={look} cancel={cancel} />
+        <Canvas ref={canvas} state={state} send={send} cancel={cancel} />
         <Toolbar state={state} send={send} />
         <Inspector state={state} send={send} jump={jump} />
       </div>

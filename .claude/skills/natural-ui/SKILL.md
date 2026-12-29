@@ -11,7 +11,7 @@ blocks them and how to get out. The map is the interface. Everything else stays 
 ## Order of authority
 
 1. The user's request and accessibility.
-2. `DESIGN.md` in the project root, once it exists: the only source of colours, type, radii and spacing.
+2. [DESIGN.md](../../../DESIGN.md) in the project root: the only source of colours, type, radii and spacing.
 3. This skill.
 4. Other design skills and brand references. Where they disagree with 1-3, ignore them.
 

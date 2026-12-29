@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
 import type { StoredYard, YardListItem } from '@spgs/shared';
-import { Dialog, Looks, NewYard, Start, Yards } from './Dialogs';
+import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
 import { Editor } from './Editor';
-import { address, looks, type Look } from './view';
+import { address } from './view';
 import { messages } from './issues';
 
 export interface Source {
@@ -14,11 +14,9 @@ export interface Source {
   warnings: Issue[];
 }
 
-const isLook = (key: string | null): key is Look => !!key && Object.hasOwn(looks, key);
 export function Workspace({ id }: { id?: string }) {
   const [source, set] = useState<Source | null>(null);
   const [key, reset] = useState(0);
-  const [look, choose] = useState<Look>('plan');
   const [busy, wait] = useState(true);
   const [error, fail] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
@@ -77,18 +75,6 @@ export function Workspace({ id }: { id?: string }) {
     }
   }
   useEffect(() => {
-    const url = new URL(location.href);
-    const selected = url.searchParams.get('look');
-    let stored = null;
-    try {
-      stored = localStorage.getItem('spgs-look');
-    } catch {}
-    choose(isLook(selected) ? selected : isLook(stored) ? stored : 'plan');
-    if (isLook(selected)) {
-      try {
-        localStorage.setItem('spgs-look', selected);
-      } catch {}
-    }
     void load(id);
     return () => request.current?.abort();
     // load only uses refs and state setters, which never change.
@@ -104,22 +90,6 @@ export function Workspace({ id }: { id?: string }) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
-  const picker = (
-    <Looks
-      look={look}
-      change={(next) => {
-        choose(next);
-        try {
-          localStorage.setItem('spgs-look', next);
-        } catch {}
-        const url = new URL(location.href);
-        if (url.searchParams.has('look')) {
-          url.searchParams.set('look', next);
-          history.replaceState(null, '', url);
-        }
-      }}
-    />
-  );
   const actions = {
     create: () => {
       rename('');
@@ -153,7 +123,7 @@ export function Workspace({ id }: { id?: string }) {
     }
   }
   return (
-    <main data-look={look}>
+    <main>
       <input
         hidden
         type="file"
@@ -171,8 +141,6 @@ export function Workspace({ id }: { id?: string }) {
           key={key}
           source={source}
           busy={busy}
-          look={look}
-          picker={picker}
           changed={changed}
           open={(id) => {
             select(id);
@@ -190,7 +158,6 @@ export function Workspace({ id }: { id?: string }) {
         <>
           <header>
             <strong>Green Street</strong>
-            {picker}
           </header>
           <section className="start">
             {busy ? (

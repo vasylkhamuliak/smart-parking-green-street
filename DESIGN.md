@@ -1,0 +1,95 @@
+# Design
+
+The only source of colors, type, radii and spacing for the interface. The tokens live in
+[style.css](apps/web/src/app/style.css) as CSS variables on `main`. Change a value there and here together.
+
+## Character
+
+The interface is an architectural plan. Buildings are hatched masses, driving lanes are empty space, and cars are drawn
+to scale from above. Fine dimension lines stand outside the boundary, as on a drawing. The panels around the map stay
+quiet: white surfaces, hairlines and one blue accent.
+
+The plan was chosen from three directions compared on the same yard. A softer illustrated yard and a dark technical
+drawing were removed. The plan shows exact geometry best, and its light ground works outdoors.
+Its known risk is thin lines in bright light, so outlines are at least 2 px and never the only signal.
+
+## Colors
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--paper` | `#eff1f3` | Around the yard |
+| `--surface` | `#ffffff` | Header, panels, dialogs |
+| `--soft` | `#f4f5f7` | Field background, selected tab |
+| `--hover` | `#e9edf1` | Button under the pointer |
+| `--rule` | `#dde1e5` | Hairlines and borders |
+| `--ink` | `#21262d` | Main text, 15:1 on a surface |
+| `--muted` | `#59616c` | Secondary text, at least 5.3:1 on every surface above |
+| `--accent` | `#165ecc` | Main action, selection, focus. 6:1 on a surface |
+| `--on` | `#ffffff` | Text on the accent |
+| `--tint` | `#e5efff` | Active tool |
+| `--error` | `#ad2c22` | Errors and deletion, always with text or an icon |
+
+Map only:
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--ground` | `#fdfefe` | Inside the boundary |
+| `--grid` | `#c8cdd3` | Grid dots, decoration without meaning |
+| `--line` | `#444e57` | Outlines, dimensions, hatching |
+| `--mass` | `#d4d9de` | Buildings, trees and other obstacles |
+| `--zone` | `#647788` at 9% | Allowed parking |
+| `--paint`, `--shell`, `--glass`, `--heading` | `#f8fafc`, `#3a454e`, `#758593`, `#283135` | Car body, outline, windows, direction mark |
+
+Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
+residents' map in stage 02. Do not reuse the accent for them.
+
+## Type
+
+The system font, one family. It contains all Ukrainian letters. Numbers use `tabular-nums`.
+
+| Size | Use |
+| --- | --- |
+| 23 px, 600 | Heading of the start screen |
+| 18 px, 620 | Dialog heading |
+| 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
+| 15 px, 600 | Yard name |
+| 14 px | Body text and buttons |
+| 13 px | Labels and secondary values |
+| 12 px, 550 | Text on the map, field errors |
+
+Fields use 16 px on touch screens, otherwise iOS zooms the page.
+
+## Shape and space
+
+- Radius: 6 px for controls, 9 px for panels that float over the map, 10 px for dialogs, 2-3 px for map labels.
+- Space: 4 px between buttons in a bar, 10 px between paired fields, 14 px between blocks, 18 px inside a panel, 22 px inside a dialog.
+- The side panel is 292 px wide. Below 760 px it becomes a bottom sheet of up to 48% of the screen height.
+- Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
+- Hairlines separate areas. Only elements over the map have a shadow: `0 2px 5px` at 5%.
+
+## Map symbols
+
+| Object | Drawing |
+| --- | --- |
+| Boundary | Solid 2 px line with round points at the vertices |
+| Entrance or exit | Gap with two posts and arrows for the direction |
+| Fence, barrier | Line with short or long cross strokes |
+| Building | Mass with hatching |
+| Allowed zone | Dashed outline with a light fill |
+| Forbidden zone | Dashed outline with hatching |
+| Car | Original silhouette to scale, an arrow at the front |
+
+Labels stand in the middle of a shape. If a car is there, the label moves to a free edge or corner of the same shape. If
+cars take the whole shape, the label stays above them on a white plate. A label that does not fit is hidden, and the name
+stays available in the object list. The rule is in [labels.ts](apps/web/src/editor/labels.ts).
+
+## States
+
+- Selected: accent outline of 2.5-3.5 px, on cars a frame with a rotation handle.
+- Hover: the same outline, only with a fine pointer.
+- Focus: 2 px accent outline, 1 px away from the control.
+- Pressed: 72% opacity. Disabled: 40% opacity.
+- Errors stay visible until fixed. Unsaved changes have a dot and text, and on phones the text moves above the scale.
+
+There are no decorative animations. Any future motion must respect `prefers-reduced-motion`.
+Icons come from Lucide with a 1.75 stroke. An icon without text has an `aria-label`.

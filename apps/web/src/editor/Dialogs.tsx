@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, FileUp, Map, Plus, X } from 'lucide-react';
+import { Check, FileUp, Map, Plus, X } from 'lucide-react';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
 import type { YardListItem } from '@spgs/shared';
-import { looks, parseNumber, type Look } from './view';
+import { parseNumber } from './view';
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const node = useRef<HTMLDialogElement>(null);
   // Close before removal so the browser can return focus to the opener.
@@ -33,21 +33,6 @@ export function Dialog({ title, close, children }: { title: string; close: () =>
         {children}
       </div>
     </dialog>
-  );
-}
-export function Looks({ look, change }: { look: Look; change: (l: Look) => void }) {
-  return (
-    <label className="looks">
-      Вигляд <strong>{looks[look]}</strong>
-      <ChevronDown />
-      <select aria-label="Вигляд" value={look} onChange={(e) => change(e.target.value as Look)}>
-        {Object.entries(looks).map(([key, name]) => (
-          <option key={key} value={key}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 export function Start({ create, upload }: { create: () => void; upload: () => void }) {

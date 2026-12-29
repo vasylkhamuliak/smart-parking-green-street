@@ -2,20 +2,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { snapPoint, type Point } from '@spgs/yard';
 import { Check, Magnet, Maximize, Minus, Plus, Undo2, X } from 'lucide-react';
 import { create, footprint, kinds, points, type Target } from './objects';
-import {
-  center,
-  distance,
-  fit,
-  format,
-  middle,
-  screen,
-  step,
-  world,
-  zoom,
-  type Look,
-  type Size,
-  type View,
-} from './view';
+import { center, distance, fit, format, middle, screen, step, world, zoom, type Size, type View } from './view';
 import { useGestures } from './gestures';
 import { coords } from './Symbols';
 import { Scene } from './Scene';
@@ -30,11 +17,10 @@ export interface Controls {
 interface Props {
   state: State;
   send: Send;
-  look: Look;
   ref: Ref<Controls>;
   cancel: () => void;
 }
-export function Canvas({ state, send, look, ref, cancel }: Props) {
+export function Canvas({ state, send, ref, cancel }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const size = useRef<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 20 });
@@ -192,7 +178,7 @@ export function Canvas({ state, send, look, ref, cancel }: Props) {
           }
         }}
       >
-        <Scene doc={doc} target={state.target} view={view} look={look} />
+        <Scene doc={doc} target={state.target} view={view} />
         {(kind || multi) && (
           <g pointerEvents="none" stroke="var(--accent)" strokeWidth={2} fill="none">
             <polyline points={coords(drawing.map((p) => screen(view, p)))} />
