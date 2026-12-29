@@ -36,7 +36,7 @@
 <p>Hosting · Docker Compose locally, one AWS server for the pilot after a cost check. The database and Redis are reachable only inside the application network.</p></article></details>
 <h2>Roadmap</h2>
 <div class="row"><input type="checkbox" id="hide" aria-label="Hide completed"><label for="hide" style="border:0">Hide completed</label></div>
-<section id="list"></section><footer>Progress counts completed tasks without weighting them by difficulty. Stage 00.2 is in progress, then work follows the numbers. The first pilot ends with stage 05.</footer></main>
+<section id="list"></section><footer>Progress counts completed tasks without weighting them by difficulty. Stage 00.2 is in progress, then work follows the order of the list. The first pilot ends with stage 05.</footer></main>
 <script>
 const phases=[
 ['Foundation and yard model','A clean clone starts with a demo yard and no private data.',[
@@ -56,8 +56,26 @@ const phases=[
 ['Import a local plan through the interface, correct it and save it.',2],
 ['Choose one of the visual directions and record the rules in DESIGN.md.',0],
 ['Refine the pilot yard plan with control measurements.',0]],'00.2'],
+['Languages · Ukrainian and English','Every screen works in both languages, and changing the language loses no unsaved edits.',[
+'Write a spec: choose the i18n library, how the language is stored and whether it appears in the URL.',
+'Move the interface text, including labels for screen readers and page titles, into Ukrainian and English message files. Make a missing key fail make check.',
+'Add a language switch. Start from the browser language, remember the choice and set the lang attribute of the page.',
+'Format numbers, dates and plurals by language. Accept both a decimal comma and a decimal point in size fields.',
+'Keep the API language-neutral: it returns error codes and the web app translates them. Do not translate names entered by users.',
+'Run the key browser tests in both languages and check that longer labels fit on a phone.'],'00.3'],
+['Project presentation and quality','A visitor understands the product, its architecture and its checks from the GitHub page alone.',[
+['Add a screenshot, an architecture diagram, decision records and case studies.',2],
+['Run types, unit, API and browser tests in GitHub Actions and get the first green run.',1],
+'Record a 60–90 second video in English that shows how a yard is drawn and saved.',
+'Add a linter and a formatter to make check and CI.',
+'Choose a license for the project and check the terms of all included materials.',
+'Work in small feature branches with pull requests that state the problem, the solution, alternatives and checks. Track stages as GitHub milestones.',
+'Keep zone labels readable when a car stands over them.',
+'Limit the total number of validation warnings in one response. Require an explicit marker of a test environment before tests write data.'],'00.4'],
 ['Access and data model','A member of one yard cannot read or change data of another.',[
+'Separate occupancy from the layout revision: version layouts on their own and store parking sessions as rows, so parking a car never conflicts with editing geometry. Decide what happens to active sessions when a layout changes.',
 'Describe yards, members, cars, layout versions and parking sessions in Prisma. Add foreign keys and indexes.',
+'Group the API by feature modules. Add structured logs with a request ID and pagination of lists.',
 'Implement invitations, sign-in, sign-out and the roles of resident and yard administrator.',
 'Define DTOs, permission checks with Guards and an OpenAPI contract. Test swapped yard and car IDs.']],
 ['2D map and parking sessions','Two simultaneous attempts to park in the same place give one record and one conflict.',[
@@ -78,10 +96,11 @@ const phases=[
 ['AWS · pilot','The demo opens over HTTPS. The database has been restored from a backup in a test environment.',[
 'Check available services, region and expected cost. Set budget alerts and a plan for shutting resources down.',
 'Compare Lightsail and EC2. Measure container memory. Choose one server, restrict IAM and open only the required ports.',
-'Set up CI in GitHub Actions, image builds, HTTPS, migrations, health checks, rollback and secret rotation.',
+'Extend GitHub Actions with image publishing, HTTPS, migrations, health checks, rollback and secret rotation.',
 'Add CloudWatch, limit log retention and check an off-server backup. Describe the infrastructure in Terraform.',
 'Run the pilot, check the share of unknown marks and adjust the 12-hour threshold from feedback.']],
 ['Editor and 3D','After zooming, the same car and virtual lines match in both views.',[
+'Split the large editor components, starting with Inspector.tsx, before adding object types.',
 'Extend the editor from stage 00.2 with rows of spaces, virtual lines, pavements and other objects. Version published layouts.',
 'Build the Three.js view from the same layout. Test coordinate and rotation conversion.',
 'After saving, recalculate the area and the suggested number of spaces with clear driveways. Allow manual edits. Check that shrinking a yard marks conflicts and deletes no active sessions. Add an exit hint that respects car size and manoeuvres. Show uncertainty.']],
@@ -98,7 +117,7 @@ const phases=[
 ['System checks and demo','From a clean clone another developer starts the demo and repeats the key checks.',[
 'Test load, p95, the number of database queries, a stopped worker, unavailable Redis and recovery.',
 'Update the diagram, the decision log and the README with exact paths, symbols and tests.',
-'Publish a demo with fictional data only. Prepare a walkthrough and a hosting migration plan.',
+'Publish a demo with fictional data only, a demo account, a scheduled data reset and limited writes. Prepare a walkthrough and a hosting migration plan.',
 'Decide separately whether cameras are needed after the pilot. Record the decision, privacy limits and cost first.']]
 ];
 const $=id=>document.getElementById(id), key='spgs.roadmap.v1', num=i=>String(i).padStart(2,'0')

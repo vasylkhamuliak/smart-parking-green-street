@@ -19,7 +19,7 @@ reference. Involve Codex through Orca workers.
    parallel workers that own different files. The coordinator does not edit
    a worker's files while it runs. Start a review after the changes are finished.
 4. To save tokens, start with one worker and give it exact paths and completion criteria.
-   Choose the model and effort by the [selection guide](orca-models.md) and any explicit user
+   Choose the model and effort by the [selection guide](models.md) and any explicit user
    instructions. Models of one provider may share a quota.
 5. Use the smallest remaining percentage among the provider's relevant windows.
    From 40%, work normally. At 20-39%, save state after every small step.
@@ -34,7 +34,7 @@ reference. Involve Codex through Orca workers.
 
 ## Saving and resuming
 
-The coordinator keeps four local files as described in [AGENTS.md](../AGENTS.md).
+The coordinator keeps four local files as described in [AGENTS.md](../../AGENTS.md).
 Create missing files at the start. Give every entry a task ID and an update time.
 Save the initial state, then update it after each stage and before a handover, pause or completion.
 Mark a finished task as completed. Do not overwrite someone else's unfinished task.

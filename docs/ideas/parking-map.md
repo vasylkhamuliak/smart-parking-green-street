@@ -15,6 +15,8 @@ builds the rest.
 - **This is a learning project.** Possible users are neighbours, at no cost. A paid product is not planned.
 - **The yard editor comes first**, because every later feature needs a yard to work with.
 - **Stack:** TypeScript, NestJS, Next.js and Three.js, with recognition in a separate Python service.
+- **Two languages:** Ukrainian now, English next. Text moves into message files before the residents' screens are built,
+  so new screens support both languages from the start. Telegram messages will follow the same rule.
 - **Embedding** into other sites through an iframe or the API may come later.
 
 ## What free parking implies

@@ -20,6 +20,8 @@ Briefly explain important decisions and how to verify them.
   geometry and validation in `packages/yard`, HTTP contract in `packages/shared`.
   Three.js and a separate Python recognition service come later.
 - The [roadmap](docs/roadmap.html) gives the order of stages. Compare it with actual files.
+- Record lasting architecture choices in [docs/architecture](docs/architecture/README.md) and real problems worth
+  remembering in the [case studies](docs/ai/case-studies.md). Do not invent examples.
 - Keep geometry rules only in `packages/yard`. The web app and the API both import them.
 - Build features in the real application, not in separate demo pages. `preview/` is
   a diagnostic viewer and not a design reference.
@@ -61,6 +63,9 @@ After approval, use the root DESIGN.md for colors, typography, radii and spacing
 - For documentation, check local links. Report what was verified and what remains unverified.
 - Run browser checks once, at the end of a stage with major or important frontend changes,
   not after every edit. Follow [playwright-check](.claude/skills/playwright-check/SKILL.md).
+- After each major stage of frontend changes, update the README screenshot: run `make screenshot`, look at the image and
+  fix visible defects or add them to the roadmap. When the main screen changes, adapt `scripts/screenshot.mjs`
+  to show the most useful new feature. Use fictional data only, never the development database.
 - Keep the laptop awake during a task or stage expected to take more than a few minutes.
   Skip this for questions and small edits. In Orca work only the coordinator does it.
   - Start once: `nohup awake 2h >/dev/null 2>&1 & echo $!`. Remember the printed PID.
@@ -74,8 +79,8 @@ After approval, use the root DESIGN.md for colors, typography, radii and spacing
 
 ## Autonomous Orca work
 
-Only when the user requests it. Read the [workflow](docs/orca-workflow.md) for roles, quota limits
-and recovery, and the [model selection guide](docs/orca-models.md) before choosing agents, models or effort.
+Only when the user requests it. Read the [workflow](docs/ai/workflow.md) for roles, quota limits
+and recovery, and the [model selection guide](docs/ai/models.md) before choosing agents, models or effort.
 A dispatched worker reports to the coordinator, starts no workers and does not edit `.orca/`.
 
 The coordinating chat owns the local checkpoint files. Check for an unfinished task before writing:
