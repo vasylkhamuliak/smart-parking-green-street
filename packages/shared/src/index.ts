@@ -18,6 +18,7 @@ export interface StoredYard {
   updatedAt: string;
   /** document.yard.id always equals id. */
   document: YardDocument;
+  /** At most WARNING_LIMIT items from @spgs/yard. A full list can be incomplete. */
   warnings: Issue[];
 }
 
@@ -66,4 +67,6 @@ export interface ApiError {
 /** GET /health: 200 when the database answers, otherwise 503. */
 export interface Health {
   status: 'ok' | 'unavailable';
+  /** Present only in the throwaway test stack. Tests refuse to write anywhere else. */
+  environment?: 'test';
 }

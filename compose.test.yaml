@@ -4,6 +4,8 @@ name: spgs-test
 
 x-environment: &environment
   DATABASE_URL: postgresql://spgs:spgs-test@db:5432/spgs_test
+  # The explicit marker of a test environment. Tests write data only where it is set.
+  SPGS_ENV: test
 
 x-dev: &dev
   build:
@@ -25,21 +27,21 @@ services:
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "spgs", "-d", "spgs_test"]
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'spgs', '-d', 'spgs_test']
       interval: 10s
       start_interval: 1s
       start_period: 30s
 
   migrate:
     <<: *dev
-    profiles: ["tools"]
-    command: ["npm", "run", "migrate"]
+    profiles: ['tools']
+    command: ['npm', 'run', 'migrate']
 
   integration:
     <<: *dev
-    profiles: ["tools"]
+    profiles: ['tools']
     init: true
-    command: ["sh", "-c", "npm run migrate && npm run build && npm run test:integration"]
+    command: ['sh', '-c', 'npm run migrate && npm run build && npm run test:integration']
 
   api:
     build:
@@ -51,7 +53,13 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
       interval: 10s
       start_interval: 1s
       start_period: 30s
@@ -62,12 +70,18 @@ services:
       target: web
     init: true
     ports:
-      - "127.0.0.1:3090:3080"
+      - '127.0.0.1:3090:3080'
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "require('node:net').connect(3080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('node:net').connect(3080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
       interval: 10s
       start_interval: 1s
       start_period: 30s

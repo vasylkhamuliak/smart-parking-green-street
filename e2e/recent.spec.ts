@@ -1,10 +1,7 @@
 import { createViaApi, expect, invented, saveViaApi, test, yardName } from './support.ts';
 
 // Runs in its own project after the others: nothing else may save meanwhile.
-test('the start page opens the most recently saved yard, and the list opens another', async ({
-  page,
-  request,
-}) => {
+test('the start page opens the most recently saved yard, and the list opens another', async ({ page, request }) => {
   const older = await createViaApi(request, invented('Перший двір'));
   const newer = await createViaApi(request, invented('Другий двір'));
 

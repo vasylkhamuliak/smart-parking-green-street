@@ -52,12 +52,4 @@ not official company documents. They are a source of principles. Logos, brand fo
 
 ## Sources
 
-| What | Source | Commit | License |
-|---|---|---|---|
-| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | 719bc4d | Apache-2.0 |
-| `emil-design-eng`, `apple-design`, `ui-research`, `mobile-native`, `break-ui` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | 3ee2f06 | MIT |
-| Uber, Apple, Airbnb, Wise, Linear | [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) | 990a5dc | MIT |
-| Google Material 3 | [hamen/material-3-skill](https://github.com/hamen/material-3-skill) | 14385f2 | MIT |
-| `prototype`, `learn-taste` | [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills), with adapted invocation, prototype storage and context limits | 3ee2f06 | MIT |
-| Rubric in `map-critique` | [Impeccable](https://github.com/pbakaus/impeccable/blob/98b3a9d307d5e2477bac5fba66b557c8728bf3ad/.agents/skills/impeccable/reference/critique-rubric.md), with a changed introduction | 98b3a9d | [Apache-2.0](../../.claude/skills/map-critique/references/LICENSE) |
-| `natural-ui`, `map-critique` review procedure | Written for this project | | |
+Origins, commits and licenses are listed in [third-party materials](../../THIRD_PARTY.md).

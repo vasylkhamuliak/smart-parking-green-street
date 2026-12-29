@@ -50,7 +50,12 @@ export function readUpdate(body: unknown, id: string): ParsedDocument & { revisi
   if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1 || revision > MAX_REVISION) {
     throw invalid('revision must be a positive integer');
   }
-  if (isObject(document) && isObject(document.yard) && typeof document.yard.id === 'string' && document.yard.id !== id) {
+  if (
+    isObject(document) &&
+    isObject(document.yard) &&
+    typeof document.yard.id === 'string' &&
+    document.yard.id !== id
+  ) {
     throw invalid('document.yard.id must equal the id in the URL');
   }
   return { revision, ...parseDocument(document) };

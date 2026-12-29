@@ -15,6 +15,7 @@ graph LR
 - `packages/yard` - data model, geometry, editing operations, validation, draft import.
 - `packages/shared` - HTTP contract.
 - `e2e` - browser tests.
+- `tools/lint` - ESLint with its own lock file, because it needs TypeScript 6. Everything else uses version 7.
 - `preview` - the old read-only viewer, kept for diagnostics: `make preview-up`, http://localhost:3081.
 
 ## Decisions

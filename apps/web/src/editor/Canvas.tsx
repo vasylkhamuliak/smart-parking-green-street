@@ -120,11 +120,7 @@ export function Canvas({ state, send, look, ref, cancel }: Props) {
       const r = node.getBoundingClientRect();
       const dy = e.deltaY * (e.deltaMode ? 16 : 1);
       update(
-        zoom(
-          live.current,
-          { x: e.clientX - r.x, y: e.clientY - r.y },
-          Math.exp(-dy * (e.ctrlKey ? 0.008 : 0.0018)),
-        ),
+        zoom(live.current, { x: e.clientX - r.x, y: e.clientY - r.y }, Math.exp(-dy * (e.ctrlKey ? 0.008 : 0.0018))),
       );
     }
     node.addEventListener('wheel', wheel, { passive: false });

@@ -15,6 +15,8 @@ const databaseUrl = process.env.DATABASE_URL ?? '';
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) {
   throw new Error('Integration tests need a DATABASE_URL of a database named *_test');
 }
+// The name alone is not proof: these tests delete every yard.
+if (process.env.SPGS_ENV !== 'test') throw new Error('Integration tests need SPGS_ENV=test. Use `make test-api`.');
 
 const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}/api`;
@@ -63,7 +65,13 @@ before(async () => {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await fetch(`${BASE}/health`).then((r) => r.ok, () => false)) return;
+    if (
+      await fetch(`${BASE}/health`).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return;
     await sleep(100);
   }
   throw new Error('API did not start');
@@ -80,7 +88,7 @@ after(async () => {
 beforeEach(() => db.query('TRUNCATE yards'));
 
 test('health', async () => {
-  assert.deepEqual(await call('GET', '/health'), { status: 200, body: { status: 'ok' } });
+  assert.deepEqual(await call('GET', '/health'), { status: 200, body: { status: 'ok', environment: 'test' } });
 });
 
 describe('create and read', () => {
@@ -108,7 +116,12 @@ describe('create and read', () => {
 
   test('stores geometry and occupancy apart and keeps the snapshot', async () => {
     const input = fixture();
-    input.snapshot ??= { schemaVersion: 1, yardId: input.yard.id, vehicles: [{ id: 'car-1', length: 4, width: 2 }], positions: [] };
+    input.snapshot ??= {
+      schemaVersion: 1,
+      yardId: input.yard.id,
+      vehicles: [{ id: 'car-1', length: 4, width: 2 }],
+      positions: [],
+    };
     const created = await create(input);
     assert.ok(created.document.snapshot);
     const { rows } = await db.query('SELECT layout, snapshot FROM yards WHERE id = $1', [created.id]);

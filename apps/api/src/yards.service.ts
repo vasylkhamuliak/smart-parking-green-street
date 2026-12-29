@@ -14,7 +14,11 @@ interface Row {
   updatedAt: Date;
 }
 
-const stored = ({ id, revision, createdAt, updatedAt }: Row, document: YardDocument, warnings: Issue[]): StoredYard => ({
+const stored = (
+  { id, revision, createdAt, updatedAt }: Row,
+  document: YardDocument,
+  warnings: Issue[],
+): StoredYard => ({
   id,
   revision,
   createdAt: createdAt.toISOString(),

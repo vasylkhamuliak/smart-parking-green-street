@@ -6,11 +6,7 @@ import { button, expect, fill, save, status, stored, test, yardName } from './su
 
 const draft = fileURLToPath(new URL('../packages/yard/fixtures/draft/courtyard-draft.json', import.meta.url));
 
-test('the old draft format imports exactly, can be edited and reloads @phone', async ({
-  page,
-  request,
-  hasTouch,
-}) => {
+test('the old draft format imports exactly, can be edited and reloads @phone', async ({ page, request, hasTouch }) => {
   const imported = importDraft(JSON.parse(readFileSync(draft, 'utf8')), 'courtyard-draft');
   if (!imported.ok) throw new Error('the fixture must be valid');
   const expected = (id: string): YardDocument => ({

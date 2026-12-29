@@ -1,0 +1,17 @@
+# Prose, generated files and third-party material keep their own layout.
+*.md
+*.html
+package-lock.json
+.claude/
+.agents/
+.codegraph/
+.orca/
+.next/
+dist/
+generated/
+next-env.d.ts
+private-yard/
+test-results/
+playwright-report/
+apps/api/prisma/migrations/
+packages/yard/fixtures/

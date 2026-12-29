@@ -1,0 +1,8 @@
+/** Throws unless the server itself says that it is the throwaway test stack. */
+export async function requireTestStack(baseURL: string): Promise<void> {
+  const response = await fetch(new URL('/api/health', baseURL));
+  const health = (await response.json()) as { environment?: unknown };
+  if (health.environment !== 'test') {
+    throw new Error(`${baseURL} is not a test environment. Use \`make test-e2e\`.`);
+  }
+}

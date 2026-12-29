@@ -2,9 +2,11 @@
 // Run it with `make screenshot`.
 import { chromium } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { requireTestStack } from '../e2e/test-stack.ts';
 
 const base = 'http://127.0.0.1:3090';
 const output = 'docs/assets/editor.png';
+await requireTestStack(base);
 const p = (...a) => a.map(([x, y]) => ({ x, y })),
   box = (x, y, w, h) => p([x, y], [x + w, y], [x + w, y + h], [x, y + h]);
 const id = randomUUID(),

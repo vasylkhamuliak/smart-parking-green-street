@@ -27,7 +27,8 @@ const withId = (id = ID) => {
 };
 
 describe('readCreate', () => {
-  test('keeps the id chosen by the client', () => assert.deepEqual(readCreate({ document: withId() }).document, withId()));
+  test('keeps the id chosen by the client', () =>
+    assert.deepEqual(readCreate({ document: withId() }).document, withId()));
 
   test('rejects an id that is not a lower case UUID', () => {
     for (const id of ['draft-yard', '', ID.toUpperCase()]) fails(() => readCreate({ document: withId(id) }), 400);

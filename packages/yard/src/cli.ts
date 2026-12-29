@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { importDraft } from './import-draft.ts';
-import { ISSUE_LIMIT, parseYardDocument, summarize } from './validate.ts';
+import { ERROR_LIMIT, WARNING_LIMIT, parseYardDocument, summarize } from './validate.ts';
 import type { Issue, ParseResult } from './validate.ts';
 
 const USAGE = 'Usage: node packages/yard/src/cli.ts [--draft] [--optional] <file or directory>...';
@@ -32,9 +32,11 @@ function report(file: string, result: ParseResult): string {
   for (const issue of issues.slice(0, MAX_ISSUES_PER_FILE)) lines.push(issueLine(issue));
   const omitted = issues.length - MAX_ISSUES_PER_FILE;
   // The validator stops listing at the limit, so a full list may be incomplete.
-  const amount = (list: Issue[]): string => `${list.length}${list.length >= ISSUE_LIMIT ? ' or more' : ''}`;
+  const amount = (list: Issue[], limit: number): string => `${list.length}${list.length >= limit ? ' or more' : ''}`;
   if (omitted > 0) lines.push(`  ... ${omitted} more issue(s) omitted`);
-  lines.push(`  result: ${amount(result.ok ? [] : result.errors)} error(s), ${amount(result.warnings)} warning(s)`);
+  lines.push(
+    `  result: ${amount(result.ok ? [] : result.errors, ERROR_LIMIT)} error(s), ${amount(result.warnings, WARNING_LIMIT)} warning(s)`,
+  );
   return lines.join('\n');
 }
 
@@ -57,7 +59,10 @@ function run(args: string[]): number {
     let files: string[];
     try {
       files = statSync(target).isDirectory()
-        ? readdirSync(target).filter((name) => name.endsWith('.json')).sort().map((name) => join(target, name))
+        ? readdirSync(target)
+            .filter((name) => name.endsWith('.json'))
+            .sort()
+            .map((name) => join(target, name))
         : [target];
     } catch (error) {
       if (flags.includes('--optional') && (error as NodeJS.ErrnoException).code === 'ENOENT') {

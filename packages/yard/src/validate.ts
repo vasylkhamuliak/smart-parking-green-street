@@ -55,8 +55,7 @@ export interface Issue {
 }
 
 export type ParseResult =
-  | { ok: true; document: YardDocument; warnings: Issue[] }
-  | { ok: false; errors: Issue[]; warnings: Issue[] };
+  { ok: true; document: YardDocument; warnings: Issue[] } | { ok: false; errors: Issue[]; warnings: Issue[] };
 
 /**
  * Largest accepted coordinate or size in metres. A yard with a local origin
@@ -73,8 +72,11 @@ export const TEXT_LIMIT = 120;
 /** Longest list. Pair checks are quadratic, so this bounds the work per document. */
 export const LIST_LIMIT = 1000;
 
-/** Most errors and most warnings reported for one document. Pair checks could give 100,000. */
-export const ISSUE_LIMIT = 1000;
+/** Most errors reported for one document. */
+export const ERROR_LIMIT = 1000;
+
+/** Most warnings of all kinds reported for one document. Pair checks could give 100,000. */
+export const WARNING_LIMIT = 100;
 
 const PLAIN_KEY = /^[A-Za-z_$][\w$]*$/;
 
@@ -103,11 +105,11 @@ class Validator {
 
   error(code: ErrorCode, path: string, message: string): void {
     this.errorCount++;
-    if (this.errors.length < ISSUE_LIMIT) this.errors.push({ code, severity: 'error', path, message });
+    if (this.errors.length < ERROR_LIMIT) this.errors.push({ code, severity: 'error', path, message });
   }
 
   warn(code: WarningCode, path: string, message: string): void {
-    if (this.warnings.length < ISSUE_LIMIT) this.warnings.push({ code, severity: 'warning', path, message });
+    if (this.warnings.length < WARNING_LIMIT) this.warnings.push({ code, severity: 'warning', path, message });
   }
 
   private object(value: unknown, path: string, required: string[], optional: string[] = []): Fields | undefined {
@@ -411,8 +413,13 @@ class Validator {
     return { schemaVersion: SCHEMA_VERSION, yardId, vehicles, positions };
   }
 
-  private placement(footprints: { id: string; path: string; shape: Polygon }[], yard: ReturnType<Validator['yard']>): void {
-    footprints.forEach(({ id, path, shape }, index) => {
+  private placement(
+    footprints: { id: string; path: string; shape: Polygon }[],
+    yard: ReturnType<Validator['yard']>,
+  ): void {
+    for (const [index, { id, path, shape }] of footprints.entries()) {
+      // Pair checks are the slowest part, and nothing more would be reported.
+      if (this.warnings.length >= WARNING_LIMIT) return;
       const name = `vehicle "${id}"`;
       if (yard?.boundary) {
         const outside = areaOutside(shape, yard.boundary);
@@ -442,7 +449,7 @@ class Validator {
           this.warn('vehicles_overlap', path, `${name} overlaps vehicle "${other.id}" by ${amount(shared)} m²`);
         }
       }
-    });
+    }
   }
 }
 
