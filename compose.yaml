@@ -2,7 +2,13 @@ name: spgs
 
 # The web check only opens the port, so it does not depend on any page.
 x-web-healthcheck: &web-healthcheck
-  test: ["CMD", "node", "-e", "require('node:net').connect(3080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+  test:
+    [
+      'CMD',
+      'node',
+      '-e',
+      "require('node:net').connect(3080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+    ]
   interval: 10s
   start_interval: 1s
   start_period: 60s
@@ -18,7 +24,7 @@ services:
       - db-data:/var/lib/postgresql
     healthcheck:
       # TCP, because the temporary server of the first start listens only on a socket.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       start_interval: 1s
       start_period: 30s
@@ -29,10 +35,10 @@ services:
       target: dev
     init: true
     working_dir: /app/apps/api
-    command: ["sh", "-c", "npm run migrate && exec node dev.mjs"]
+    command: ['sh', '-c', 'npm run migrate && exec node dev.mjs']
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-spgs}:${POSTGRES_PASSWORD:-spgs-local}@db:5432/${POSTGRES_DB:-spgs}
-      PORT: "3001"
+      PORT: '3001'
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/prisma:/app/apps/api/prisma:ro
@@ -41,7 +47,13 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
       interval: 10s
       start_interval: 1s
       start_period: 60s
@@ -51,11 +63,11 @@ services:
       context: .
       target: dev
     init: true
-    command: ["npm", "run", "dev", "-w", "@spgs/web"]
+    command: ['npm', 'run', 'dev', '-w', '@spgs/web']
     environment:
       API_URL: http://api:3001
     ports:
-      - "127.0.0.1:${SPGS_PORT:-3080}:3080"
+      - '127.0.0.1:${SPGS_PORT:-3080}:3080'
     # Only sources are mounted: node_modules and .next stay inside the container.
     volumes:
       - ./apps/web/src:/app/apps/web/src:ro
@@ -67,20 +79,20 @@ services:
     healthcheck: *web-healthcheck
 
   preview:
-    profiles: ["preview"]
+    profiles: ['preview']
     build:
       context: .
       target: preview
     init: true
     ports:
-      - "127.0.0.1:3081:3081"
+      - '127.0.0.1:3081:3081'
     environment:
       HOST: 0.0.0.0
     volumes:
       - ./packages:/app/packages:ro
       - ./preview:/app/preview:ro
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3081/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3081/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       start_interval: 1s
       start_period: 10s

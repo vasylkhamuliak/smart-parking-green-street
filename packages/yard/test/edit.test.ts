@@ -1,8 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  boundsOf, createYard, insertVertex, moveObject, moveVertex, nextId, openingWidth, parseYardDocument, placeOpening,
-  polygonArea, rectangle, removeObject, removeVertex, resizePoints, setSideLength, sideLengths, snapPoint,
+  boundsOf,
+  createYard,
+  insertVertex,
+  moveObject,
+  moveVertex,
+  nextId,
+  openingWidth,
+  parseYardDocument,
+  placeOpening,
+  polygonArea,
+  rectangle,
+  removeObject,
+  removeVertex,
+  resizePoints,
+  setSideLength,
+  sideLengths,
+  snapPoint,
 } from '../src/index.ts';
 import type { Entrance, Point, Yard } from '../src/index.ts';
 
@@ -22,7 +37,14 @@ function assertValid(yard: Yard): void {
 }
 
 test('bounds, rectangle, resize and snapping', () => {
-  assert.deepEqual(boundsOf(points([2, 3], [-1, 7], [4, 5])), { minX: -1, minY: 3, maxX: 4, maxY: 7, width: 5, depth: 4 });
+  assert.deepEqual(boundsOf(points([2, 3], [-1, 7], [4, 5])), {
+    minX: -1,
+    minY: 3,
+    maxX: 4,
+    maxY: 7,
+    width: 5,
+    depth: 4,
+  });
   assert.deepEqual(rectangle({ x: 5, y: 5 }, 4, 2), points([3, 4], [7, 4], [7, 6], [3, 6]));
   assert.deepEqual(resizePoints(points([1, 1], [3, 1], [3, 2]), 4, 3), points([1, 1], [5, 1], [5, 4]));
   assert.deepEqual(snapPoint({ x: 0.29, y: -1.26 }, 0.1), { x: 0.3, y: -1.3 });
@@ -88,7 +110,10 @@ test('random edits keep entrances on the boundary', () => {
   let seed = 7;
   const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let run = 0; run < 300; run++) {
-    let yard = yardWith(square, opening({ x: 3, y: 0 }, { x: 6, y: 0 }), { ...opening({ x: 0, y: 9 }, { x: 0, y: 7 }), id: 'gate-2' });
+    let yard = yardWith(square, opening({ x: 3, y: 0 }, { x: 6, y: 0 }), {
+      ...opening({ x: 0, y: 9 }, { x: 0, y: 7 }),
+      id: 'gate-2',
+    });
     for (let step = 0; step < 8; step++) {
       const count = yard.boundary.vertices.length;
       const index = Math.floor(random() * count);
@@ -99,8 +124,7 @@ test('random edits keep entrances on the boundary', () => {
         const next = yard.boundary.vertices[(index + 1) % count]!;
         const t = 0.2 + random() * 0.6;
         yard = insertVertex(yard, index, { x: near.x + (next.x - near.x) * t, y: near.y + (next.y - near.y) * t });
-      }
-      else if (pick < 0.8) yard = removeVertex(yard, index) ?? yard;
+      } else if (pick < 0.8) yard = removeVertex(yard, index) ?? yard;
       else yard = setSideLength(yard, index, 1 + random() * 12, random() < 0.5 ? 'side' : 'vertex');
       const result = parseYardDocument({ yard });
       const off = result.ok ? [] : result.errors.filter((e) => e.code === 'entrance_off_boundary');
@@ -158,7 +182,10 @@ test('several straight vertices do not narrow or detach an entrance', () => {
   assertValid(bent);
   assert.deepEqual([gate(bent).start, gate(bent).end], points([4, 0], [10, 0]));
   // The straight run may pass through vertex 0.
-  const rotated = { ...yard, boundary: { vertices: [...yard.boundary.vertices.slice(3), ...yard.boundary.vertices.slice(0, 3)] } };
+  const rotated = {
+    ...yard,
+    boundary: { vertices: [...yard.boundary.vertices.slice(3), ...yard.boundary.vertices.slice(0, 3)] },
+  };
   assert.equal(openingWidth(gate(moveObject(rotated, 'entrances', 'gate-1', -0.5, 0))), 8);
 });
 

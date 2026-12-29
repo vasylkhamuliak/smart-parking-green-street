@@ -8,11 +8,7 @@ import { distance, screen, step, type Look, type View } from './view';
 const Edge = memo(
   function Edge({ a, b, i, active }: { a: Point; b: Point; i: number; active: boolean }) {
     return (
-      <g
-        className={'edge ' + (active ? 'active' : '')}
-        data-testid={'edge-' + i}
-        {...hit({ ...boundary, edge: i })}
-      >
+      <g className={'edge ' + (active ? 'active' : '')} data-testid={'edge-' + i} {...hit({ ...boundary, edge: i })}>
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="outline" />
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="hit-line" />
       </g>
@@ -117,11 +113,7 @@ export const Scene = memo(function Scene({
                     points={line}
                     stroke={stroke}
                     fill={
-                      o.kind === 'forbidden'
-                        ? 'url(#hatch)'
-                        : list === 'parkingZones'
-                          ? 'var(--zone)'
-                          : 'var(--mass)'
+                      o.kind === 'forbidden' ? 'url(#hatch)' : list === 'parkingZones' ? 'var(--zone)' : 'var(--mass)'
                     }
                     strokeWidth={active ? 2.5 : 1.5}
                     strokeDasharray={list === 'parkingZones' ? '7 4' : undefined}
@@ -136,19 +128,11 @@ export const Scene = memo(function Scene({
         }),
       )}
       {yard.entrances.map((o) => (
-        <Opening
-          key={o.id}
-          yard={yard}
-          o={o}
-          view={view}
-          active={target.list === 'entrances' && target.id === o.id}
-        />
+        <Opening key={o.id} yard={yard} o={o} view={view} active={target.list === 'entrances' && target.id === o.id} />
       ))}
       {cars?.map((car) => {
         const position = positions.get(car.id);
-        return (
-          position && <Car key={car.id} car={car} position={position} view={view} active={activeCar === car.id} />
-        );
+        return position && <Car key={car.id} car={car} position={position} view={view} active={activeCar === car.id} />;
       })}
       {target.list !== 'vehicles' && target.list !== 'entrances' && (
         <Handles

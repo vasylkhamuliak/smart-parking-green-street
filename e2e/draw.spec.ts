@@ -1,4 +1,18 @@
-import { button, centre, expect, field, map, onMap, press, save, status, stored, test, unique, yardName } from './support.ts';
+import {
+  button,
+  centre,
+  expect,
+  field,
+  map,
+  onMap,
+  press,
+  save,
+  status,
+  stored,
+  test,
+  unique,
+  yardName,
+} from './support.ts';
 
 // An L shape: the fourth point is the inner corner.
 const outline = [
@@ -10,11 +24,7 @@ const outline = [
   [0.25, 0.65],
 ] as const;
 
-test('a concave outline drawn point by point survives save and reload @phone', async ({
-  page,
-  request,
-  hasTouch,
-}) => {
+test('a concave outline drawn point by point survives save and reload @phone', async ({ page, request, hasTouch }) => {
   const name = unique('Двір буквою Г');
   // A stubbed empty list gives the first-visit screen.
   await page.route('**/api/yards', (route) =>

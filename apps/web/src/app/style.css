@@ -46,8 +46,7 @@ main {
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 [data-look='street'] {
   --paper: #dfe4da;

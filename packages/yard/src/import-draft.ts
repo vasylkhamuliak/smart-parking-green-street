@@ -57,7 +57,10 @@ export function importDraft(input: unknown, name = 'Imported draft'): ParseResul
     error('invalid_type', 'entry', 'expected two boundary vertex indexes');
   }
 
-  for (const [key, axis] of [['w', 'x'], ['h', 'y']] as const) {
+  for (const [key, axis] of [
+    ['w', 'x'],
+    ['h', 'y'],
+  ] as const) {
     const declared = input[key];
     if (typeof declared !== 'number' || !Number.isFinite(declared)) {
       error('invalid_type', key, 'expected a finite number');
@@ -89,13 +92,9 @@ export function importDraft(input: unknown, name = 'Imported draft'): ParseResul
     snapshot: {
       schemaVersion: SCHEMA_VERSION,
       yardId,
-      vehicles: cars.map((car, i) =>
-        isRecord(car) ? { id: `vehicle-${i + 1}`, length: car.l, width: car.w } : car,
-      ),
+      vehicles: cars.map((car, i) => (isRecord(car) ? { id: `vehicle-${i + 1}`, length: car.l, width: car.w } : car)),
       positions: cars.map((car, i) =>
-        isRecord(car)
-          ? { vehicleId: `vehicle-${i + 1}`, center: { x: car.x, y: car.y }, headingDeg: car.a }
-          : car,
+        isRecord(car) ? { vehicleId: `vehicle-${i + 1}`, center: { x: car.x, y: car.y }, headingDeg: car.a } : car,
       ),
     },
   });

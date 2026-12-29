@@ -110,15 +110,7 @@ export function Yards({
     </Dialog>
   );
 }
-export function NewYard({
-  name,
-  start,
-  close,
-}: {
-  name: string;
-  start: (d: YardDocument) => void;
-  close: () => void;
-}) {
+export function NewYard({ name, start, close }: { name: string; start: (d: YardDocument) => void; close: () => void }) {
   const [rect, set] = useState(false);
   const [error, fail] = useState('');
   return (

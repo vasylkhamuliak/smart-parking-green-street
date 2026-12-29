@@ -133,10 +133,8 @@ export function Opening({ o, yard, view, active }: { o: Entrance; yard: Yard; vi
   const length = distance(a, b),
     angle = Math.atan2(b.y - a.y, b.x - a.x);
   const inward =
-    pointInPolygon(
-      { x: c.x - Math.sin(angle) * 0.001, y: c.y + Math.cos(angle) * 0.001 },
-      yard.boundary.vertices,
-    ) === 'inside';
+    pointInPolygon({ x: c.x - Math.sin(angle) * 0.001, y: c.y + Math.cos(angle) * 0.001 }, yard.boundary.vertices) ===
+    'inside';
   const direction = inward ? 1 : -1;
   return (
     <g

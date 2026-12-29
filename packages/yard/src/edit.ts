@@ -39,7 +39,12 @@ export function snapPoint(point: Point, step: number): Point {
 export function rectangle(center: Point, width: number, depth: number): Polygon {
   const [left, right] = [center.x - width / 2, center.x + width / 2];
   const [top, bottom] = [center.y - depth / 2, center.y + depth / 2];
-  return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+  return [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+  ];
 }
 
 export function createYard(id: string, name: string, vertices: Polygon): Yard {
@@ -220,7 +225,11 @@ const identity = (polygon: Polygon): number[] => polygon.map((_, i) => i);
 export function moveVertex(yard: Yard, index: number, to: Point): Yard {
   const { vertices } = yard.boundary;
   vertexAt(vertices, index);
-  return withVertices(yard, vertices.map((v, i) => (i === index ? { ...to } : v)), identity(vertices));
+  return withVertices(
+    yard,
+    vertices.map((v, i) => (i === index ? { ...to } : v)),
+    identity(vertices),
+  );
 }
 
 /**
@@ -295,7 +304,10 @@ export function moveObject(yard: Yard, list: ObjectList, id: string, dx: number,
     return { ...yard, entrances: yard.entrances.map((e) => (e.id === id ? move(e) : e)) };
   }
   if (list === 'barriers') {
-    return { ...yard, barriers: yard.barriers.map((b) => (b.id === id ? { ...b, path: movePoints(b.path, dx, dy) } : b)) };
+    return {
+      ...yard,
+      barriers: yard.barriers.map((b) => (b.id === id ? { ...b, path: movePoints(b.path, dx, dy) } : b)),
+    };
   }
   const move = <T extends Obstacle | ParkingZone>(items: T[]): T[] =>
     items.map((item) => (item.id === id ? { ...item, polygon: movePoints(item.polygon, dx, dy) } : item));

@@ -173,7 +173,10 @@ test('a segment across a notch is neither within nor on the boundary', () => {
     for (const shape of [boundary, [...boundary].reverse()]) {
       const moved = move(shape, shift);
       const [from, to] = move(poly([0, 0], [10, 0]), shift) as [Point, Point];
-      for (const [a, b] of [[from, to], [to, from]] as const) {
+      for (const [a, b] of [
+        [from, to],
+        [to, from],
+      ] as const) {
         assert.equal(segmentWithinPolygon(a, b, moved), false);
         assert.equal(segmentOnBoundary(a, b, moved), false);
       }
