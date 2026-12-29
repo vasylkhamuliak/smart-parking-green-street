@@ -1,128 +1,125 @@
-# Карта парковки двору: окремий проєкт
+# Yard parking map: idea and decisions
 
-Стан на 24.12.2026: ідея, нічого не реалізовано. Проєкт самостійний: власний репозиторій, власна база, без залежності від
-townhouse. Цей файл лежить тут, доки окремого репозиторію немає.
+The original product idea and the decisions behind it. The [roadmap](../roadmap.html) shows what is built.
+This is a standalone project with its own repository and database.
 
-## Ідея
+## Idea
 
-Мешканець відкриває карту двору у 2D або 3D і бачить, де вільно, де зайнято, чиє авто його заблокувало, як зв'язатися з власником
-і як виїхати. Новий двір додається без програмування: форму малюють на canvas, решту будує система.
+A resident opens a map of the yard in 2D or 3D and sees what is free, what is taken, which car blocks them, how to reach
+its owner and how to drive out. Adding a yard needs no programming: someone draws its shape on a canvas and the system
+builds the rest.
 
-## Рішення
+## Decisions
 
-- **Паркування вільне:** місця не закріплені за людьми, кожен стає, де вільно.
-- **Проєкт навчальний.** Можливі користувачі: сусіди, безкоштовно. Платний продукт не планується.
-- **Перша перевірка:** реальний двір власника проєкту. Розмірів ще немає.
-- **Генератор двору** потрібен, але після першої робочої карти.
-- **Стек:** TypeScript, NestJS, React, Three.js; розпізнавання окремим сервісом на Python.
-- **Інтеграція з townhouse** можлива пізніше через iframe або API.
+- **Parking is free for all.** Spaces do not belong to people. Everyone parks where there is room.
+- **This is a learning project.** Possible users are neighbours, at no cost. A paid product is not planned.
+- **The yard editor comes first**, because every later feature needs a yard to work with.
+- **Stack:** TypeScript, NestJS, Next.js and Three.js, with recognition in a separate Python service.
+- **Embedding** into other sites through an iframe or the API may come later.
 
-## Наслідки вільного паркування
+## What free parking implies
 
-- Авто не має постійного місця. Система зберігає стоянку: яке авто, де, з якого часу, хто повідомив.
-- Авто може стояти й поза розміткою, наприклад посередині проїзду. Тому стоянка посилається або на місце, або на довільне
-  положення: `x`, `y`, кут.
-- Без камер карта залежить від позначок людей, а люди забувають їх знімати. Кожна позначка показує свій вік і з часом стає
-  «невідомо», а не лишається «зайнято» назавжди.
-- Позначити «я став» і «я виїхав» має бути можна одним натисканням, інакше карта швидко застаріє.
+- A car has no permanent space. The system stores a parking session: which car, where, since when and who reported it.
+- A car may stand outside the markings, for example in the middle of a driveway. A session therefore refers either to
+  a space or to a free position: `x`, `y` and heading.
+- Without cameras the map depends on people, and people forget to clear their marks. Every mark shows its age and
+  eventually becomes "unknown" instead of staying "taken" forever.
+- "I parked" and "I left" must take one tap, or the map goes stale quickly.
 
-## Основні сценарії
+## Main scenarios
 
-1. **Знайти місце:** відкрити карту, побачити вільні місця.
-2. **Стати:** натиснути на місце або поставити авто довільно, обрати своє авто, за бажання вказати час виїзду.
-3. **Мене заблокували:** система показує, які авто заважають, і пропонує сповістити власників.
-4. **Виїхати:** пунктирна лінія показує найпростіший шлях до виїзду або які авто треба спершу переставити.
-5. **Невідоме авто:** будь-хто може позначити місце зайнятим без даних про власника.
+1. **Find a space:** open the map and see what is free.
+2. **Park:** tap a space or place the car freely, choose the car and optionally give a departure time.
+3. **I am blocked:** the system shows which cars are in the way and offers to notify their owners.
+4. **Drive out:** a dashed line shows the simplest way out, or which cars have to move first.
+5. **Unknown car:** anyone can mark a space as taken without details about the owner.
 
-## Архітектура
+## Architecture
 
-**Двір описується даними, а не кодом.**
+**A yard is described by data, not code.**
 
-- **Схема двору:** контур, проїзди, в'їзди й виїзди, перешкоди, паркомісця. Усе в метрах; у місця є розмір і кут. Схема має
-  версії, бо розмітка змінюється.
-- **Стан двору:** стоянки з джерелом (`person`, `photo`, `camera`) і впевненістю. Зберігається окремо від схеми.
-- **Пакет геометрії на TypeScript:** перетини, відстані, блокування, шлях. Спільний для браузера й сервера.
-- **2D (SVG) і 3D (Three.js):** два вигляди однієї схеми.
-- **NestJS:** акаунти, двори, права, API, WebSocket для миттєвих змін. Потребує хостингу з постійним процесом.
-- **Python:** отримує кадр, повертає положення авто й впевненість. Без нього решта системи працює.
-- **Багато дворів:** усі дані мають `site_id`, доступ перевіряється для кожного двору.
+- **Yard layout:** boundary, driveways, entrances and exits, obstacles, spaces. Everything is in metres. Layouts have
+  versions because markings change.
+- **Yard state:** parking sessions with a source (`person`, `photo`, `camera`) and a confidence. Stored apart from the layout.
+- **TypeScript geometry package:** intersections, distances, blocking and paths, shared by the browser and the server.
+- **2D (SVG) and 3D (Three.js):** two views of the same layout.
+- **NestJS:** accounts, yards, permissions, API and WebSocket updates.
+- **Python:** receives a frame, returns car positions and confidence. The rest of the system works without it.
+- **Many yards:** all data carries a yard ID and access is checked for each yard.
 
-## Генератор двору
+## Yard generator
 
-1. Намалювати контур двору на canvas і ввести довжини сторін. Підкладкою може бути план або фото згори з одним відомим розміром.
-2. Позначити в'їзди, виїзди й перешкоди: дерева, стовпи, під'їзди, сміттєві баки.
-3. Задати розмір місця й кут: уздовж, 45°, 90°. Типове місце для початку 2,5 × 5,0 м; чинну норму ДБН перевірити.
-4. Система пропонує розстановку місць і проїздів, перевіряє перетини й показує кількість місць.
-5. Людина рухає, видаляє чи додає місця й публікує схему.
+The boundary is a list of vertices in metres, separate from entrances, obstacles, parking zones and current car positions.
+Concave shapes and any number of vertices are supported.
 
-Спершу вистачить ручного малювання рядів місць. Автоматична розстановка є окремим пізнішим етапом. Вона пропонує зручну схему,
-але не замінює проєкту з вимогами безпеки та пожежного проїзду.
+After a draft is saved, the system will check the boundary, recalculate the area, suggest an arrangement and show how the
+number of spaces changed. Driveways, entrances, walkways and obstacles are excluded. The full outline of every space,
+overlaps and room for manoeuvre are checked. Doubtful spaces are shown separately.
 
-## Етапи
+A confirmed arrangement defines capacity. The number of parked cars and the current state of zones are counted separately.
+Conflicts with active sessions and manual changes are shown before publishing, and the previous version can be restored.
 
-1. **2D-карта першого двору.** Схема у JSON за вимірами, статуси місць, «я став» і «я виїхав».
-2. **Кабінет і «Мене заблокували».** Авто, довільне положення, сповіщення власника.
-3. **3D-вигляд** тієї самої схеми.
-4. **Редактор двору на canvas:** контур, ряди місць, перешкоди.
-5. **Виїзд пунктиром** з урахуванням кузова й радіуса повороту.
-6. **Автоматична розстановка місць** у намальованому контурі.
-7. **Розстановка авто за фото.** Чотири точки на фото зіставляються з планом, результат підтверджує людина.
-8. **Одна чи дві камери:** зайнятість у реальному часі, потім номери.
+### Order of work
 
-Етапи 1 і 2 корисні без камер та AI.
+1. Draw the boundary and enter side lengths. A plan or a top-down photo with one known size can serve as a backdrop.
+2. Mark entrances, exits and obstacles such as trees, poles, doorways and bins.
+3. Set the space size and angle: parallel, 45° or 90°. Start from 2.5 × 5.0 m and check the current building code.
+4. The system suggests spaces and driveways, checks overlaps and shows the count.
+5. A person moves, deletes or adds spaces and publishes the layout.
 
-## Що виміряти у дворі
+Drawing rows by hand comes first and automatic arrangement later. The suggestion is a convenience. It does not replace
+a design that meets safety and fire access requirements.
 
-- Довжину кожної сторони й дві діагоналі, щоб відновити форму.
-- Ширину проїздів, в'їзду й виїзду.
-- Довжину, ширину й кут кожного ряду місць, якщо є розмітка.
-- Положення дерев, стовпів, бордюрів, під'їздів, воріт.
-- Місця, де авто зазвичай блокують одне одного.
-- Кілька фото з однієї точки: порожній двір, повний, увечері. Чотири видимі орієнтири на фото треба знайти й на плані.
+## Resolved questions
 
-## Приватність
+| Question | Decision |
+| --- | --- |
+| Yards without physical markings | Draw virtual dash-dotted lines, later also over 3D and photos |
+| Yard size for the pilot | About 15-20 cars |
+| When a mark becomes "unknown" | After 12 hours without confirmation, adjusted after the pilot |
+| How to notify an owner | A Telegram bot first. A group can receive an hourly summary of free spaces |
+| Hosting | AWS, with a cost limit and an exit plan |
 
-- Телефон не видно всім. Кнопка «Повідомити» надсилає сповіщення; номер відкривається лише за згодою власника й лише мешканцям
-  цього двору.
-- Історія стоянок показує, коли людини немає вдома. Старі записи видаляти, чужу історію не показувати.
-- Невідомі номери авто не зберігати довше, ніж потрібно.
-- Кадри після розпізнавання видаляти. Камери у дворі потребують згоди співвласників і перевірки правових вимог.
-- У публічному репозиторії лише вигаданий двір: без адреси, справжньої схеми, фото й номерів.
+## What to measure in a yard
 
-## Складні місця
+- Every side and two diagonals, to reconstruct the shape.
+- The width of driveways, entrances and exits.
+- The length, width and angle of each row of spaces, if marked.
+- The position of trees, poles, kerbs, doorways and gates.
+- Places where cars usually block each other.
+- Several photos from one point: empty, full and in the evening. Four landmarks must be visible both in the photo and on the plan.
 
-- **Виїзд:** потрібен пошук шляху з маневрами, наприклад Hybrid A*. Точність залежить від вимірів, тому це лише підказка водієві.
-- **Фото:** зайнятість місця визначити простіше, ніж точне положення й модель авто. Дальні ряди закриті ближніми.
-- **Ліцензія моделі:** Ultralytics YOLO має AGPL-3.0. Для відкритого навчального проєкту це прийнятно, якщо весь пов'язаний код
-  відкритий на тих самих умовах. Для закритого потрібна платна ліцензія або інша модель.
+## Privacy
 
-## Подібні сервіси
+- Phone numbers are not public. A "Notify" button sends a message. A number is revealed only with the owner's consent and
+  only to residents of the same yard.
+- Parking history shows when someone is away from home. Old records are deleted and other people's history is not shown.
+- Unknown license plates are kept no longer than needed.
+- Frames are deleted after recognition. Cameras need the consent of co-owners and a legal check.
+- The public repository contains fictional yards only: no address, real layout, photos or plates.
 
-Огляд від 24.12.2026, переважно за сторінками самих продавців. Сервісу, який поєднує все описане для звичайного двору, не знайдено;
-Японію й Корею пошук не покрив.
+## Hard parts
 
-| Сервіс | Що запозичити |
-|---|---|
-| [ParkLiveMap](https://parklivemap.com/en) | жива карта, пошук заблокованих авто, порада, що переставити; найближчий аналог |
-| [ParkFlow](https://www.getparkflow.app/solutions/hoa-parking) | чернетка карти за завантаженим планом, гості |
-| [Reliant SpaceIQ](https://www.reliantparking.com/introducing-parkingiq-reliant-parkings-smartmap-feature-for-modern-parking-control/) | мешканець сам обирає вільне місце на карті |
-| [Parquery](https://parquery.com/smart-parking-technology-comparison/) | зайнятість за звичайними фото, анонімізація номерів |
-| [ParkingDetection](https://www.parkingdetection.com/frequently-asked-questions/) | зайнятість і номери як окремі функції |
-| [QrMyCar](https://www.qrmycar.in/) | зв'язок із власником без показу телефонів |
-| [Gravum](https://gravum.com/modules/parking/) | український приклад: номери, шлагбаум, гості |
-| [AutoTURN Online](https://autoturnonline.com/) | перевірка траєкторії повороту |
+- **Driving out** needs path planning with manoeuvres, such as Hybrid A*. Accuracy depends on measurements, so the result
+  is only a hint for the driver.
+- **Photos:** whether a space is taken is easier to detect than the exact position and model of a car. Near rows hide far ones.
+- **Model license:** Ultralytics YOLO is AGPL-3.0. A closed project needs a paid license or a different model.
 
-Відкриті проєкти: [cv-parking-occupancy-map](https://github.com/jiajiehsu/cv-parking-occupancy-map) (AGPL-3.0, фото на 2D-карту),
-[fast-alpr](https://github.com/ankandrew/fast-alpr) (MIT, номери авто).
+## Similar services
 
-## Відкриті питання
+Reviewed on 24 December 2026, mostly from vendor pages. No service was found that combines everything above for an ordinary yard.
+The search did not cover Japan or Korea.
 
-1. Чи є у дворі розмітка, чи місця умовні? - немає розмітки. Але я подумав, що буде потрібно зробити функціонал в майбутньому, щоб штрихпунктиторм приблизно розграфлювати це віртуально. Щоб можна було бачити цю віртуальну розмітку як на 3D / 2D так і був шар реальне фото збоку чи зверху і також там була ця розмітка. 
-2. Скільки авто зазвичай стоїть і скільки сусідів готові спробувати? - В дворі орієнтовно 15-20 авто.
-3. Через скільки годин без підтвердження позначка стає «невідомо»? - Тут на твій вибір.
-4. Як сповіщати власника: Telegram, email чи дзвінок? - Телеграм бот для початку. Можна створити телеграм групу, в якій час від часу можна буде бачити кількість вільних місць раз в годину наприклад. А ще буде окремий бот, якого можна буде легко запитатися про кількість місць на даний момент часу.
-6. Де розмістити сервер безкоштовно або дешево? - Наразі я маю сервер на ukraine.com.ua, але він простий, суто для PHP / CRON / JS (тариф Кращий). Але я маю AWS Free акаунт на 100$ який хочу використовувати для Node.js / Python і можливо SQS ( https://aws.amazon.com/free/ ). Потрібно буде подумати, який функціонал залишати на ukraine.com.ua, а який на AWS (або оскільки це тестовий проект, то одразу все на AWS) і одразу вивчати AWS.
-7. Назва проєкту й репозиторію. Smart Parking - Green Street
-https://github.com/vasylkhamuliak/smart-parking-green-street
-```
-project folder in current laptop: /Users/vasyl/projects/spgs
+| Service | What to borrow |
+| --- | --- |
+| [ParkLiveMap](https://parklivemap.com/en) | Live map, finding blocked cars, advice on what to move. The closest match |
+| [ParkFlow](https://www.getparkflow.app/solutions/hoa-parking) | Draft map from an uploaded plan, guests |
+| [Reliant SpaceIQ](https://www.reliantparking.com/introducing-parkingiq-reliant-parkings-smartmap-feature-for-modern-parking-control/) | Residents choose a free space on the map |
+| [Parquery](https://parquery.com/smart-parking-technology-comparison/) | Occupancy from ordinary photos, plate anonymisation |
+| [ParkingDetection](https://www.parkingdetection.com/frequently-asked-questions/) | Occupancy and plates as separate features |
+| [QrMyCar](https://www.qrmycar.in/) | Contacting an owner without showing a phone number |
+| [Gravum](https://gravum.com/modules/parking/) | A Ukrainian example: plates, barrier, guests |
+| [AutoTURN Online](https://autoturnonline.com/) | Checking turning paths |
+
+Open source: [cv-parking-occupancy-map](https://github.com/jiajiehsu/cv-parking-occupancy-map) (AGPL-3.0, photo to 2D map),
+[fast-alpr](https://github.com/ankandrew/fast-alpr) (MIT, license plates).

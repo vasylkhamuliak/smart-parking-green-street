@@ -1,64 +1,63 @@
-# Дизайн: референси та скіли
+# Design: references and skills
 
-Мета: інтерфейс, який виглядає як справжній продукт, а не як типова AI-сторінка. Правила проєкту лежать у скілі
-[natural-ui](../../.claude/skills/natural-ui/SKILL.md).
+Goal: an interface that looks like a real product, not a typical generated page. The project rules are in the
+[natural-ui](../../.claude/skills/natural-ui/SKILL.md) skill.
 
-## Як почати
+## Getting started
 
-Приклад запиту для Codex або Claude Code
+An example request for Codex or Claude Code:
 
-> Створи три інтерактивні варіанти карти на спільному прикладі двору. Порівняй архітектурний план,
-> ілюстрований двір та вигляд з акцентом на маневр. Збережи вибрану зону при перемиканні.
-> Покажи, як знайти підтверджене вільне місце, стати й виїхати. Перевір кожен варіант і поясни компроміси.
+> Create three interactive map variants on the shared sample yard. Compare an architectural plan,
+> an illustrated yard and a view focused on manoeuvring. Keep the selected zone when switching.
+> Show how to find a confirmed free space, park and leave. Check each variant and explain the trade-offs.
 
-[Сцена і контрольні стани](../../.claude/skills/natural-ui/references/yard.md) спільні для всіх концепцій.
-Після вибору збережи рішення в кореневому `DESIGN.md`. До вибору палітри варіантів тимчасові.
+All concepts share [one scene and set of states](../../.claude/skills/natural-ui/references/yard.md).
+After a choice is made, record it in the root `DESIGN.md`. Until then variant palettes are temporary.
 
-## Як працюють навички
+## How the skills work
 
-Claude Code читає `.claude/skills/`. Для Codex `.agents/skills` посилається на ту саму папку.
-Якщо клієнт не показує навички, відкрий відповідний SKILL.md за посиланням у [правилах проєкту](../../AGENTS.md).
+Claude Code reads `.claude/skills/`. For Codex, `.agents/skills` points to the same directory.
+If a client does not list skills, open the relevant SKILL.md through the links in [AGENTS.md](../../AGENTS.md).
 
-- `ui-research` досліджує конкретне питання. Для орієнтирів і щільності підписів порівняй Apple Maps та Google Maps,
-  для нижньої панелі — Uber, для характеру силуетів — Waze. Це кандидати для дослідження.
-- `frontend-design` допомагає знайти характер карти. [prototype](../../.claude/skills/prototype/SKILL.md)
-  дає порівняти варіанти в браузері. Вибір концепції й інтеграція в застосунок є окремими кроками.
-- `mobile-native` відповідає за поведінку на телефоні, `apple-design` за жести, `emil-design-eng` за реакції елементів.
-- `break-ui` перевіряє крайні дані. [map-critique](../../.claude/skills/map-critique/SKILL.md) перевіряє карту
-  й використовує окрему рубрику Impeccable. Команди повного пакета Impeccable тут не встановлені.
-- [learn-taste](../../.claude/skills/learn-taste/SKILL.md) за прямим запитом пропонує правила з твоїх виправлень.
-  Записуй лише підтверджені рішення разом із причиною та областю застосування.
+- `ui-research` studies one specific question. Candidates: Apple Maps and Google Maps for landmarks and label density,
+  Uber for the bottom sheet, Waze for the character of silhouettes.
+- `frontend-design` helps to find the character of the map. [prototype](../../.claude/skills/prototype/SKILL.md)
+  compares variants in the browser. Choosing a concept and integrating it are separate steps.
+- `mobile-native` covers phone behaviour, `apple-design` gestures and `emil-design-eng` element feedback.
+- `break-ui` tests extreme data. [map-critique](../../.claude/skills/map-critique/SKILL.md) reviews the map with a rubric
+  from Impeccable. The commands of the full Impeccable package are not installed.
+- [learn-taste](../../.claude/skills/learn-taste/SKILL.md) turns confirmed corrections into rules, only on request.
+  Record each decision with its reason and scope.
 
-## Стилі відомих продуктів у проєкті
+## Product styles
 
-Файли в [references/](references/): Uber, Apple, Airbnb, Wise, Linear і Google Material 3. Це сторонні аналізи, а не
-офіційні документи компаній. З них беруть принципи; логотипи, фірмові шрифти та ілюстрації не копіюють.
+[references/](references/) covers Uber, Apple, Airbnb, Wise, Linear and Google Material 3. These are third-party analyses,
+not official company documents. They are a source of principles. Logos, brand fonts and illustrations are not copied.
 
-## Сайти
+## Sites
 
-| Сайт | Для чого |
+| Site | Purpose |
 |---|---|
-| [getdesign.md](https://getdesign.md) | готові DESIGN.md відомих брендів, з переглядом |
-| [Refero Styles](https://styles.refero.design) | бібліотека стилів сайтів і DESIGN.md |
-| [Mobbin](https://mobbin.com) | екрани справжніх застосунків; MCP лише на платних планах |
-| [Refero](https://refero.design) | екрани й сценарії справжніх продуктів, є MCP |
-| [Page Flows](https://pageflows.com) | сценарії користувача у відомих застосунках |
-| [Nicelydone](https://nicelydone.club) | інтерфейси вебзастосунків |
-| [Component Gallery](https://component.gallery) | як різні дизайн-системи роблять той самий компонент |
-| [Apple HIG: Maps](https://developer.apple.com/design/human-interface-guidelines/maps) | офіційні поради Apple щодо карт |
-| [Material Design 3](https://m3.material.io) | офіційна дизайн-система Google |
-| [Uber Base](https://base.uber.com) | офіційна дизайн-система Uber |
-| [Radix Colors](https://www.radix-ui.com/colors) | палітри для світлої й темної теми |
+| [getdesign.md](https://getdesign.md) | DESIGN.md files of known brands, with previews |
+| [Refero Styles](https://styles.refero.design) | Library of site styles and DESIGN.md files |
+| [Mobbin](https://mobbin.com) | Screens of real applications. MCP on paid plans only |
+| [Refero](https://refero.design) | Screens and flows of real products, with MCP |
+| [Page Flows](https://pageflows.com) | User flows in known applications |
+| [Nicelydone](https://nicelydone.club) | Web application interfaces |
+| [Component Gallery](https://component.gallery) | The same component across design systems |
+| [Apple HIG: Maps](https://developer.apple.com/design/human-interface-guidelines/maps) | Apple's official advice on maps |
+| [Material Design 3](https://m3.material.io) | Google's official design system |
+| [Uber Base](https://base.uber.com) | Uber's official design system |
+| [Radix Colors](https://www.radix-ui.com/colors) | Palettes for light and dark themes |
 
-## Звідки взято
+## Sources
 
-| Що | Джерело | Коміт | Ліцензія |
+| What | Source | Commit | License |
 |---|---|---|---|
 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | 719bc4d | Apache-2.0 |
 | `emil-design-eng`, `apple-design`, `ui-research`, `mobile-native`, `break-ui` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | 3ee2f06 | MIT |
 | Uber, Apple, Airbnb, Wise, Linear | [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) | 990a5dc | MIT |
 | Google Material 3 | [hamen/material-3-skill](https://github.com/hamen/material-3-skill) | 14385f2 | MIT |
-| `natural-ui` | написано для цього проєкту | | |
-| `prototype`, `learn-taste` | [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills), адаптовано виклик, збереження прототипів і межі контексту | 3ee2f06 | MIT |
-| Рубрика в `map-critique` | [Impeccable](https://github.com/pbakaus/impeccable/blob/98b3a9d307d5e2477bac5fba66b557c8728bf3ad/.agents/skills/impeccable/reference/critique-rubric.md), змінено вступ | 98b3a9d | [Apache-2.0](../../.claude/skills/map-critique/references/LICENSE) |
-| `map-critique` (процедура рев’ю) | написано для цього проєкту | | |
+| `prototype`, `learn-taste` | [emilkowalski/skills](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills), with adapted invocation, prototype storage and context limits | 3ee2f06 | MIT |
+| Rubric in `map-critique` | [Impeccable](https://github.com/pbakaus/impeccable/blob/98b3a9d307d5e2477bac5fba66b557c8728bf3ad/.agents/skills/impeccable/reference/critique-rubric.md), with a changed introduction | 98b3a9d | [Apache-2.0](../../.claude/skills/map-critique/references/LICENSE) |
+| `natural-ui`, `map-critique` review procedure | Written for this project | | |

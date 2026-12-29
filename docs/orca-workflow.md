@@ -1,41 +1,53 @@
-# Автономна робота через Orca
+# Autonomous work through Orca
 
-Ці правила діють, коли користувач просить автономну реалізацію через Orca.
-Координатор за замовчуванням Claude. Використовуй встановлену навичку orchestration
-і її актуальну довідку. Codex залучай через Orca workers.
+These rules apply when the user asks for an autonomous implementation through Orca.
+Claude is the default coordinator. Use the installed orchestration skill and its current
+reference. Involve Codex through Orca workers.
 
-## Ролі та послідовність
+## Roles and order
 
-1. Перевір шлях робочої папки, git status, AGENTS.md і наявність локальних навичок.
-   Працюй з поточними незакоміченими файлами. Новий worktree створюй лише за потреби
-   й забезпеч доступ до потрібних матеріалів. Зберігай чужі зміни.
-2. Перед початком і кожним значним етапом виконай make ai-status. Це перевірка
-   на межах етапів. Немає постійного фонового контролера чи переривання запитів.
-   Перевір коротке, тижневе й наявні модельні вікна обох провайдерів.
-   CLI використовує системні акаунти. Якщо Orca працює з іншим акаунтом,
-   ці цифри не застосовуй до нього.
-3. Claude реалізує основний код і виправлення. Codex залучай для ідей за потреби,
-   frontend-задач та рев’ю суттєвих змін. Для дрібних правок окреме рев’ю необов’язкове.
-   Одночасно лише один виконавець змінює файли поточної папки. Координатор
-   не редагує ті самі файли під час роботи виконавця. Рев’ю починай після завершення змін.
-4. Для економії починай з одного виконавця, передавай конкретні шляхи й критерії
-   завершення. Модель і effort залишай за налаштуваннями користувача, якщо він
-   не задав іншого. Зміна моделі одного провайдера може використовувати спільну квоту.
-5. Початкова рекомендована межа резерву — 20% найменшого застосовного залишку.
-   Якщо провайдер нижче межі, не починай у ньому нову значну задачу.
-   За достатнього резерву іншого провайдера передай йому решту роботи з описом
-   цілі, файлів, поточного стану й перевірок. Не вважай передачу успішною без квитанції Orca.
-6. Якщо квота невідома чи команда завершується помилкою, не вважай її нульовою
-   або необмеженою. Повтори перевірку один раз. За відсутності надійних даних
-   повідом про блокер. Якщо резерву немає в обох, збережи стан і повідом час скидання.
-7. Виконай релевантні перевірки, розбери результати рев’ю та виправ підтверджені
-   проблеми. Звіт містить результат, перевірки та конкретні залишкові блокери.
+1. Check the working directory, git status, AGENTS.md and the local skills.
+   Work with the current uncommitted files. Create a worktree only when needed and make sure
+   it has the required materials. Preserve other people's changes.
+2. Run `make ai-status` before the start and before every major stage. Quota is checked at stage
+   boundaries only. Nothing monitors it in the background or interrupts requests.
+   Check the short, weekly and any model-specific windows of both providers.
+   The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
+3. Claude implements the core code and fixes. Involve Codex for ideas when needed,
+   frontend tasks and review of significant changes. Small edits need no separate review.
+   Only one worker at a time changes files in the current directory, unless the user allows
+   parallel workers that own different files. The coordinator does not edit
+   a worker's files while it runs. Start a review after the changes are finished.
+4. To save tokens, start with one worker and give it exact paths and completion criteria.
+   Choose the model and effort by the [selection guide](orca-models.md) and any explicit user
+   instructions. Models of one provider may share a quota.
+5. Use the smallest remaining percentage among the provider's relevant windows.
+   From 40%, work normally. At 20-39%, save state after every small step.
+   At 10-19%, hand the implementation to the other provider if it has at least 20%.
+   Below 10%, use the rest only for saving state and coordination.
+   If both are below 20%, pause. Wait for Orca's receipt when handing work over.
+6. If the quota is unknown or the command fails, do not treat it as zero or unlimited.
+   Retry once. Without reliable data, report a blocker. If neither provider has a reserve,
+   save the state and report the reset time.
+7. Run the relevant checks, go through the review findings and fix the confirmed problems.
+   Report the result, the checks and specific remaining blockers.
 
-## Межі автоматизації
+## Saving and resuming
 
-Це інструкції для координатора, їх виконання потрібно перевірити на першій задачі.
-Встановлення навички й цей файл не створюють незалежного сервісу перемикання.
-Якщо вичерпано квоту самого координатора, він може втратити можливість передати
-роботу чи обробити відповідь виконавця. Автоматичне відновлення після цього
-не перевірено. Правила не гарантують резерву, завершення задачі чи відновлення
-після скидання квоти. Не обіцяй такого користувачу.
+The coordinator keeps four local files as described in [AGENTS.md](../AGENTS.md).
+Create missing files at the start. Give every entry a task ID and an update time.
+Save the initial state, then update it after each stage and before a handover, pause or completion.
+Mark a finished task as completed. Do not overwrite someone else's unfinished task.
+
+Before resuming, compare the notes with the current branch, git status, git diff, the index and
+untracked files. Make sure the previous worker no longer edits files. Check the quotas again.
+Give the worker the objective, decisions, paths, check results and next step. For another worktree,
+pass the summary explicitly and check that the changes are available there, because the local notes
+are not in Git. After the worker replies, update the state and save the check results.
+
+## Limits of the automation
+
+These are instructions for a coordinator, not an independent switching service.
+If the coordinator runs out of its own quota, it may be unable to hand work over or process
+a worker's reply. Automatic recovery after that has not been tested. The rules do not guarantee
+a reserve, completion or recovery after a quota reset. Do not promise that to the user.
