@@ -156,6 +156,14 @@ test('both decimal separators work in both languages', async ({ page, request })
   }
 });
 
+test('the save status has text next to a narrow side panel', async ({ page, request }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await open(page, await createViaApi(request, invented('Дуже довга назва двору для вузького екрана')));
+  await fill(page, uk.inspector.yardName, unique('Дуже довга назва двору для вузького екрана'));
+  await expect(page.locator('.status span')).toBeVisible();
+  expect(await misfits(page)).toEqual([]);
+});
+
 /** Controls that leave the screen, and text cut inside its control. Long yard names may be shortened. */
 const misfits = (page: Page) =>
   page.evaluate(() => {

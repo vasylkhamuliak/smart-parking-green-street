@@ -11,7 +11,8 @@ quiet: white surfaces, hairlines and one blue accent.
 
 The plan was chosen from three directions compared on the same yard. A softer illustrated yard and a dark technical
 drawing were removed. The plan shows exact geometry best, and its light ground works outdoors.
-Its known risk is thin lines in bright light, so outlines are at least 2 px and never the only signal.
+Its known risk is thin lines in bright light, so the boundary is 2 px, other shapes at least 1.5 px, and a line is never
+the only signal.
 
 ## Colors
 

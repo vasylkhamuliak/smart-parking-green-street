@@ -43,8 +43,11 @@ export function step(scale: number, pixels = 18) {
   const power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].find((n) => n * power >= raw)! * power;
 }
-export function parseNumber(raw: string) {
+/** Accepts a decimal comma and a decimal point in every language. */
+export function parseNumber(raw: string, locale: Locale) {
   const text = raw.trim();
+  // In English "1,200" means 1200, so reading it as 1.2 would be a silent mistake.
+  if (locale === 'en' && /^[+-]?[1-9]\d{0,2},\d{3}$/.test(text)) return;
   if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) return;
   const n = Number(text.replace(',', '.'));
   if (Number.isFinite(n)) return n;

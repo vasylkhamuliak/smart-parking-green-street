@@ -112,6 +112,7 @@ export function Yards({
 }
 export function NewYard({ name, start, close }: { name: string; start: (d: YardDocument) => void; close: () => void }) {
   const t = useTranslations('newYard');
+  const locale = useLocale();
   const [rect, set] = useState(false);
   const [error, fail] = useState<'noName' | 'badSize' | null>(null);
   return (
@@ -121,8 +122,8 @@ export function NewYard({ name, start, close }: { name: string; start: (d: YardD
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const name = String(data.get('name')).trim();
-          const w = parseNumber(String(data.get('width'))),
-            h = parseNumber(String(data.get('depth')));
+          const w = parseNumber(String(data.get('width')), locale),
+            h = parseNumber(String(data.get('depth')), locale);
           if (!name) return fail('noName');
           if (rect && (!w || !h || Math.min(w, h) <= 0 || Math.max(w, h) > 1e6)) return fail('badSize');
           start({

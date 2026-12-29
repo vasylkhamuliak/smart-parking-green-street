@@ -59,11 +59,18 @@ describe('history', () => {
   });
 });
 describe('numbers', () => {
-  it.each(['3,5', '3.5', '  3,5 '])('accepts %s', (raw) => expect(parseNumber(raw)).toBe(3.5));
-  it.each(['', '-', '1,2,3', 'Infinity', '5m', '1e5', '1.2,3'])('rejects %s', (raw) =>
-    expect(parseNumber(raw)).toBeUndefined(),
+  it.each(['3,5', '3.5', '  3,5 '])('accepts %s', (raw) =>
+    expect([parseNumber(raw, 'uk'), parseNumber(raw, 'en')]).toEqual([3.5, 3.5]),
   );
-  it('round trips tiny negative coordinates', () => expect(parseNumber(format(-0.000002, 'uk'))).toBe(-0.000002));
+  it.each(['', '-', '1,2,3', 'Infinity', '5m', '1e5', '1.2,3'])('rejects %s', (raw) =>
+    expect(parseNumber(raw, 'en')).toBeUndefined(),
+  );
+  it('does not read an English thousands separator as a decimal comma', () => {
+    expect(parseNumber('1,200', 'en')).toBeUndefined();
+    expect(parseNumber('1,200', 'uk')).toBe(1.2);
+    expect(parseNumber('0,125', 'en')).toBe(0.125);
+  });
+  it('round trips tiny negative coordinates', () => expect(parseNumber(format(-0.000002, 'uk'), 'uk')).toBe(-0.000002));
 });
 describe('view', () => {
   const v = fit(path, { width: 320, height: 440 });

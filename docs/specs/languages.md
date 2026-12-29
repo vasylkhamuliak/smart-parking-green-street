@@ -17,6 +17,7 @@ The interface exists only in Ukrainian. Residents need Ukrainian, and visitors o
 5. All interface text changes, including labels for screen readers, tooltips, the page title and the `lang` attribute.
    Visible errors change too.
 6. Numbers, units, dates and plurals follow the language. Size fields accept `2,5` and `2.5` in both.
+   In English `1,200` is rejected, because there it means 1200.
 7. Names and labels entered by users never change. The demo yard gets its names in the language in which it was opened.
 8. The API returns codes, and the web app translates them. The `message` field is English text for developers.
 9. An unknown or damaged cookie value is ignored.

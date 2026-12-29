@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TEXT_LIMIT } from '@spgs/yard';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useNumbers } from '../i18n/numbers';
 import { parseNumber } from './view';
 interface Props {
@@ -68,6 +68,7 @@ export function Numeric({
   unit?: string;
   clear?: () => void;
 }) {
+  const locale = useLocale();
   const { number } = useNumbers();
   const t = useTranslations('units');
   return (
@@ -80,7 +81,7 @@ export function Numeric({
           clear();
           return true;
         }
-        const num = parseNumber(raw);
+        const num = parseNumber(raw, locale);
         if (num === undefined || (positive && num <= 0) || (!unit && Math.abs(num) > 1e6)) return false;
         if (num !== value) change(num);
         return true;

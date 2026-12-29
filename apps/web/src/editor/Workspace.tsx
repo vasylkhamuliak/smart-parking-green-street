@@ -166,7 +166,7 @@ export function Workspace({ id }: { id?: string }) {
       ) : (
         <>
           <header>
-            <strong>Green Street</strong>
+            <strong>{'Green Street'}</strong>
             <LanguageSwitch />
           </header>
           <section className="start">

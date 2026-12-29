@@ -664,9 +664,6 @@ form button.primary {
   }
 }
 @media (max-width: 1050px) {
-  .status span {
-    display: none;
-  }
   .yard-name {
     max-width: 28vw;
   }
@@ -714,6 +711,7 @@ form button.primary {
   header i,
   .yard-name svg:last-child,
   .save span,
+  .status span,
   .desktop,
   .zoom span {
     display: none;
