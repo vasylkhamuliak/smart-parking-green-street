@@ -20,7 +20,7 @@
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.32",
     "@types/express": "5.0.6",
-    "prisma": "7.10.1"
+    "prisma": "8.0.1"
   },
   "scripts": {
     "generate": "prisma generate",
