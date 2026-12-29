@@ -1,9 +1,10 @@
 import { memo } from 'react';
-import { boundsOf, sideLengths, type Point, type YardDocument } from '@spgs/yard';
+import { boundsOf, sideLengths, vehicleFootprint, type Point, type YardDocument } from '@spgs/yard';
 import { Car, Opening, Ground, coords, hit } from './Symbols';
 import { Dimensions } from './Dimensions';
 import { boundary, points, same, type Target } from './objects';
-import { distance, screen, step, type Look, type View } from './view';
+import { placeLabel, type Box } from './labels';
+import { distance, screen, step, type View } from './view';
 
 const Edge = memo(
   function Edge({ a, b, i, active }: { a: Point; b: Point; i: number; active: boolean }) {
@@ -21,13 +22,17 @@ const Edge = memo(
     prev.b.x === next.b.x &&
     prev.b.y === next.b.y,
 );
-function Caption({ path, text }: { path: Point[]; text: string }) {
-  const b = boundsOf(path);
-  if (b.width < text.length * 8 + 14 || b.depth < 28) return null;
+function Caption({ path, text, cars }: { path: Point[]; text: string; cars: Box[] }) {
+  const place = placeLabel(path, text, cars);
+  if (!place) return null;
+  const { x, y, width, covered } = place;
   return (
-    <text x={b.minX + b.width / 2} y={b.minY + b.depth / 2 + 4} className="object-label" textAnchor="middle">
-      {text}
-    </text>
+    <g className="object-label" transform={'translate(' + x + ' ' + y + ')'} data-covered={covered}>
+      {covered && <rect x={-width / 2} y={-10} width={width} height={20} rx={3} />}
+      <text y={4} textAnchor="middle">
+        {text}
+      </text>
+    </g>
   );
 }
 function Handles({ path, target }: { path: Point[]; target: Target }) {
@@ -50,17 +55,7 @@ function Handles({ path, target }: { path: Point[]; target: Target }) {
     );
   });
 }
-export const Scene = memo(function Scene({
-  doc,
-  target,
-  view,
-  look,
-}: {
-  doc: YardDocument;
-  target: Target;
-  view: View;
-  look: Look;
-}) {
+export const Scene = memo(function Scene({ doc, target, view }: { doc: YardDocument; target: Target; view: View }) {
   const { yard, snapshot } = doc;
   const pixel = (p: Point) => screen(view, p);
   const outline = yard.boundary.vertices.map(pixel);
@@ -71,14 +66,20 @@ export const Scene = memo(function Scene({
   const cars = activeCar
     ? snapshot?.vehicles.toSorted((a, b) => Number(a.id === activeCar) - Number(b.id === activeCar))
     : snapshot?.vehicles;
+  const boxes = (snapshot?.vehicles ?? []).flatMap((car) => {
+    const position = positions.get(car.id);
+    if (!position) return [];
+    const { minX, minY, width, depth } = boundsOf(vehicleFootprint(car, position).map(pixel));
+    return { minX, minY, maxX: minX + width, maxY: minY + depth };
+  });
   return (
     <>
-      <Ground look={look} outline={outline} unit={step(view.scale)} view={view} />
+      <Ground outline={outline} unit={step(view.scale)} view={view} />
       {outline.map((a, i) => {
         const b = outline[(i + 1) % outline.length]!;
         return <Edge key={i} i={i} a={a} b={b} active={edge === i} />;
       })}
-      <Dimensions look={look} outline={outline} lengths={sideLengths(yard.boundary.vertices)} edge={edge} />
+      <Dimensions outline={outline} lengths={sideLengths(yard.boundary.vertices)} edge={edge} />
       {(['parkingZones', 'obstacles', 'barriers'] as const).map((list) =>
         yard[list].map((o) => {
           const item = { list, id: o.id },
@@ -119,8 +120,6 @@ export const Scene = memo(function Scene({
                     strokeDasharray={list === 'parkingZones' ? '7 4' : undefined}
                   />
                   {o.kind === 'building' && <polygon points={line} fill="url(#hatch)" />}
-                  {o.label && <Caption path={path} text={o.label} />}
-                  {o.kind === 'tree' && !o.label && <Caption path={path} text="Дерево" />}
                 </>
               )}
             </g>
@@ -133,6 +132,10 @@ export const Scene = memo(function Scene({
       {cars?.map((car) => {
         const position = positions.get(car.id);
         return position && <Car key={car.id} car={car} position={position} view={view} active={activeCar === car.id} />;
+      })}
+      {[...yard.parkingZones, ...yard.obstacles].map((o) => {
+        const text = o.label || (o.kind === 'tree' ? 'Дерево' : '');
+        return text && <Caption key={o.id} path={o.polygon.map(pixel)} text={text} cars={boxes} />;
       })}
       {target.list !== 'vehicles' && target.list !== 'entrances' && (
         <Handles

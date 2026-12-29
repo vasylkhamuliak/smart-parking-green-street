@@ -8,8 +8,6 @@ export interface Size {
   width: number;
   height: number;
 }
-export type Look = 'plan' | 'street' | 'ink';
-export const looks = { plan: 'План', street: 'Двір', ink: 'Креслення' };
 export const delta = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });

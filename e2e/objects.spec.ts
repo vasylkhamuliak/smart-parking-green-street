@@ -146,3 +146,40 @@ test('blurring a field into a drag keeps the typed edit as a separate undo step'
   expect(saved.name).toBe('Двір після зміни');
   expect(saved.obstacles[0]).toMatchObject({ label: 'Гараж', polygon: box(6, 5, 6, 4) });
 });
+
+test('a zone label moves away from a car and stays readable under a full row', async ({ page, request }) => {
+  const document = invented('Підписи');
+  const { yard } = document;
+  yard.parkingZones = [
+    { id: 'one', kind: 'allowed', polygon: box(2, 2, 12, 8), label: 'Гості' },
+    { id: 'full', kind: 'allowed', polygon: box(16, 2, 8, 6), label: 'Мешканці' },
+  ];
+  const cars = [{ x: 8, y: 6 }, ...[17, 19, 21, 23].map((x) => ({ x, y: 5 }))];
+  document.snapshot = {
+    schemaVersion: 1,
+    yardId: yard.id,
+    vehicles: cars.map((_, i) => ({ id: 'car-' + i, length: i ? 6 : 4.4, width: i ? 2 : 1.8 })),
+    positions: cars.map((center, i) => ({ vehicleId: 'car-' + i, center, headingDeg: 0 })),
+  };
+  await open(page, await createViaApi(request, document));
+
+  const label = (text: string) => page.locator('.object-label', { hasText: text });
+  await expect(label('Гості')).toHaveAttribute('data-covered', 'false');
+  const text = (await label('Гості').boundingBox())!;
+  const car = (await page.getByTestId('vehicle-car-0').boundingBox())!;
+  const apart =
+    text.x + text.width <= car.x ||
+    car.x + car.width <= text.x ||
+    text.y + text.height <= car.y ||
+    car.y + car.height <= text.y;
+  expect(apart, 'the label and the car do not overlap').toBe(true);
+
+  await expect(label('Мешканці')).toHaveAttribute('data-covered', 'true');
+  // Drawn after the cars, so nothing hides it.
+  const order = await label('Мешканці').evaluate(
+    (node) =>
+      node.compareDocumentPosition(window.document.querySelector('[data-testid="vehicle-car-4"]')!) &
+      Node.DOCUMENT_POSITION_PRECEDING,
+  );
+  expect(order).toBeTruthy();
+});

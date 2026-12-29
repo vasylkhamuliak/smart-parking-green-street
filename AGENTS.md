@@ -42,7 +42,7 @@ Before creating, changing or reviewing UI, apply [natural-ui](.claude/skills/nat
 It routes to the other design skills and references. If the agent does not support skills, read the file.
 For a new design, compare two or three options and wait for the user's selection before approving the style.
 Preserve the current style for reviews and local fixes.
-After approval, use the root DESIGN.md for colors, typography, radii and spacing.
+Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
 
 ## Work and verification
 
