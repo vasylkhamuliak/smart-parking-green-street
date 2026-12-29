@@ -51,7 +51,6 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
             onClick={() => show(list)}
           >
             <Icon />
-            <span>{label}</span>
           </button>
         );
       })}

@@ -330,9 +330,6 @@ header > strong {
   width: 38px;
   height: 38px;
 }
-.tools > button span {
-  display: none;
-}
 .tools i {
   height: 1px;
   width: 24px;
