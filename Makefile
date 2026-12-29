@@ -54,7 +54,7 @@ logs:
 migrate:
 	$(COMPOSE) run --rm --build api npm run migrate
 
-.PHONY: test-api test-e2e docker-check
+.PHONY: test-api test-e2e screenshot docker-check
 test-api:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
 	$(TEST_COMPOSE) run --rm --build integration
@@ -65,6 +65,14 @@ test-e2e:
 	$(TEST_COMPOSE) run --rm migrate && \
 	$(TEST_COMPOSE) up --wait web && \
 	E2E_BASE_URL=http://127.0.0.1:3090 npx playwright test
+
+# Updates the README screenshot with a fictional yard from the test stack.
+screenshot:
+	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+	$(TEST_COMPOSE) --profile tools build migrate api web && \
+	$(TEST_COMPOSE) run --rm migrate && \
+	$(TEST_COMPOSE) up --wait web && \
+	node scripts/screenshot.mjs
 
 docker-check:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
