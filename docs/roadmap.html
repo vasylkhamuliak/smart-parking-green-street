@@ -36,14 +36,13 @@
 <p>Hosting · Docker Compose locally, one AWS server for the pilot after a cost check. The database and Redis are reachable only inside the application network.</p></article></details>
 <h2>Roadmap</h2>
 <div class="row"><input type="checkbox" id="hide" aria-label="Hide completed"><label for="hide" style="border:0">Hide completed</label></div>
-<section id="list"></section><footer>Progress counts completed tasks without weighting them by difficulty. Stage 00.2 is in progress, then work follows the order of the list. The first pilot ends with stage 05.</footer></main>
+<section id="list"></section><footer>Progress counts completed tasks without weighting them by difficulty. Stages 00 to 00.4 are done, and work continues with stage 01 in the order of the list. The first pilot ends with stage 05.</footer></main>
 <script>
 const phases=[
 ['Foundation and yard model','A clean clone starts with a demo yard and no private data.',[
-'Define the limits of the pilot, who sends invitations and how participants give consent.',
-'Start from an estimate and refine it with control measurements. Store any boundary in metres, separately from cars.',
-'Create a synthetic JSON layout in metres for 15–20 cars without physical markings.',
-'Run Next.js, NestJS and PostgreSQL in Compose. Document the start, migrations, demo data and the /health check.']],
+['Start from an estimate. Store any boundary in metres, separately from cars.',2],
+['Create a synthetic JSON layout in metres for 15–20 cars without physical markings.',2],
+['Run Next.js, NestJS and PostgreSQL in Compose. Document the start, migrations, demo data and the /health check.',2]]],
 ['Data model and geometry','The validator checks any boundary, and make check passes without private data.',[
 ['Describe the yard, entrances, obstacles, zones and cars in TypeScript. Keep geometry apart from occupancy.',2],
 ['Calculate area, perimeter and sides. Find self-intersections and cars outside the boundary.',2],
@@ -54,24 +53,23 @@ const phases=[
 ['Draw and change the boundary: vertices, exact coordinates, side lengths, grid, Undo and Redo.',2],
 ['Add entrances, exits, fences, barriers, obstacles, and allowed and forbidden zones.',2],
 ['Import a local plan through the interface, correct it and save it.',2],
-['Choose one of the visual directions and record the rules in DESIGN.md.',0],
-['Refine the pilot yard plan with control measurements.',0]],'00.2'],
+['Choose one of the visual directions and record the rules in DESIGN.md.',2]],'00.2'],
 ['Languages · Ukrainian and English','Every screen works in both languages, and changing the language loses no unsaved edits.',[
-'Write a spec: choose the i18n library, how the language is stored and whether it appears in the URL.',
-'Move the interface text, including labels for screen readers and page titles, into Ukrainian and English message files. Make a missing key fail make check.',
-'Add a language switch. Start from the browser language, remember the choice and set the lang attribute of the page.',
-'Format numbers, dates and plurals by language. Accept both a decimal comma and a decimal point in size fields.',
-'Keep the API language-neutral: it returns error codes and the web app translates them. Do not translate names entered by users.',
-'Run the key browser tests in both languages and check that longer labels fit on a phone.'],'00.3'],
+['Write a spec: choose the i18n library, how the language is stored and whether it appears in the URL.',2],
+['Move the interface text, including labels for screen readers and page titles, into Ukrainian and English message files. Make a missing key fail make check.',2],
+['Add a language switch. Start from the browser language, remember the choice and set the lang attribute of the page.',2],
+['Format numbers, dates and plurals by language. Accept both a decimal comma and a decimal point in size fields.',2],
+['Keep the API language-neutral: it returns error codes and the web app translates them. Do not translate names entered by users.',2],
+['Run the key browser tests in both languages and check that longer labels fit on a phone.',2]],'00.3'],
 ['Project presentation and quality','A visitor understands the product, its architecture and its checks from the GitHub page alone.',[
 ['Add a screenshot, an architecture diagram, decision records and case studies.',2],
-['Run types, unit, API and browser tests in GitHub Actions and get the first green run.',1],
-'Record a 60–90 second video in English that shows how a yard is drawn and saved.',
-'Add a linter and a formatter to make check and CI.',
-'Choose a license for the project and check the terms of all included materials.',
-'Work in small feature branches with pull requests that state the problem, the solution, alternatives and checks. Track stages as GitHub milestones.',
-'Keep zone labels readable when a car stands over them.',
-'Limit the total number of validation warnings in one response. Require an explicit marker of a test environment before tests write data.'],'00.4'],
+['Run types, unit, API and browser tests in GitHub Actions and get the first green run.',2],
+['Record a 60–90 second video in English that shows how a yard is drawn and saved.',2],
+['Add a linter and a formatter to make check and CI.',2],
+['Choose a license for the project and check the terms of all included materials.',2],
+['Work in small feature branches with pull requests that state the problem, the solution, alternatives and checks. Track stages as GitHub milestones.',2],
+['Keep zone labels readable when a car stands over them.',2],
+['Limit the total number of validation warnings in one response. Require an explicit marker of a test environment before tests write data.',2]],'00.4'],
 ['Access and data model','A member of one yard cannot read or change data of another.',[
 'Separate occupancy from the layout revision: version layouts on their own and store parking sessions as rows, so parking a car never conflicts with editing geometry. Decide what happens to active sessions when a layout changes.',
 'Describe yards, members, cars, layout versions and parking sessions in Prisma. Add foreign keys and indexes.',
@@ -98,7 +96,9 @@ const phases=[
 'Compare Lightsail and EC2. Measure container memory. Choose one server, restrict IAM and open only the required ports.',
 'Extend GitHub Actions with image publishing, HTTPS, migrations, health checks, rollback and secret rotation.',
 'Add CloudWatch, limit log retention and check an off-server backup. Describe the infrastructure in Terraform.',
-'Run the pilot, check the share of unknown marks and adjust the 12-hour threshold from feedback.']],
+'Run the pilot, check the share of unknown marks and adjust the 12-hour threshold from feedback.',
+'Before the pilot starts: define its limits, who sends invitations and how participants give consent.',
+'Before the pilot starts: refine the pilot yard plan with control measurements.']],
 ['Editor and 3D','After zooming, the same car and virtual lines match in both views.',[
 'Split the large editor components, starting with Inspector.tsx, before adding object types.',
 'Extend the editor from stage 00.2 with rows of spaces, virtual lines, pavements and other objects. Version published layouts.',
@@ -144,9 +144,10 @@ let state={...empty}
 function parse(raw){
  const data=JSON.parse(raw)
  if(data?.format!==key||!data.tasks)throw Error()
- // Progress saved before a stage was added has no entries for it.
- const tasks={...empty,...data.tasks}
- if(Object.keys(tasks).length!==rows.length||rows.some(r=>![0,1,2].includes(tasks[r.id])))throw Error()
+ // Saved progress can be older than this file: tasks are added, moved away or finished since then.
+ const tasks=Object.fromEntries(rows.map(r=>[r.id,data.tasks[r.id]??empty[r.id]]))
+ if(rows.some(r=>![0,1,2].includes(tasks[r.id])))throw Error()
+ rows.forEach(r=>{tasks[r.id]=Math.max(tasks[r.id],empty[r.id])})
  return tasks
 }
 const info='Progress is stored in this browser for this file address. Export JSON before moving the file or clearing data.'
