@@ -1,0 +1,4 @@
+interface:
+  display_name: "Yard map review"
+  short_description: "Review yard map readability and interaction"
+  default_prompt: "Use $map-critique to evaluate the yard map."
