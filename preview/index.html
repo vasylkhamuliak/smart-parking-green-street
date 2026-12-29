@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перевірка плану · Smart Parking</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#153632;background:#f8f9f6;margin:0}
+main{max-width:1100px;margin:auto;padding:3vw 4vw}header,nav,section,footer{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;margin:0}
+button,select{min-height:46px;border:1px solid #a7bbb7;background:white;color:inherit;font:inherit;padding:0 14px;border-radius:8px}
+button{background:#14574d;color:white;cursor:pointer}nav{gap:8px}p,footer{color:#455e58}section{border-block:1px solid #ccd7d3;padding:14px 0;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:clamp(290px,54vh,650px)}
+footer{font-size:14px;border-top:1px solid #ccd7d3;padding-top:12px}i{display:inline-block;width:24px;vertical-align:middle;margin-right:6px;border-top:4px solid #334b48}
+summary{cursor:pointer;padding:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{overflow-wrap:anywhere}
+</style>
+<main>
+<header><h1>Перевірка плану</h1>
+<nav><select aria-label="Приклад двору" id="sample">
+<option value="obstacles">Двір із перешкодами</option>
+<option value="irregular">Складний контур</option>
+<option value="rectangle">Прямокутний двір</option>
+</select><button id="open">Відкрити JSON</button><input type="file" id="file" accept=".json" hidden></nav></header>
+<p id="status" role="status">Завантаження прикладу…</p>
+<section id="metrics"></section>
+<svg role="img" aria-label="План двору з положенням авто" id="map"></svg>
+<footer><span><i style="border:dashed #087d68;border-width:3px 0 0"></i>В’їзд або виїзд</span><span><i></i>Бар’єр</span><span><i style="border-color:#ad6625"></i>Перешкода</span><span><i style="border-color:#5984af"></i>Зона паркування</span><span>Сітка 1 м</span></footer>
+<details><summary>Деталі перевірки</summary><pre id="report"></pre></details>
+<p>Кількість авто на плані не визначає місткість двору. Вибрані файли обробляються у браузері.</p>
+</main>
+<script type="module" src="/map.js"></script>
+</html>
