@@ -54,9 +54,10 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
       : validation.errors;
   const notices = [...blocking, ...validation.warnings, ...(revision ? [] : source.warnings)];
   const unsaved = dirty(state);
+  const untouched = !!source.demo && doc === source.doc && !revision && !state.uncertain.length;
   useLayoutEffect(() => {
-    changed.current = unsaved;
-  }, [changed, unsaved]);
+    changed.current = unsaved && !untouched;
+  }, [changed, unsaved, untouched]);
   const select = (target: Target) => send({ type: 'select', target });
   const jump = (t: Target) => {
     show(false);
@@ -171,7 +172,15 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-  const status = saving ? 'Збереження…' : failure ? 'Не збережено' : unsaved ? 'Незбережені зміни' : 'Збережено';
+  const status = saving
+    ? 'Збереження…'
+    : failure
+      ? 'Не збережено'
+      : untouched
+        ? 'Демо, не збережено'
+        : unsaved
+          ? 'Незбережені зміни'
+          : 'Збережено';
   return (
     <>
       <header inert={busy}>

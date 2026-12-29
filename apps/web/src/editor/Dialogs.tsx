@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, FileUp, Map, Plus, X } from 'lucide-react';
+import { CarFront, Check, FileUp, Map, Plus, X } from 'lucide-react';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
 import type { YardListItem } from '@spgs/shared';
 import { parseNumber } from './view';
@@ -35,7 +35,12 @@ export function Dialog({ title, close, children }: { title: string; close: () =>
     </dialog>
   );
 }
-export function Start({ create, upload }: { create: () => void; upload: () => void }) {
+interface Actions {
+  create: () => void;
+  upload: () => void;
+  demo: () => void;
+}
+export function Start({ create, upload, demo }: Actions) {
   return (
     <div className="actions">
       <button className="primary" onClick={create}>
@@ -46,18 +51,19 @@ export function Start({ create, upload }: { create: () => void; upload: () => vo
         <FileUp />
         Імпортувати JSON
       </button>
+      <button className="outline-btn" onClick={demo}>
+        <CarFront />
+        Відкрити демо
+      </button>
     </div>
   );
 }
 export function Yards({
-  create,
-  upload,
   open,
   id,
   close,
-}: {
-  create: () => void;
-  upload: () => void;
+  ...actions
+}: Actions & {
   open: (id: string) => void;
   id: string;
   close: () => void;
@@ -76,7 +82,7 @@ export function Yards({
   }, []);
   return (
     <Dialog title="Двори" close={close}>
-      <Start create={create} upload={upload} />
+      <Start {...actions} />
       <div className="object-list">
         {error ? (
           <p role="alert">Не вдалося завантажити список дворів.</p>

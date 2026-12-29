@@ -82,7 +82,9 @@ Docker Desktop is the only requirement.
 make up
 ```
 
-Open http://localhost:3080. The first start builds images and takes a few minutes.
+Open http://localhost:3080 and choose **Відкрити демо** to see a fictional yard with 19 cars. The demo stays in the browser
+until you save it, and it never replaces a saved yard. The first start builds images and takes a few minutes.
+http://localhost:3080/api/health answers `ok` when the API reaches the database.
 No `.env` file is needed; copy `.env.example` to `.env` to change the port or the
 local database credentials.
 
