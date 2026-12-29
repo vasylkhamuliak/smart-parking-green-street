@@ -15,7 +15,7 @@ export class HealthController {
   async check(@Res({ passthrough: true }) response: Response): Promise<Health> {
     try {
       await this.database.client.$queryRaw`SELECT 1`;
-      return { status: 'ok' };
+      return { status: 'ok', ...(process.env.SPGS_ENV === 'test' && { environment: 'test' }) };
     } catch {
       response.status(503);
       return { status: 'unavailable' };

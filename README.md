@@ -102,7 +102,8 @@ These need Node 26 and `make install`, except the Docker ones.
 
 | Command | Purpose |
 | --- | --- |
-| `make check` | Types, unit tests and fixture validation |
+| `make check` | Types, linter, formatting, unit tests and fixture validation |
+| `make lint`, `make format` | Run ESLint, format the code with Prettier |
 | `make test`, `make typecheck`, `make validate-yard` | The same steps separately |
 | `make test-api` | API integration tests with a throwaway database, in Docker |
 | `make test-e2e` | Browser tests against a throwaway stack on port 3090. Run `npx playwright install chromium` once |
@@ -111,10 +112,14 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make docker-check` | Types, unit and integration tests in containers |
 | `make validate-pilot` | Validate the local private draft, if present |
 
-Tests use their own Compose project and never reach the development database.
+Tests use their own Compose project. They write data only to a stack that reports itself as a test environment.
 
 ## Privacy
 
 There are no accounts yet, so the application listens on 127.0.0.1 only. Real yard
 plans belong in `private-yard/`, which is ignored by Git and by Docker builds. Import
 them through the editor: they are stored only in the local database.
+
+## License
+
+[MIT](LICENSE). Bundled skills and design references keep their own licenses, see [third-party materials](THIRD_PARTY.md).

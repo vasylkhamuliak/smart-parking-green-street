@@ -159,7 +159,7 @@ function Properties({ state, send, jump }: Props) {
   const vertex = t.vertex !== undefined ? shape[t.vertex] : undefined;
   const count = line ? shape.length - 1 : shape.length;
   const len = (i: number) => distance(shape[i]!, shape[(i + 1) % shape.length]!);
-  const canDelete = !!vertex ? shape.length > (line ? 2 : 3) : !yard && t.edge === undefined;
+  const canDelete = vertex ? shape.length > (line ? 2 : 3) : !yard && t.edge === undefined;
   const select = (target: Target) => send({ type: 'select', target });
   const detail = t.vertex !== undefined || t.edge !== undefined;
   const label = yard ? 'Контур двору' : item ? kinds[item.kind][1] : 'Авто';
@@ -312,10 +312,7 @@ function Properties({ state, send, jump }: Props) {
             {v && (
               <>
                 {v.position ? (
-                  <Coordinates
-                    point={v.position.center}
-                    change={(center) => edit(patchCar(doc, t, {}, { center }))}
-                  />
+                  <Coordinates point={v.position.center} change={(center) => edit(patchCar(doc, t, {}, { center }))} />
                 ) : (
                   <p>Позиція авто не вказана.</p>
                 )}

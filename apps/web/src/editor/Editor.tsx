@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { Check, ChevronDown, CloudOff, FolderOpen, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
-import { parseYardDocument } from '@spgs/yard';
+import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
 import type { ApiError } from '@spgs/shared';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
@@ -75,11 +75,7 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
     canvas.current?.jump(t);
   };
   function cancel() {
-    if (
-      creating &&
-      drawing.length >= 3 &&
-      !window.confirm('Скасувати малювання? Усі точки контуру буде втрачено.')
-    )
+    if (creating && drawing.length >= 3 && !window.confirm('Скасувати малювання? Усі точки контуру буде втрачено.'))
       return;
     if (creating) cancelNew(doc.yard.name);
     else select(boundary);
@@ -104,12 +100,7 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
     const id = copy ? crypto.randomUUID() : state.id;
     send(copy ? { type: 'saving', copyId: id } : { type: 'saving' });
     try {
-      const result = await saveYard(
-        forServer({ doc, id }),
-        version,
-        copy ? [] : state.uncertain,
-        controller.signal,
-      );
+      const result = await saveYard(forServer({ doc, id }), version, copy ? [] : state.uncertain, controller.signal);
       if (!active.current || controller.signal.aborted) return;
       send(result);
       if (result.type === 'saved') address(result.record.id);
@@ -122,8 +113,7 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
   useLayoutEffect(() => {
     saveNow.current = save;
   });
-  const back = () =>
-    drawing.length ? send({ type: 'draw', drawing: drawing.slice(0, -1) }) : send({ type: 'undo' });
+  const back = () => (drawing.length ? send({ type: 'draw', drawing: drawing.slice(0, -1) }) : send({ type: 'undo' }));
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
@@ -231,6 +221,7 @@ export function Editor({ source, busy, look, picker, changed, open, reload, canc
           <button className={blocking.length ? 'danger' : ''} aria-label="Зауваження" onClick={() => show(true)}>
             <TriangleAlert />
             {notices.length}
+            {validation.warnings.length >= WARNING_LIMIT && '+'}
           </button>
         )}
         <span className="status" data-dirty={unsaved} role="status" aria-label={status} title={status}>

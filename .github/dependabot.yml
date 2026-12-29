@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: [/, /tools/lint]
     schedule:
       interval: monthly
     groups:

@@ -53,8 +53,29 @@ test('reports several issues with exact paths', () => {
 
 test('placement problems are warnings, touching is not a problem', () => {
   const input = load('valid', 'rectangle.json');
-  input.yard.obstacles = [{ id: 'block', kind: 'other', polygon: [{ x: 22, y: 1 }, { x: 26, y: 1 }, { x: 26, y: 3 }, { x: 22, y: 3 }] }];
-  input.yard.barriers = [{ id: 'wall', kind: 'fence', path: [{ x: 7, y: 8 }, { x: 9, y: 8 }, { x: 30, y: 8 }] }];
+  input.yard.obstacles = [
+    {
+      id: 'block',
+      kind: 'other',
+      polygon: [
+        { x: 22, y: 1 },
+        { x: 26, y: 1 },
+        { x: 26, y: 3 },
+        { x: 22, y: 3 },
+      ],
+    },
+  ];
+  input.yard.barriers = [
+    {
+      id: 'wall',
+      kind: 'fence',
+      path: [
+        { x: 7, y: 8 },
+        { x: 9, y: 8 },
+        { x: 30, y: 8 },
+      ],
+    },
+  ];
   input.snapshot.positions[2] = { vehicleId: 'van-01', center: { x: 23, y: 2 }, headingDeg: 90 };
   input.snapshot.positions[1].center = { x: 9, y: 8 };
   const result = parseYardDocument(input);
@@ -71,7 +92,16 @@ test('placement problems are warnings, touching is not a problem', () => {
   const touching = load('valid', 'rectangle.json');
   touching.snapshot.positions[0].center = { x: 0.9, y: 2.25 };
   touching.snapshot.positions[1].center = { x: 2.7, y: 2.25 };
-  touching.yard.barriers = [{ id: 'wall', kind: 'fence', path: [{ x: 3.6, y: 0 }, { x: 3.6, y: 5 }] }];
+  touching.yard.barriers = [
+    {
+      id: 'wall',
+      kind: 'fence',
+      path: [
+        { x: 3.6, y: 0 },
+        { x: 3.6, y: 5 },
+      ],
+    },
+  ];
   assert.deepEqual(codes(parseYardDocument(touching)), []);
 });
 
@@ -113,9 +143,17 @@ const draft = () => ({
   origin: 'top-left',
   angle: 'clockwise degrees from up',
   position: 'center',
-  border: [{ x: 0, y: 0 }, { x: 12, y: 0 }, { x: 12, y: 9 }, { x: 0, y: 9 }],
+  border: [
+    { x: 0, y: 0 },
+    { x: 12, y: 0 },
+    { x: 12, y: 9 },
+    { x: 0, y: 9 },
+  ],
   entry: [2, 3],
-  barrier: [{ x: 6, y: 0 }, { x: 6, y: 2 }],
+  barrier: [
+    { x: 6, y: 0 },
+    { x: 6, y: 2 },
+  ],
   cars: [{ x: 3, y: 4, k: 1, a: 90, l: 4, w: 2 }],
 });
 
@@ -173,7 +211,14 @@ test('only the CLI imports node modules', () => {
   }
 });
 
-const plain = (vertices: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]]): any => ({
+const plain = (
+  vertices: [number, number][] = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [0, 10],
+  ],
+): any => ({
   yard: {
     schemaVersion: 1,
     id: 'yard',
@@ -189,8 +234,18 @@ const found = (result: ParseResult): string[] =>
   [...errorsOf(result), ...result.warnings].map((issue) => `${issue.code} ${issue.path}`);
 
 test('a notch is detected for entrances, zones and barriers', () => {
-  const input = plain([[0, 0], [1, 4], [2, 0.0000015], [10, 0], [10, 10], [0, 10]]);
-  const ends = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+  const input = plain([
+    [0, 0],
+    [1, 4],
+    [2, 0.0000015],
+    [10, 0],
+    [10, 10],
+    [0, 10],
+  ]);
+  const ends = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ];
   input.yard.entrances = [{ id: 'gate', kind: 'both', start: ends[0], end: ends[1] }];
   input.yard.barriers = [{ id: 'wall', kind: 'fence', path: ends }];
   input.yard.parkingZones = [{ id: 'zone', kind: 'allowed', polygon: [...ends, { x: 5, y: 5 }] }];
@@ -203,8 +258,17 @@ test('a notch is detected for entrances, zones and barriers', () => {
 
 test('extreme magnitudes are rejected', () => {
   for (const vertices of [
-    [[0, 0], [1e200, 1e200], [2e200, 2e200]],
-    [[0, 0], [1e200, 0], [1e200, 1e200], [0, 1e200]],
+    [
+      [0, 0],
+      [1e200, 1e200],
+      [2e200, 2e200],
+    ],
+    [
+      [0, 0],
+      [1e200, 0],
+      [1e200, 1e200],
+      [0, 1e200],
+    ],
   ] as [number, number][][]) {
     assert.deepEqual(codes(parseYardDocument(plain(vertices))), ['invalid_number']);
   }
@@ -252,9 +316,27 @@ test('long issue lists are cut, and the document stays invalid', () => {
   input.snapshot.positions = ids.map((vehicleId) => ({ vehicleId, center: { x: 8, y: 8 }, headingDeg: 0 }));
   const crowded = parseYardDocument(input);
   assert.ok(crowded.ok);
-  assert.equal(crowded.warnings.length, 1000);
+  assert.equal(crowded.warnings.length, 100);
+  // The limit covers all kinds together, not each kind separately.
+  input.yard.obstacles = ids.slice(0, 90).map((id) => ({
+    id: `far-${id}`,
+    kind: 'other',
+    polygon: [
+      { x: 900, y: 900 },
+      { x: 901, y: 900 },
+      { x: 901, y: 901 },
+    ],
+  }));
+  const mixed = parseYardDocument(input);
+  assert.equal(mixed.warnings.length, 100);
+  assert.equal(mixed.warnings.filter((issue) => issue.code === 'obstacle_outside_boundary').length, 90);
   for (let i = 0; i < 1500; i++) input[`extra${i}`] = 1;
-  input.yard.boundary.vertices = [{ x: 0, y: 0 }, { x: 9, y: 9 }, { x: 9, y: 0 }, { x: 0, y: 5 }];
+  input.yard.boundary.vertices = [
+    { x: 0, y: 0 },
+    { x: 9, y: 9 },
+    { x: 9, y: 0 },
+    { x: 0, y: 5 },
+  ];
   const broken = parseYardDocument(input);
   assert.ok(!broken.ok);
   assert.equal(broken.errors.length, 1000);
@@ -277,7 +359,12 @@ test('CLI limits the number of printed issues', () => {
 test('a size difference of exactly one centimetre is accepted', () => {
   // With a 0.3 m span, 0.31 - 0.3 is slightly more than 0.01 in binary floating point.
   const narrow = (w: number) => {
-    const border = [{ x: 0, y: 0 }, { x: 0.3, y: 0 }, { x: 0.3, y: 9 }, { x: 0, y: 9 }];
+    const border = [
+      { x: 0, y: 0 },
+      { x: 0.3, y: 0 },
+      { x: 0.3, y: 9 },
+      { x: 0, y: 9 },
+    ];
     return codes(importDraft({ ...draft(), w, border, barrier: [], cars: [] }));
   };
   for (const w of [0.31, 0.29]) assert.deepEqual(narrow(w), [], String(w));
@@ -291,15 +378,42 @@ test('kinds, text and list limits', () => {
     const result = parseYardDocument(input);
     return result.ok ? [] : result.errors.map((e) => `${e.code} ${e.path}`);
   };
-  assert.deepEqual(codes((y) => (y.obstacles[0].kind = 'fence')), ['invalid_type yard.obstacles[0].kind']);
-  assert.deepEqual(codes((y) => delete y.parkingZones[0].kind), ['missing_field yard.parkingZones[0].kind']);
-  assert.deepEqual(codes((y) => (y.barriers[0].thickness = 0)), ['invalid_size yard.barriers[0].thickness']);
-  assert.deepEqual(codes((y) => (y.barriers[0].thickness = 0.12)), []);
-  assert.deepEqual(codes((y) => (y.name = '   ')), ['invalid_text yard.name']);
-  assert.deepEqual(codes((y) => (y.name = 'a\0b')), ['invalid_text yard.name']);
-  assert.deepEqual(codes((y) => (y.name = '\ud800')), ['invalid_text yard.name']);
-  assert.deepEqual(codes((y) => (y.obstacles[0].label = 'x'.repeat(121))), ['invalid_text yard.obstacles[0].label']);
-  assert.deepEqual(codes((y) => (y.boundary.vertices = Array(1001).fill({ x: 0, y: 0 }))), ['too_many_items yard.boundary.vertices']);
+  assert.deepEqual(
+    codes((y) => (y.obstacles[0].kind = 'fence')),
+    ['invalid_type yard.obstacles[0].kind'],
+  );
+  assert.deepEqual(
+    codes((y) => delete y.parkingZones[0].kind),
+    ['missing_field yard.parkingZones[0].kind'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.barriers[0].thickness = 0)),
+    ['invalid_size yard.barriers[0].thickness'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.barriers[0].thickness = 0.12)),
+    [],
+  );
+  assert.deepEqual(
+    codes((y) => (y.name = '   ')),
+    ['invalid_text yard.name'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.name = 'a\0b')),
+    ['invalid_text yard.name'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.name = '\ud800')),
+    ['invalid_text yard.name'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.obstacles[0].label = 'x'.repeat(121))),
+    ['invalid_text yard.obstacles[0].label'],
+  );
+  assert.deepEqual(
+    codes((y) => (y.boundary.vertices = Array(1001).fill({ x: 0, y: 0 }))),
+    ['too_many_items yard.boundary.vertices'],
+  );
 });
 
 test('a parsed document keeps every field', () => {

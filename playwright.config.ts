@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test';
 // No default on purpose: these tests write yards and must never reach the development stack.
 const baseURL = process.env.E2E_BASE_URL;
 if (!baseURL) throw new Error('E2E_BASE_URL is not set. Run the tests with `make test-e2e`.');
-if (new URL(baseURL).port === '3080') throw new Error('Port 3080 is the development stack. Use `make test-e2e`.');
 
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
 const phone = {
@@ -18,6 +17,7 @@ const ordered = /recent\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/setup.ts',
   outputDir: './test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

@@ -1,6 +1,8 @@
 COMPOSE := docker compose
 # -p wins over COMPOSE_PROJECT_NAME, which could point the tests at the development stack.
 TEST_COMPOSE := docker compose -p spgs-test -f compose.test.yaml
+# A separate project, so API and browser tests can run at the same time.
+API_TEST_COMPOSE := docker compose -p spgs-test-api -f compose.test.yaml
 
 .PHONY: ai-status
 ai-status:
@@ -17,9 +19,10 @@ reindex: codegraph-install
 codegraph-install:
 	@command -v codegraph >/dev/null || npm install -g @colbymchenry/codegraph@1.6.2
 
-.PHONY: install test typecheck validate-yard validate-pilot check
+.PHONY: install test typecheck lint format format-check validate-yard validate-pilot check
 install:
 	npm ci
+	npm ci --prefix tools/lint
 	npm run generate -w @spgs/api
 
 test:
@@ -28,6 +31,15 @@ test:
 typecheck:
 	npm run typecheck
 
+lint:
+	npm run lint
+
+format:
+	npm run format
+
+format-check:
+	npm run format:check
+
 validate-yard:
 	node packages/yard/src/cli.ts packages/yard/fixtures/valid
 
@@ -35,7 +47,7 @@ validate-pilot:
 	node packages/yard/src/cli.ts --draft --optional private-yard/pilot-v1.json
 
 check:
-	@$(MAKE) -j3 typecheck test validate-yard
+	@$(MAKE) -j5 typecheck test validate-yard lint format-check
 
 .PHONY: up down restart logs migrate
 up:
@@ -56,8 +68,8 @@ migrate:
 
 .PHONY: test-api test-e2e screenshot docker-check
 test-api:
-	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(TEST_COMPOSE) run --rm --build integration
+	@trap '$(API_TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+	$(API_TEST_COMPOSE) run --rm --build integration
 
 test-e2e:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
@@ -75,8 +87,8 @@ screenshot:
 	node scripts/screenshot.mjs
 
 docker-check:
-	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(TEST_COMPOSE) run --rm --build integration sh -ec 'cd /app && npm run typecheck && npm test && node packages/yard/src/cli.ts packages/yard/fixtures/valid && cd apps/api && npm run migrate && npm run build && npm run test:integration'
+	@trap '$(API_TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+	$(API_TEST_COMPOSE) run --rm --build integration sh -ec 'cd /app && npm run typecheck && npm test && node packages/yard/src/cli.ts packages/yard/fixtures/valid && cd apps/api && npm run migrate && npm run build && npm run test:integration'
 
 .PHONY: preview preview-up
 preview:

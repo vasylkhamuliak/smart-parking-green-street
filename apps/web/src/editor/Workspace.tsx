@@ -91,6 +91,8 @@ export function Workspace({ id }: { id?: string }) {
     }
     void load(id);
     return () => request.current?.abort();
+    // load only uses refs and state setters, which never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
@@ -134,13 +136,9 @@ export function Workspace({ id }: { id?: string }) {
           .trim()
           .slice(0, 120) || 'Імпортований двір';
       const result =
-        value && typeof value === 'object' && 'border' in value
-          ? importDraft(value, name)
-          : parseYardDocument(value);
+        value && typeof value === 'object' && 'border' in value ? importDraft(value, name) : parseYardDocument(value);
       if (!result.ok) {
-        fail(
-          'Файл містить помилки. ' + result.errors.map((i) => [i.path, messages[i.code]].join(' — ')).join('\n'),
-        );
+        fail('Файл містить помилки. ' + result.errors.map((i) => [i.path, messages[i.code]].join(' — ')).join('\n'));
         return;
       }
       if (!guard()) return;
