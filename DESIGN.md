@@ -44,6 +44,12 @@ Map only:
 Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
 residents' map in stage 02. Do not reuse the accent for them.
 
+## Themes
+
+The values above are the light theme, the only one today. Stage 00.5 adds a dark theme of the same plan and a switch.
+The dark values will be chosen by the owner from two or three versions and recorded here. Until then, use the tokens and
+add no fixed colors to components, so that a second set of values is enough.
+
 ## Type
 
 The system font, one family. It contains all Ukrainian letters. Numbers use `tabular-nums`.

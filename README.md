@@ -24,9 +24,10 @@ The first module, the Parking Layout Editor, works:
 - simultaneous edits are detected instead of silently overwritten;
 - the interface works in Ukrainian and English, and switching keeps unsaved edits.
 
-Accounts, the residents' map with parking sessions, statistics
-in Python, Telegram notifications, a 3D view and photo recognition are planned. See the [roadmap](docs/roadmap.html), which opens
-in a browser from a local clone, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
+Planned: a dark theme, accounts, the residents' map with parking sessions, statistics in Python, a 3D view and
+photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
+Every new stage will end with a [security check](docs/ai/security.md). See the [roadmap](docs/roadmap.html), which opens
+in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
 **Stack:** TypeScript, Next.js, React, NestJS, Prisma, PostgreSQL, Docker Compose, Playwright.
 
@@ -76,7 +77,7 @@ Models are switched for three reasons: the difficulty of the task, a second opin
 the code, and the remaining subscription limits, which `make ai-status` shows before each stage.
 
 More: [shared rules](AGENTS.md) · [workflow](docs/ai/workflow.md) · [model selection](docs/ai/models.md) ·
-[task skills](.claude/skills)
+[security checks](docs/ai/security.md) · [task skills](.claude/skills)
 
 ## Start
 

@@ -15,6 +15,10 @@ Worker settings do not change the coordinator's model.
 | Three.js, geometry, complex frontend work | codex | gpt-6.3-astra | medium |
 | Independent review of significant implementation changes | codex | gpt-6.3-astra | medium |
 | Independent review of Codex implementation | claude | claude-sonnet-5-6 | medium |
+| Security check at the end of a stage | claude | claude-opus-5-6 | high |
+| Second opinion on security | codex | gpt-6.3-astra | high |
+
+The [security guide](security.md) explains the last two rows and when the second opinion is required.
 
 ## Decision order
 
