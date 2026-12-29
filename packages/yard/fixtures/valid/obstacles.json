@@ -1,0 +1,223 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-obstacles-01",
+    "name": "Obstacles Sample Yard",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 18,
+          "y": 0
+        },
+        {
+          "x": 26,
+          "y": 5
+        },
+        {
+          "x": 26,
+          "y": 15
+        },
+        {
+          "x": 18,
+          "y": 20
+        },
+        {
+          "x": 0,
+          "y": 20
+        }
+      ]
+    },
+    "entrances": [
+      {
+        "id": "entrance-south-entry",
+        "kind": "entry",
+        "start": {
+          "x": 6,
+          "y": 20
+        },
+        "end": {
+          "x": 9,
+          "y": 20
+        },
+        "label": "South entry"
+      }
+    ],
+    "barriers": [
+      {
+        "id": "fence-inner",
+        "kind": "fence",
+        "path": [
+          {
+            "x": 2,
+            "y": 9
+          },
+          {
+            "x": 6,
+            "y": 9
+          },
+          {
+            "x": 6,
+            "y": 11
+          }
+        ],
+        "label": "Inner fence"
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "obstacle-pole",
+        "kind": "pole",
+        "polygon": [
+          {
+            "x": 4,
+            "y": 5
+          },
+          {
+            "x": 5,
+            "y": 5
+          },
+          {
+            "x": 5,
+            "y": 6
+          },
+          {
+            "x": 4,
+            "y": 6
+          }
+        ],
+        "label": "Lamp pole"
+      },
+      {
+        "id": "obstacle-planter",
+        "kind": "other",
+        "polygon": [
+          {
+            "x": 12,
+            "y": 3
+          },
+          {
+            "x": 16,
+            "y": 3
+          },
+          {
+            "x": 16,
+            "y": 5
+          },
+          {
+            "x": 12,
+            "y": 5
+          }
+        ],
+        "label": "Planter"
+      },
+      {
+        "id": "obstacle-bed",
+        "kind": "other",
+        "polygon": [
+          {
+            "x": 20,
+            "y": 9
+          },
+          {
+            "x": 24,
+            "y": 9
+          },
+          {
+            "x": 22,
+            "y": 13
+          }
+        ],
+        "label": "Triangular flower bed"
+      }
+    ],
+    "parkingZones": [
+      {
+        "id": "zone-main",
+        "kind": "allowed",
+        "polygon": [
+          {
+            "x": 2,
+            "y": 12
+          },
+          {
+            "x": 16,
+            "y": 12
+          },
+          {
+            "x": 16,
+            "y": 18
+          },
+          {
+            "x": 2,
+            "y": 18
+          }
+        ],
+        "label": "Main zone"
+      }
+    ]
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "yardId": "yard-obstacles-01",
+    "vehicles": [
+      {
+        "id": "car-1",
+        "length": 4.6,
+        "width": 1.9
+      },
+      {
+        "id": "car-2",
+        "length": 3.4,
+        "width": 1.6
+      },
+      {
+        "id": "van-3",
+        "length": 5.2,
+        "width": 2.1
+      },
+      {
+        "id": "car-4",
+        "length": 4.0,
+        "width": 1.8
+      }
+    ],
+    "positions": [
+      {
+        "vehicleId": "car-1",
+        "center": {
+          "x": 9,
+          "y": 15
+        },
+        "headingDeg": 0
+      },
+      {
+        "vehicleId": "car-2",
+        "center": {
+          "x": 3,
+          "y": 16
+        },
+        "headingDeg": 45
+      },
+      {
+        "vehicleId": "van-3",
+        "center": {
+          "x": 14,
+          "y": 14
+        },
+        "headingDeg": 150
+      },
+      {
+        "vehicleId": "car-4",
+        "center": {
+          "x": 7,
+          "y": 3
+        },
+        "headingDeg": 0
+      }
+    ]
+  }
+}

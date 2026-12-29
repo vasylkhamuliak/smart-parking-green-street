@@ -1,0 +1,70 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-zone-outside-boundary",
+    "name": "Zone outside boundary sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 20,
+          "y": 0
+        },
+        {
+          "x": 20,
+          "y": 20
+        },
+        {
+          "x": 12,
+          "y": 20
+        },
+        {
+          "x": 12,
+          "y": 8
+        },
+        {
+          "x": 8,
+          "y": 8
+        },
+        {
+          "x": 8,
+          "y": 20
+        },
+        {
+          "x": 0,
+          "y": 20
+        }
+      ]
+    },
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": [
+      {
+        "id": "zone-across-notch",
+        "kind": "allowed",
+        "polygon": [
+          {
+            "x": 4,
+            "y": 10
+          },
+          {
+            "x": 16,
+            "y": 10
+          },
+          {
+            "x": 16,
+            "y": 14
+          },
+          {
+            "x": 4,
+            "y": 14
+          }
+        ]
+      }
+    ]
+  }
+}

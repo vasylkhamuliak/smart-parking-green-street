@@ -1,0 +1,44 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-entrance-off-boundary",
+    "name": "Entrance off boundary sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 10
+        }
+      ]
+    },
+    "entrances": [
+      {
+        "id": "entrance-middle",
+        "kind": "entry",
+        "start": {
+          "x": 4,
+          "y": 4
+        },
+        "end": {
+          "x": 6,
+          "y": 4
+        }
+      }
+    ],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  }
+}

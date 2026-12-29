@@ -1,0 +1,116 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-rectangle-01",
+    "name": "Rectangle Sample Yard",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 24,
+          "y": 0
+        },
+        {
+          "x": 24,
+          "y": 16
+        },
+        {
+          "x": 0,
+          "y": 16
+        }
+      ]
+    },
+    "entrances": [
+      {
+        "id": "entrance-west",
+        "kind": "both",
+        "start": {
+          "x": 0,
+          "y": 6
+        },
+        "end": {
+          "x": 0,
+          "y": 10
+        },
+        "label": "West gate"
+      }
+    ],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": [
+      {
+        "id": "zone-main",
+        "kind": "allowed",
+        "polygon": [
+          {
+            "x": 4,
+            "y": 4
+          },
+          {
+            "x": 20,
+            "y": 4
+          },
+          {
+            "x": 20,
+            "y": 12
+          },
+          {
+            "x": 4,
+            "y": 12
+          }
+        ],
+        "label": "Main zone"
+      }
+    ]
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "yardId": "yard-rectangle-01",
+    "vehicles": [
+      {
+        "id": "car-01",
+        "length": 4.5,
+        "width": 1.8
+      },
+      {
+        "id": "car-02",
+        "length": 4.5,
+        "width": 1.8
+      },
+      {
+        "id": "van-01",
+        "length": 5.0,
+        "width": 2.0
+      }
+    ],
+    "positions": [
+      {
+        "vehicleId": "car-01",
+        "center": {
+          "x": 8,
+          "y": 8
+        },
+        "headingDeg": 0
+      },
+      {
+        "vehicleId": "car-02",
+        "center": {
+          "x": 16,
+          "y": 8
+        },
+        "headingDeg": 0
+      },
+      {
+        "vehicleId": "van-01",
+        "center": {
+          "x": 12,
+          "y": 13
+        },
+        "headingDeg": 90
+      }
+    ]
+  }
+}

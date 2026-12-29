@@ -1,0 +1,52 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-unknown-vehicle",
+    "name": "Unknown vehicle sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 10
+        }
+      ]
+    },
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "yardId": "yard-unknown-vehicle",
+    "vehicles": [
+      {
+        "id": "car-listed",
+        "length": 4.5,
+        "width": 1.8
+      }
+    ],
+    "positions": [
+      {
+        "vehicleId": "car-missing",
+        "center": {
+          "x": 5,
+          "y": 5
+        },
+        "headingDeg": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-invalid-size",
+    "name": "Invalid size sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 10
+        }
+      ]
+    },
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "yardId": "yard-invalid-size",
+    "vehicles": [
+      {
+        "id": "car-neg",
+        "length": 4.5,
+        "width": -1.8
+      }
+    ],
+    "positions": []
+  }
+}

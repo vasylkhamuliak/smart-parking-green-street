@@ -1,0 +1,35 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-duplicate-vertex",
+    "name": "Duplicate vertex sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  }
+}

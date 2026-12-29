@@ -1,0 +1,11 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-missing-field",
+    "name": "Missing boundary sample",
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "yard": {
+    "schemaVersion": 1,
+    "id": "yard-invalid-type",
+    "name": "Invalid type sample",
+    "boundary": {
+      "vertices": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": "10",
+          "y": 0
+        },
+        {
+          "x": 10,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 10
+        }
+      ]
+    },
+    "entrances": [],
+    "barriers": [],
+    "obstacles": [],
+    "parkingZones": []
+  }
+}
