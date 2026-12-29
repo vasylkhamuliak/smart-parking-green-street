@@ -1,0 +1,26 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Yard {
+  id       String @id @db.Uuid
+  name     String
+  revision Int
+  /// The Yard object: geometry only.
+  layout   Json
+  /// The ParkingSnapshot: occupancy, stored apart from geometry.
+  snapshot Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedAt(sort: Desc), id])
+  @@map("yards")
+}
