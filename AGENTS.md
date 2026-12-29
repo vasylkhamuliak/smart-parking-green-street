@@ -45,12 +45,26 @@ For a new design, compare two or three options and wait for the user's selection
 Preserve the current style for reviews and local fixes.
 Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
 
+## Git and review
+
+- During requested autonomous Orca work, the coordinator may create task branches,
+  commit and push scoped changes to those branches. Workers leave Git operations to
+  the coordinator. Otherwise commit or push only when the user asks.
+- Before **each** merge into `master`, ask the user in chat whether to merge the
+  reviewed changes now or open a PR for their review. Recommend a small PR for
+  significant changes. Wait for explicit approval of the specific revision.
+  Opening or reviewing a PR, green CI and permission to work autonomously do not
+  authorize a merge. Never enable auto-merge or bypass approval by pushing to `master`.
+- Follow the [branch and review workflow](docs/ai/workflow.md#branches-and-review).
+  After a verified merge, clean up the merged task branch locally and on the remote
+  when safe, including after the user merges a PR.
+- Do not mention AI, AI tools, models or agents in commit subjects or bodies.
+  Do not add AI attribution, generated-by signatures or AI co-author trailers.
+  Describe the actual changes and their purpose.
+
 ## Work and verification
 
 - Check the current worktree and git status. Preserve other people's changes.
-- Commit or push only when the user asks. Do not mention AI, AI tools, models or agents
-  in commit subjects or bodies. Do not add AI attribution, generated-by signatures or
-  AI co-author trailers. Describe the actual changes and their purpose.
 - Start with files needed for the task. Use local tools for search and formatting.
 - For code questions use [CodeGraph](.claude/skills/codegraph/SKILL.md) before grep or reading whole files:
   `codegraph explore "<question>"`, or the MCP tools. Run `make codegraph` after a branch switch or large edits.
@@ -64,7 +78,7 @@ Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
 - For documentation, check local links. Report what was verified and what remains unverified.
 - Run browser checks once, at the end of a stage with major or important frontend changes,
   not after every edit. Follow [playwright-check](.claude/skills/playwright-check/SKILL.md).
-- After each major stage of frontend changes, update the README screenshot: run `make screenshot`, look at the image and
+- After each major stage of frontend changes, update the README screenshot and, when a shown flow changed, the video: run `make screenshot` and `make video`, look at the result and
   fix visible defects or add them to the roadmap. When the main screen changes, adapt `scripts/screenshot.mjs`
   to show the most useful new feature. Use fictional data only, never the development database.
 - Keep the laptop awake during a task or stage expected to take more than a few minutes.

@@ -8,7 +8,10 @@ see what is free, how fresh that information is, who is blocking them and how to
 This is a personal learning project, built stage by stage with AI agents.
 The interface is in Ukrainian and English. The code and documentation are in English.
 
-![The layout editor with a fictional yard: a building, trees, parking zones, cars and side lengths](docs/assets/editor.png)
+[![The layout editor with a fictional yard: buildings, trees, parking zones, cars and side lengths](docs/assets/editor.png)](docs/assets/demo.mp4)
+
+[Watch the video](docs/assets/demo.mp4) (one minute, with captions): drawing a yard, saving it, an explained mistake,
+switching the language and the demo yard.
 
 ## Status
 
@@ -23,7 +26,7 @@ The first module, the Parking Layout Editor, works:
 
 Accounts, the residents' map with parking sessions, statistics
 in Python, Telegram notifications, a 3D view and photo recognition are planned. See the [roadmap](docs/roadmap.html), which opens
-in a browser from a local clone, and the [idea and decisions](docs/ideas/parking-map.md).
+in a browser from a local clone, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
 **Stack:** TypeScript, Next.js, React, NestJS, Prisma, PostgreSQL, Docker Compose, Playwright.
 
@@ -111,7 +114,7 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make test`, `make typecheck`, `make validate-yard` | The same steps separately |
 | `make test-api` | API integration tests with a throwaway database, in Docker |
 | `make test-e2e` | Browser tests against a throwaway stack on port 3090. Run `npx playwright install chromium` once |
-| `make screenshot` | Update the screenshot above with a fictional yard from the test stack |
+| `make screenshot`, `make video` | Update the screenshot and the video above with fictional yards from the test stack |
 | `make codegraph`, `make reindex` | Sync or fully rebuild the local code index in `.codegraph/` |
 | `make docker-check` | Types, unit and integration tests in containers |
 | `make validate-pilot` | Validate the local private draft, if present |
