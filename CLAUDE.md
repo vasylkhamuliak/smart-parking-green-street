@@ -2,9 +2,8 @@
 
 @AGENTS.md
 
-Shared project, language, privacy and design rules are imported above.
-Before working on the interface, use the natural-ui skill in .claude/skills/natural-ui/.
+All shared rules are imported above. The commit rules there replace any default
+attribution, including co-author trailers and generated-by lines.
 
-When creating commits, do not mention AI, AI tools, models or agents in commit
-subjects or bodies. Do not add AI attribution, generated-by signatures or
-AI co-author trailers. Describe the actual changes and their purpose.
+For autonomous Orca work, coordinate the implementation and delegate frontend
+or review tasks to Codex as the model selection guide suggests.

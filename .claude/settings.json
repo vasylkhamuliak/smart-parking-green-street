@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.claude/skills/caveman/SKILL.md\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d .codegraph ] && command -v codegraph >/dev/null && codegraph sync --quiet >/dev/null 2>&1; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -48,6 +48,8 @@ for a named purpose if comparison shows a benefit. Privacy, accessibility and tr
 
 ## References
 
+For forms, dialogs, lists and empty, loading or error states, read [ux-rules](references/ux-rules.md).
+
 Read only the one or two files the direction needs, in `docs/design/references/`:
 
 | File | Take from it |
@@ -130,7 +132,8 @@ Cross-references to absent upstream skills are optional. Do not reinstall or del
 ## Before finishing
 
 Use [map-critique](../map-critique/SKILL.md) for the map. For other screens check real Ukrainian copy,
-long names, empty and error states, keyboard focus, touch targets and reduced motion. Compare browser captures
-at 390 and 1440 CSS px when available. Verify contrast on actual backgrounds including selected states.
+long names, empty and error states, keyboard focus, touch targets and reduced motion. At the end of a stage
+with important changes, check 390 and 1440 CSS px using [playwright-check](../playwright-check/SKILL.md):
+DOM first, captures only for visual questions. Verify contrast on actual backgrounds including selected states.
 Name the detail that makes the task easier. Remove clutter only when it serves no purpose.
 Report what was checked in code, browser or on hardware separately.
