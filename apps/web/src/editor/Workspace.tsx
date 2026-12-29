@@ -4,6 +4,7 @@ import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@
 import type { StoredYard, YardListItem } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
+import { demoYard } from './demo';
 import { Editor } from './Editor';
 import { address } from './view';
 import { messages } from './issues';
@@ -12,6 +13,8 @@ export interface Source {
   doc: YardDocument;
   revision: number;
   warnings: Issue[];
+  /** The untouched demo can be closed without a question. */
+  demo?: boolean;
 }
 
 export function Workspace({ id }: { id?: string }) {
@@ -27,10 +30,10 @@ export function Workspace({ id }: { id?: string }) {
   const changed = useRef(false);
   const request = useRef<AbortController | null>(null);
   const guard = () => !changed.current || window.confirm('Є незбережені зміни. Відкинути їх і продовжити?');
-  function activate(doc: YardDocument, revision = 0, warnings: Issue[] = []) {
+  function activate(doc: YardDocument, revision = 0, warnings: Issue[] = [], demo = false) {
     request.current?.abort();
     request.current = null;
-    set({ doc, revision, warnings });
+    set({ doc, revision, warnings, demo });
     reset((k) => k + 1);
     changed.current = false;
     show(null);
@@ -96,6 +99,11 @@ export function Workspace({ id }: { id?: string }) {
       show('new');
     },
     upload: () => file.current?.click(),
+    demo: () => {
+      if (!guard()) return;
+      address();
+      activate(demoYard(), 0, [], true);
+    },
   };
   async function read(input: File) {
     try {
