@@ -28,6 +28,7 @@ graph LR
 | [0004](decisions/0004-isolated-test-stack.md) | Run database and browser tests in a separate stack |
 | [0005](decisions/0005-language-as-client-state.md) | Keep the interface language in client state |
 | [0006](decisions/0006-hosting.md) | Host the whole application on AWS and keep the domain where it is |
+| [0007](decisions/0007-layout-revisions.md) | Preserve the layout where a parking session started |
 
 The [threat model](threat-model.md) lists what is protected, the entry points and the known gaps.
 
