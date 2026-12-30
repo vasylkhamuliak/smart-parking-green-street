@@ -15,15 +15,15 @@ concurrency:
   group: security-${{ github.ref }}
   cancel-in-progress: true
 
-# Actions from other authors are pinned to a commit, because a tag can be moved.
+# Actions are pinned to commits, because tags can be moved.
 jobs:
   dependencies:
     name: Dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
       - run: npm audit --audit-level=high
@@ -40,7 +40,7 @@ jobs:
       matrix:
         language: [javascript-typescript, actions]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: ${{ matrix.language }}
@@ -62,7 +62,7 @@ jobs:
       matrix:
         image: [api, web]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build --target ${{ matrix.image }} --tag spgs-${{ matrix.image }} .
       # Problems without a released fix are not failures: nothing can be done about them here.
       - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
