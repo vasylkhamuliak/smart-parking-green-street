@@ -8,6 +8,11 @@ API_TEST_COMPOSE := docker compose -p spgs-test-api -f compose.test.yaml
 ai-status:
 	@./scripts/ai-status.sh
 
+# Local reports stay ignored; scanner failures must not look like a clean scan.
+.PHONY: security-scan
+security-scan:
+	node scripts/security-scan.mjs
+
 # CodeGraph index in .codegraph/. The first run builds it, later runs sync changed files.
 .PHONY: codegraph reindex codegraph-install
 codegraph: codegraph-install

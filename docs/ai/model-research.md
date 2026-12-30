@@ -53,4 +53,14 @@ Sources: [Anthropic](https://www.anthropic.com/news/claude-opus-5-6-and-sonnet-5
   earlier model. Ask for a review of our own code, not for working exploits, and check which model answered.
 - The Claude plugin itself recommends Opus 5.5 or Fable 5.2 (version 0.13.1), so the comparison must not assume that Opus 5.6 wins.
 - Neither source tested the two plugins, and Escape did not test Astra. Astra is the second opinion because it comes from another
-  vendor and already reviews this project. The comparison in stage 00.6 will confirm or change this choice.
+   vendor and already reviews this project. The comparison in stage 00.6 will confirm or change this choice.
+
+### Stage 00.6 checkpoint, 30 December 2026
+
+The comparison is incomplete; there is no measured winner and the model preferences above remain provisional.
+GPT-6.3 Astra at high effort declined before reading files. The fallback GPT-6.2 Astra at high effort completed a Codex Security
+0.1.34 scan of local comparison commit `081fa1d`; a private report exists, but findings have not yet been scored against the
+withheld answer list. This is a substitution, not evidence about GPT-6.3 Astra's detection quality.
+The Claude Opus 5.6 high full scan of application commit `362bf79` produced intermediate artifacts but no final report at
+handover. Its process was stopped with artifacts preserved after the subscription quota was exhausted. It has not completed
+the matching scan of the comparison commit. Keep `security.scan` and `security.models` open until triage and comparison finish.
