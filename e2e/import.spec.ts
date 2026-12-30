@@ -17,7 +17,7 @@ test('the old draft format imports exactly, can be edited and reloads @phone', a
   await page.route('**/api/yards{,?*}', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
-  await page.goto('/');
+  await page.goto('/yards');
   const chooser = page.waitForEvent('filechooser');
   await button(page, 'Імпортувати JSON').click();
   await (await chooser).setFiles(draft);

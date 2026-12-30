@@ -5,7 +5,7 @@ test('the start page opens the most recently saved yard, and the list opens anot
   const older = await createViaApi(request, invented('Перший двір'));
   const newer = await createViaApi(request, invented('Другий двір'));
 
-  await page.goto('/');
+  await page.goto('/yards');
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
 
   await expect(page).toHaveURL('/yards/' + newer.id);
@@ -13,7 +13,7 @@ test('the start page opens the most recently saved yard, and the list opens anot
   await saveViaApi(request, older, () => {});
   await page.reload();
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
-  await page.goto('/');
+  await page.goto('/yards');
   await expect(yardName(page)).toHaveText(older.document.yard.name);
   await expect(page).toHaveURL('/yards/' + older.id);
 

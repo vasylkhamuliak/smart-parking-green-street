@@ -19,7 +19,7 @@ await Promise.all(
     });
     if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
     await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-    await page.goto(base);
+    await page.goto(base + '/yards');
     await page.getByRole('button', { name: 'Open the demo' }).click();
     await page.getByTestId('vehicle-car-8').click();
     await page.mouse.move(700, 840);

@@ -32,7 +32,7 @@ test('rectangle, side length, vertex editing, figures, undo and redo', async ({ 
   await page.route('**/api/yards{,?*}', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
-  await page.goto('/');
+  await page.goto('/yards');
   await button(page, 'Створити двір').click();
   await field(page, 'Назва двору').fill(unique('Прямокутний двір'));
   await button(page, 'Прямокутник').click();

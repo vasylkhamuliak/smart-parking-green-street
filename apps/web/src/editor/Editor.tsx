@@ -26,6 +26,7 @@ import { address } from './view';
 
 interface Props {
   source: Source;
+  guest?: boolean;
   accountMenu: (yardId: string) => ReactNode;
   busy: boolean;
   changed: RefObject<boolean>;
@@ -33,12 +34,12 @@ interface Props {
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, guest = false }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
-  const readOnly = source.role === 'RESIDENT';
+  const readOnly = guest || source.role === 'RESIDENT';
   const drawingTool = tool !== 'select' && tool !== 'pan';
   const canvas = useRef<Controls>(null);
   const active = useRef(false);
@@ -188,7 +189,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
         <button
           className="yard-name"
           title={doc.yard.name}
-          aria-label={t('yards.title')}
+          aria-label={t(guest ? 'home.back' : 'yards.title')}
           onClick={() => open(revision ? state.id : '')}
           disabled={!!saving}
         >
@@ -233,18 +234,20 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           {failure ? <CloudOff /> : !unsaved ? <Check /> : <b />}
           <span>{status}</span>
         </span>
-        <button
-          className="primary save"
-          title={t(readOnly ? 'saveError.forbidden' : 'header.saveHint')}
-          aria-label={t('header.save')}
-          disabled={
-            readOnly || !!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag
-          }
-          onClick={() => void save()}
-        >
-          <Save />
-          <span>{t('header.save')}</span>
-        </button>
+        {!guest && (
+          <button
+            className="primary save"
+            title={t(readOnly ? 'saveError.forbidden' : 'header.saveHint')}
+            aria-label={t('header.save')}
+            disabled={
+              readOnly || !!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag
+            }
+            onClick={() => void save()}
+          >
+            <Save />
+            <span>{t('header.save')}</span>
+          </button>
+        )}
       </header>
       {failure && (
         <div className="failure floating" role="alert" inert={busy}>

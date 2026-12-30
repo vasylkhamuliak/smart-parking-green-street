@@ -230,6 +230,17 @@
     "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
     "rate_limited": "Too many attempts. Try again in a minute.",
     "forbidden": "Only a yard administrator can do this.",
-    "internal": "Access is unavailable. Try again."
+    "internal": "Access is unavailable. Try again.",
+    "registerTitle": "Register",
+    "registerHint": "Paste an invitation link from a yard administrator and create your account.",
+    "invitation": "Invitation link",
+    "badLink": "Paste the full invitation link.",
+    "joinAs": "Join as {username}."
+  },
+  "home": {
+    "title": "A map for your shared yard",
+    "description": "Mark entrances, buildings and parking areas on your yard plan.",
+    "plan": "Plan of the fictional Linden Yard",
+    "back": "Back to home"
   }
 }

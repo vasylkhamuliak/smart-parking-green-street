@@ -28,7 +28,7 @@ test('an invitation link opens a private yard and sign-out returns to the locali
   try {
     const guest = await context.newPage();
     await guest.goto(await link.inputValue());
-    await expect(guest.getByRole('heading', { name: tr('Приєднатися до двору') })).toBeVisible();
+    await expect(guest.getByRole('heading', { name: tr('Зареєструватися') })).toBeVisible();
     const username = 'fiction-' + crypto.randomUUID().slice(0, 8);
     await field(guest, 'Ім’я користувача').fill(username);
     await guest.getByLabel(tr('Пароль'), { exact: true }).fill('fictional-resident-password');
@@ -37,8 +37,9 @@ test('an invitation link opens a private yard and sign-out returns to the locali
     await expect(button(guest, 'Двори')).toHaveText(yard.document.yard.name);
     await button(guest, 'Обліковий запис').click();
     await button(guest, 'Вийти').click();
-    await expect(guest.getByRole('heading', { name: tr('Увійти') })).toBeVisible();
     await expect(guest).toHaveURL('/');
+    await guest.getByRole('link', { name: tr('Увійти'), exact: true }).click();
+    await expect(guest).toHaveURL('/login');
     await field(guest, 'Ім’я користувача').fill(username);
     await guest.getByLabel(tr('Пароль'), { exact: true }).fill('fictional-resident-password');
     await button(guest, 'Увійти').click();
@@ -58,4 +59,29 @@ test('object picker rows have distinct previews inside the dialog @phone', async
   expect(new Set(await previews.evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))).size).toBe(3);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test.describe('public pages', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('home links to registration, login and an editable guest demo @phone', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: tr('План вигаданого Липового двору') })).toBeVisible();
+    await page.getByRole('link', { name: tr('Зареєструватися'), exact: true }).click();
+    await expect(page).toHaveURL('/register');
+    await expect(field(page, 'Посилання-запрошення')).toBeVisible();
+    await expect(field(page, 'Ім’я користувача')).toBeVisible();
+    await page.getByRole('link', { name: tr('Увійти зі своїм обліковим записом') }).click();
+    await expect(page).toHaveURL('/login');
+    await expect(page.getByRole('heading', { name: tr('Увійти') })).toBeVisible();
+    await page.goto('/');
+    await page.getByRole('link', { name: tr('Відкрити демо') }).click();
+    await expect(page).toHaveURL('/demo');
+    const name = field(page, 'Назва двору');
+    if (!(await name.isVisible())) await button(page, 'Контур двору').click();
+    await name.fill('Демо');
+    await name.press('Enter');
+    await expect(button(page, 'На головну')).toHaveText('Демо');
+    await expect(button(page, 'Зберегти')).toHaveCount(0);
+  });
 });

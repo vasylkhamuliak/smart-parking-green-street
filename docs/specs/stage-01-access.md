@@ -1,6 +1,6 @@
 # Access and data model
 
-Status: in progress
+Status: done
 Date: 2026-12-30
 Issues: #7–11
 
@@ -29,7 +29,7 @@ The server assigns new yard IDs and scopes creation retries by account and draft
 - [x] Migration of fictional saved yards and concurrent layout and session writes checked with PostgreSQL
 - [x] HTTP tests cover two-yard isolation, role checks, swapped objects, expired sessions, invitation reuse and cross-site requests
 - [x] OpenAPI contract regenerated locally with a reproducibility check in CI
-- [ ] Public home, guest demo and separate bilingual access pages checked in the browser
+- [x] Public home, guest demo and separate bilingual access pages checked in the browser
 - [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Verification
@@ -37,7 +37,8 @@ The server assigns new yard IDs and scopes creation retries by account and draft
 The [API integration suite](../../apps/api/test/integration/api.test.ts) exercises migration, concurrent plan and session
 writes, paging, session rotation and expiry, invitation redemption and yard isolation. The
 [browser suite](../../e2e/access.spec.ts) exercises account creation, sign-in, sign-out and shape previews in both
-languages at 390 and 1440 CSS pixels. The language suite also checks control fit at 320 CSS pixels.
+languages at 390 and 1440 CSS pixels. It also verifies navigation between public pages and local edits in a guest demo.
+The language suite checks control fit at 320 CSS pixels.
 
 ## Decisions
 

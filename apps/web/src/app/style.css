@@ -643,6 +643,81 @@ dialog::backdrop,
   flex: none;
   color: var(--ink);
 }
+.brand {
+  margin-right: auto;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.public-action,
+.access-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+.public-action {
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+.public-action.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on);
+}
+.public-action:hover {
+  border-color: var(--accent);
+}
+.home {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 22px;
+  width: min(100%, 960px);
+}
+.home-copy {
+  display: grid;
+  gap: 14px;
+}
+.home-copy h1,
+.home-copy p {
+  margin: 0;
+}
+.home-plan {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+}
+.home-plan polygon {
+  vector-effect: non-scaling-stroke;
+  stroke: var(--line);
+}
+.home-outline {
+  fill: var(--ground);
+}
+.home-zone {
+  fill: none;
+  stroke-dasharray: 3 3;
+}
+.home-obstacle {
+  fill: var(--soft);
+}
+.home-car {
+  fill: var(--glass);
+}
+@media (max-width: 760px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-copy h1 {
+    text-align: left;
+  }
+}
 .access-form {
   width: min(100%, 320px);
 }

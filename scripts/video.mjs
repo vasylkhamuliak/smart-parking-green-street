@@ -106,9 +106,10 @@ const signedIn = await page.request.post(base + '/api/auth/sign-in', { headers: 
 if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
 await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }), { times: 1 });
 await page.goto(base);
-await button('Create a yard').waitFor();
 await page.mouse.move(at.x, at.y);
 await say('Smart Parking Green Street: a map editor for shared yards', 3);
+await click(page.getByRole('link', { name: 'Yards', exact: true }));
+await button('Create a yard').waitFor();
 
 await say('Draw the outline of any yard, point by point', 1);
 await click(button('Create a yard'));

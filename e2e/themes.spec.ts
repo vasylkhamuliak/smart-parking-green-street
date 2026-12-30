@@ -77,7 +77,7 @@ for (const system of ['light', 'dark'] as const)
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-theme', value: '"><b>', url: baseURL! }]);
-  await page.goto('/');
+  await page.goto('/yards');
   await expectTheme(page, 'light');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
@@ -104,7 +104,7 @@ test('switching keeps unsaved edits, history, selection and the map position', a
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
   await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/');
+  await page.goto('/yards');
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
   await button(page, uk.newYard.submitPoints).click();
@@ -171,7 +171,7 @@ for (const theme of ['light', 'dark'] as const)
           await held;
           await route.fulfill({ json: { items: [], nextAfter: null } });
         });
-        await page.goto('/');
+        await page.goto('/yards');
         await expectTheme(page, theme);
         await readable('loading');
         release();

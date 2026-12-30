@@ -119,9 +119,10 @@ bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$passwor
 
 For an existing installation, supply the UUIDs of the saved yards after `yard-admin` when provisioning.
 The migration retains their existing IDs, plans and snapshots. Provisioning assigns the administrator
-role only to the listed yards. Sign in at the local address printed by `make up`. Open **Account** from a saved
+role only to the listed yards. The local home page links to the fictional demo, sign-in and registration. The demo accepts local edits without an
+account. Open **Account** from a saved
 yard as its administrator to create a one-time invitation link. Share it privately within 24 hours.
-The recipient can create a local account or use an existing one.
+The link opens registration. The recipient can also paste it into the registration form or sign in with an existing account.
 
 See the [access spec](docs/specs/stage-01-access.md) and [OpenAPI contract](docs/openapi.json).
 
