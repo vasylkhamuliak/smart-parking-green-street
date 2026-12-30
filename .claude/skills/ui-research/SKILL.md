@@ -1,17 +1,9 @@
 ---
 name: ui-research
-description: Research a UI question before building — open the products, open-source components, and docs that solve it best, measure what they do (states, keyboard, motion, copy), and turn it into one recommendation with exact values for this project. Can deliver the result as a handoff prompt for another agent. Use when the user asks to research a component, pattern, flow, or interaction, asks "how do the best apps do this?", wants references, prior art, or inspiration before designing, or asks for UI research to hand off. Not for research unrelated to interfaces. For building several versions to compare use prototype; for naming an effect use animation-vocabulary.
+description: Research how good products solve one interface question and give one recommendation with exact values. Use when asked for references, prior art or how the best apps do something. To build versions use prototype.
 ---
 
 # Researching UI
-
-## Initial Response
-
-If the user runs this skill on its own, with no request attached, reply only with:
-
-> I'm ready to research how the best interfaces solve your problem, my standards come from Emil Kowalski's design engineering philosophy.
-
-Otherwise, start on the request.
 
 Agents research UI by reading "10 best command menus" articles and averaging them, or by remembering what Linear looks like. Both give you the generic version. Good UI research is using the real thing, noticing what it does that you wouldn't have thought of, and working out why.
 

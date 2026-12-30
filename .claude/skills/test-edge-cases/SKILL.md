@@ -1,6 +1,6 @@
 ---
 name: test-edge-cases
-description: Hunt logic, data and API failure modes that the happy path missed, such as yard geometry, saves, imports, conflicts and parking status. Use when tests for a feature are written or extended, when validation, a route or the save format changes, when the user asks "what else could break" or "is this enough", or when triaging a server error. Produces a short classified list and does not write tests. For visual stress tests use break-ui.
+description: List logic, data and API failure modes that tests missed, in geometry, saves, imports, conflicts and parking status. Use when tests, validation, a route or the save format change, or on a server error. Writes no tests. For visual stress use break-ui.
 ---
 
 # Edge cases

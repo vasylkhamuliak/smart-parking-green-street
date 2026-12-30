@@ -1,6 +1,6 @@
 ---
 name: natural-ui
-description: Design rules and workflow for every screen of Smart Parking Green Street, so the UI looks like a real product and not AI-generated. Use before creating, restyling or reviewing any page, component, map marker, panel, form, empty state, colour or font in this project, or when asked for "nicer", "natural", "less AI", or "like Apple / Google / Uber". Routes to the other design skills and to the brand references in docs/design/references.
+description: Design rules for every screen of this project, with routes to the other design skills and brand references. Use before creating, restyling or reviewing any page, component, map marker, form or empty state.
 ---
 
 # natural-ui

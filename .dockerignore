@@ -21,3 +21,4 @@
 **/*.tsbuildinfo
 **/.DS_Store
 apps/api/generated
+**/CLAUDE-SECURITY-*

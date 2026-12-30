@@ -41,3 +41,6 @@ __pycache__/
 # Working 3D assets
 /blender/work/
 /apps/api/generated/
+
+# Reports of security scans stay local.
+CLAUDE-SECURITY-*
