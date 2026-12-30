@@ -93,7 +93,10 @@
     "account_conflict": "This account already exists. Sign in.",
     "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
     "rate_limited": "Too many attempts. Try again in a minute.",
-    "approval_required": "You can create yards after an administrator approves your request."
+    "approval_required": "You can create yards after an administrator approves your request.",
+    "space_taken": "The place is already taken.",
+    "does_not_fit": "The car does not fit here.",
+    "limit_reached": "The limit is reached."
   },
   "canvas": {
     "area": "Workspace",

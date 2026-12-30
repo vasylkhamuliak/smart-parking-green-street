@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { AdminController } from '../admin/admin.module.ts';
 import { HealthController } from '../health.controller.ts';
 import { MembersController } from '../members/members.module.ts';
+import { ParkingController } from '../parking/parking.module.ts';
 import { YardsController } from '../yards.controller.ts';
 import { ref, schemas, uuid } from './schemas.ts';
 
@@ -65,6 +66,26 @@ const operations = {
       errors: [400, 403],
     },
   },
+  parking: {
+    state: { auth: true, response: 'ParkingState', summary: 'Read the cars that stand in a yard', errors: [400, 404] },
+    park: {
+      auth: true,
+      body: 'Park',
+      response: 'ParkingState',
+      summary: 'Mark an own or unknown car at a place',
+      errors: [404, 409, 422, 429],
+    },
+    leave: { auth: true, body: 'Empty', response: 'ParkingState', summary: 'End a mark', errors: [404] },
+    confirm: {
+      auth: true,
+      body: 'Empty',
+      response: 'ParkingState',
+      summary: 'Confirm that a car still stands there',
+      errors: [404, 409, 422],
+    },
+    addCar: { auth: true, body: 'AddCar', response: 'ParkingState', summary: 'Add an own car', errors: [404, 429] },
+    removeCar: { auth: true, body: 'Empty', response: 'ParkingState', summary: 'Remove an own car', errors: [404] },
+  },
   yards: {
     list: { auth: true, response: 'YardPage', summary: 'List yards in the current account', errors: [400] },
     create: {
@@ -106,6 +127,7 @@ for (const [tag, controller] of Object.entries({
   auth: MembersController,
   yards: YardsController,
   admin: AdminController,
+  parking: ParkingController,
 })) {
   const base: string = Reflect.getMetadata(PATH_METADATA, controller);
   const contracts: Record<string, Contract> = operations[tag as keyof typeof operations];

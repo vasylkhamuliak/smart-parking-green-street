@@ -1,6 +1,7 @@
 /** Checks of request envelopes. The document itself is checked by @spgs/yard. */
 import { isDeepStrictEqual } from 'node:util';
-import { parseYardDocument } from '@spgs/yard';
+import type { AddCarRequest, ParkRequest } from '@spgs/shared';
+import { CAR_SIZES, COORDINATE_LIMIT_M, parseYardDocument } from '@spgs/yard';
 import type { Issue, YardDocument } from '@spgs/yard';
 import { RequestError } from './errors.ts';
 
@@ -96,4 +97,26 @@ export function readAccessPage(query: unknown): {
 export function readUserPage(query: unknown): { limit: number; after?: string } {
   const { query: _, ...page } = readCursor(query, ['limit', 'after']);
   return page;
+}
+
+const CAR_LABEL_LIMIT = 40;
+
+const isCoordinate = (value: unknown): value is number =>
+  typeof value === 'number' && Math.abs(value) <= COORDINATE_LIMIT_M;
+
+export function readPark(body: unknown): ParkRequest {
+  const { id, carId, x, y, headingDeg } = exactBody(body, ['id', 'carId', 'x', 'y', 'headingDeg']);
+  if (typeof id !== 'string' || (carId !== null && typeof carId !== 'string')) throw invalid('Invalid id');
+  if (!isCoordinate(x) || !isCoordinate(y)) throw invalid('Invalid position');
+  if (typeof headingDeg !== 'number' || !(Math.abs(headingDeg) <= 360)) throw invalid('Invalid heading');
+  return { id: readId(id), carId: carId === null ? null : readId(carId), x, y, headingDeg };
+}
+
+export function readCar(body: unknown): AddCarRequest {
+  const { label, size } = exactBody(body, ['label', 'size']);
+  const text = typeof label === 'string' ? label.trim() : '';
+  // Control characters and lone surrogates cannot be shown or stored.
+  if (!text || [...text].length > CAR_LABEL_LIMIT || /[\p{Cc}\p{Cs}]/u.test(text)) throw invalid('Invalid label');
+  if (typeof size !== 'string' || !Object.hasOwn(CAR_SIZES, size)) throw invalid('Invalid size');
+  return { label: text, size: size as AddCarRequest['size'] };
 }

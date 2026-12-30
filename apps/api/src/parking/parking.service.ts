@@ -1,0 +1,232 @@
+import { Injectable } from '@nestjs/common';
+import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
+import { CAR_SIZES, carsOverlap, fitsYard, isFresh, vehicleFootprint, type Yard } from '@spgs/yard';
+import { Prisma } from '../../generated/prisma/client.ts';
+import { Database } from '../database.ts';
+import { invalid, readCar, readPark } from '../envelope.ts';
+import { RequestError, notFound } from '../errors.ts';
+import { forbidden } from '../sessions/sessions.ts';
+
+/** Fresh marks one member can hold, active marks of one yard and cars of one member. */
+const MEMBER_MARKS = 3;
+const YARD_MARKS = 200;
+const MEMBER_CARS = 5;
+
+export interface Caller {
+  userId: string;
+  role: YardRole;
+}
+
+const carColumns = { id: true, label: true, length: true, width: true } as const;
+const limitReached = (message: string) => new RequestError(429, 'limit_reached', message);
+
+type Tx = Prisma.TransactionClient;
+
+const activeMarks = (tx: Tx, yardId: string) =>
+  tx.parkingSession.findMany({
+    where: { yardId, endedAt: null, x: { not: null }, y: { not: null } },
+    include: { car: { select: carColumns } },
+    orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
+    take: YARD_MARKS,
+  });
+type Row = Awaited<ReturnType<typeof activeMarks>>[number];
+
+/** The car of a mark as it stands now, against the current plan. */
+function judge(row: Row, yard: Yard, now: number) {
+  const size = row.car ?? CAR_SIZES.medium;
+  const center = { x: row.x!, y: row.y! };
+  const headingDeg = row.headingDeg ?? 0;
+  const shape = vehicleFootprint(size, { center, headingDeg });
+  const fresh = isFresh(row.confirmedAt.getTime(), now) && fitsYard(yard, shape);
+  return { size, center, headingDeg, shape, fresh };
+}
+
+async function currentYard(tx: Tx, yardId: string) {
+  const row = await tx.layoutVersion.findFirst({ where: { yardId }, orderBy: { revision: 'desc' } });
+  if (!row) throw notFound();
+  return { revision: row.revision, yard: row.layout as unknown as Yard };
+}
+
+@Injectable()
+export class Parking {
+  constructor(private readonly database: Database) {}
+
+  /** One change of a yard's marks at a time, so two cars cannot take one place. */
+  private change(yardId: string, apply: (tx: Tx, now: number) => Promise<void>, caller: Caller) {
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM yards WHERE id = ${yardId}::uuid FOR UPDATE`;
+      const now = Date.now();
+      await apply(tx, now);
+      return this.read(tx, yardId, caller, now);
+    });
+  }
+
+  state(yardId: string, caller: Caller): Promise<ParkingState> {
+    return this.database.client.$transaction((tx) => this.read(tx, yardId, caller, Date.now()), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
+  }
+
+  private async read(tx: Tx, yardId: string, { userId, role }: Caller, now: number): Promise<ParkingState> {
+    const { revision, yard } = await currentYard(tx, yardId);
+    const rows = await activeMarks(tx, yardId);
+    const cars = await tx.car.findMany({
+      where: { yardId, ownerId: userId },
+      select: carColumns,
+      orderBy: { id: 'asc' },
+    });
+    const marks = rows.map((row): ParkingMark => {
+      const { size, center, headingDeg, fresh } = judge(row, yard, now);
+      const own = row.reportedById === userId;
+      const keeper = own || role === 'ADMIN';
+      return {
+        id: row.id,
+        center,
+        headingDeg,
+        length: size.length,
+        width: size.width,
+        label: row.car?.label ?? null,
+        own,
+        carId: own ? row.carId : null,
+        confirmedAt: row.confirmedAt.toISOString(),
+        fresh,
+        canEnd: keeper || !fresh,
+        canConfirm: keeper,
+      };
+    });
+    return { now: new Date(now).toISOString(), layoutRevision: revision, marks, cars };
+  }
+
+  park(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
+    const { id, carId, x, y, headingDeg } = readPark(body);
+    const { userId } = caller;
+    return this.change(
+      yardId,
+      async (tx, now) => {
+        const repeated = await tx.parkingSession.findUnique({
+          where: { id },
+          select: { yardId: true, reportedById: true },
+        });
+        if (repeated) {
+          if (repeated.yardId === yardId && repeated.reportedById === userId) return;
+          throw invalid('The mark id is already used');
+        }
+        const car = carId
+          ? await tx.car.findFirst({ where: { yardId, id: carId, ownerId: userId }, select: carColumns })
+          : null;
+        if (carId && !car) throw notFound();
+        const { revision, yard } = await currentYard(tx, yardId);
+        const shape = vehicleFootprint(car ?? CAR_SIZES.medium, { center: { x, y }, headingDeg });
+        if (!fitsYard(yard, shape)) {
+          throw new RequestError(422, 'does_not_fit', 'The car does not fit at this place');
+        }
+        const rows = await activeMarks(tx, yardId);
+        // A car stands in one place, so its earlier mark moves here.
+        const ended = rows.filter((row) => carId && row.carId === carId).map((row) => row.id);
+        let fresh = 0;
+        for (const row of rows) {
+          if (ended.includes(row.id)) continue;
+          const other = judge(row, yard, now);
+          const overlaps = carsOverlap(shape, other.shape);
+          if (overlaps && other.fresh) throw new RequestError(409, 'space_taken', 'Another car is marked here');
+          if (overlaps) ended.push(row.id);
+          else if (other.fresh && row.reportedById === userId) fresh++;
+        }
+        if (fresh >= MEMBER_MARKS) throw limitReached('Too many active marks');
+        if (rows.length - ended.length >= YARD_MARKS) throw limitReached('The yard has too many marks');
+        const at = new Date(now);
+        await tx.parkingSession.updateMany({ where: { yardId, id: { in: ended } }, data: { endedAt: at } });
+        await tx.parkingSession.create({
+          data: {
+            id,
+            yardId,
+            layoutRevision: revision,
+            carId,
+            x,
+            y,
+            headingDeg,
+            reportedById: userId,
+            startedAt: at,
+            confirmedAt: at,
+          },
+        });
+      },
+      caller,
+    );
+  }
+
+  /** Ends a mark or confirms it. Ending an ended mark again changes nothing. */
+  private act(yardId: string, caller: Caller, markId: string, action: 'leave' | 'confirm') {
+    return this.change(
+      yardId,
+      async (tx, now) => {
+        const row = await tx.parkingSession.findFirst({
+          where: { yardId, id: markId },
+          include: { car: { select: carColumns } },
+        });
+        if (!row || (row.endedAt && action === 'confirm')) throw notFound();
+        if (row.endedAt) return;
+        const { yard } = await currentYard(tx, yardId);
+        const keeper = row.reportedById === caller.userId || caller.role === 'ADMIN';
+        const { fresh, shape } = judge(row, yard, now);
+        if (!keeper && (action === 'confirm' || fresh)) throw forbidden();
+        if (action === 'confirm') {
+          if (!fitsYard(yard, shape)) {
+            throw new RequestError(422, 'does_not_fit', 'The car does not fit at this place');
+          }
+          // An old mark may have been covered by a newer one in the meantime.
+          const others = (await activeMarks(tx, yardId)).filter((other) => other.id !== markId);
+          if (
+            others.some((other) => judge(other, yard, now).fresh && carsOverlap(shape, judge(other, yard, now).shape))
+          ) {
+            throw new RequestError(409, 'space_taken', 'Another car is marked here');
+          }
+        }
+        await tx.parkingSession.update({
+          where: { id: markId },
+          data: action === 'leave' ? { endedAt: new Date(now) } : { confirmedAt: new Date(now) },
+        });
+      },
+      caller,
+    );
+  }
+
+  leave(yardId: string, caller: Caller, markId: string): Promise<ParkingState> {
+    return this.act(yardId, caller, markId, 'leave');
+  }
+
+  confirm(yardId: string, caller: Caller, markId: string): Promise<ParkingState> {
+    return this.act(yardId, caller, markId, 'confirm');
+  }
+
+  addCar(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
+    const { label, size } = readCar(body);
+    return this.change(
+      yardId,
+      async (tx) => {
+        const own = await tx.car.findMany({ where: { yardId, ownerId: caller.userId }, select: { label: true } });
+        // A repeated request must not add the car twice.
+        if (own.some((car) => car.label === label)) return;
+        if (own.length >= MEMBER_CARS) throw limitReached('Too many cars');
+        await tx.car.create({ data: { yardId, ownerId: caller.userId, label, ...CAR_SIZES[size] } });
+      },
+      caller,
+    );
+  }
+
+  removeCar(yardId: string, caller: Caller, carId: string): Promise<ParkingState> {
+    return this.change(
+      yardId,
+      async (tx, now) => {
+        const car = await tx.car.findFirst({ where: { yardId, id: carId, ownerId: caller.userId } });
+        if (!car) throw notFound();
+        const where = { yardId, carId };
+        await tx.parkingSession.updateMany({ where: { ...where, endedAt: null }, data: { endedAt: new Date(now) } });
+        // Ended marks keep nothing that names the removed car.
+        await tx.parkingSession.updateMany({ where, data: { carId: null } });
+        await tx.car.delete({ where: { yardId_id: { yardId, id: carId } } });
+      },
+      caller,
+    );
+  }
+}

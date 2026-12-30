@@ -61,6 +61,8 @@ model User {
   accessRequestedAt DateTime?  @map("access_requested_at") @db.Timestamptz(3)
   accessDecidedAt   DateTime?  @map("access_decided_at") @db.Timestamptz(3)
   accessDecidedById String?    @map("access_decided_by_id") @db.Uuid
+  cars              Car[]
+  parkingReports    ParkingSession[]
 
   @@index([yardAccess, id])
   @@map("users")
@@ -119,6 +121,8 @@ model Car {
   label    String?
   length   Float
   width    Float
+  ownerId  String?          @map("owner_id") @db.Uuid
+  owner    User?            @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   yard     Yard             @relation(fields: [yardId], references: [id], onDelete: Cascade)
   sessions ParkingSession[]
 
@@ -145,6 +149,9 @@ model ParkingSession {
   confidence     Float         @default(1)
   startedAt      DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
   endedAt        DateTime?     @map("ended_at") @db.Timestamptz(3)
+  reportedById   String?       @map("reported_by_id") @db.Uuid
+  reportedBy     User?         @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+  confirmedAt    DateTime      @default(now()) @map("confirmed_at") @db.Timestamptz(3)
   layout         LayoutVersion @relation(fields: [yardId, layoutRevision], references: [yardId, revision], onDelete: Restrict)
   car            Car?          @relation(fields: [yardId, carId], references: [yardId, id], onDelete: Restrict)
 

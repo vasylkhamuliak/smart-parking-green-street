@@ -1,6 +1,6 @@
 # 2D map and parking sessions
 
-Status: draft
+Status: approved
 Date: 2026-12-30
 
 ## Problem
@@ -29,11 +29,22 @@ writes a session.
 `cars` gains the owner. `parking_sessions` gains the reporting account and the time of the last confirmation. The server
 checks overlaps in one transaction that locks the yard row. Geometry and expiry rules live in `packages/yard`.
 
-Proposed, see the open questions:
+- A member sees every mark with the car label its owner wrote, and which marks are their own. No answer holds history
+  or who reported.
+- The person who made a mark and a yard administrator can end or confirm a fresh mark. Anyone in the yard can end an
+  unknown one.
+- A person adds and removes only their own cars: a label of up to 40 characters and one of three sizes, at most 5 per
+  yard. Removing a car ends its mark and leaves no label in ended marks.
+- A member holds at most 3 fresh marks, a yard at most 200 active ones. A car of an unknown owner counts as medium.
 
-- A member sees every mark with its car label, and which marks are their own. No answer holds history or who reported.
-- The person who made a mark and a yard administrator can end or confirm it. Anyone can end an unknown mark.
-- A person adds and removes only their own cars. A member can have at most 3 active marks, and a yard 200.
+| Route | Effect |
+|---|---|
+| `GET /api/yards/:id/parking` | Marks, own cars and the server clock |
+| `POST /api/yards/:id/parking` | Park. The body holds the mark ID, the car or `null`, the position and heading |
+| `POST /api/yards/:id/parking/:markId/leave`, `.../confirm` | End or confirm a mark |
+| `POST /api/yards/:id/cars`, `DELETE .../cars/:carId` | Add or remove an own car |
+
+The map is the chosen variant K1: the whole plan on the screen, turned to fit a phone, with a panel below.
 
 ## Acceptance
 
@@ -46,9 +57,3 @@ Proposed, see the open questions:
 ## Out of scope
 
 Blocked cars and notices, departure times, live updates, history, photos, manual rows of spaces (stage 05).
-
-## Open questions
-
-1. What do neighbours see on a taken space: the car label, or only that it is taken?
-2. Who may end a fresh mark of another person: only the yard administrator?
-3. Which map screen: see the three mockups.
