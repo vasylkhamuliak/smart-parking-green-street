@@ -822,14 +822,83 @@ dialog::backdrop,
     grid-template: 'copy' 'model' 'actions' / minmax(0, 1fr);
     margin: 0;
   }
-  .home-plan {
+  .home .home-plan {
     justify-self: center;
     width: calc(100% + 24px);
     max-height: 46dvh;
   }
 }
+/* The pages before the editor. A tall page scrolls, and a short one stays in the middle. */
+.start.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.showcase {
+  display: grid;
+  grid-template: 'content model' / minmax(280px, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 32px;
+  width: min(100%, 1120px);
+  margin: auto;
+}
+.showcase-content {
+  grid-area: content;
+  width: min(100%, 400px);
+}
+.showcase h1,
+.showcase .approval h2 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 8vw, 48px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.showcase h1 {
+  text-align: left;
+}
+.showcase p {
+  font-size: 16px;
+}
+.showcase .access-form > button.access-link,
+.showcase a.access-link {
+  display: flex;
+  justify-content: center;
+}
+.showcase .field > input {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.showcase .access-form > button,
+.showcase form button,
+.showcase .public-action {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.showcase .actions > * {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  .showcase {
+    grid-template: 'model' 'content' / minmax(0, 1fr);
+    gap: 14px;
+    margin: 0 auto;
+  }
+  .showcase-content {
+    justify-self: center;
+  }
+  .showcase .home-plan {
+    max-height: 24dvh;
+  }
+}
 .access-form {
-  width: min(100%, 320px);
+  width: 100%;
 }
 .access-form > p {
   margin-bottom: 12px;

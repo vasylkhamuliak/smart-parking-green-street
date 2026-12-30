@@ -116,7 +116,8 @@ a fixed height for buildings, trees and cars. The owner chose it from three dire
 
 A large heading (34 to 56 px, 800) and one sentence stand beside the model, with actions of 48 px and radius 12 px.
 On narrow screens the order is heading, model, actions. The buildings rise once when the page opens, and stay still
-with `prefers-reduced-motion`. The editor, administration, sign-in and registration keep the quiet style above.
+with `prefers-reduced-motion`. Sign-in, registration and the wait for approval share the model, the large heading and the 48 px controls. On phones a
+smaller model stands above the form. The editor and administration keep the quiet style above.
 
 ## Map symbols
 

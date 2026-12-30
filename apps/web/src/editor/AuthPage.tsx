@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { failure, inviteFromHash, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
+import { Showcase } from './Showcase';
 
 function parseInvitation(link: FormDataEntryValue | null) {
   if (typeof link !== 'string') return '';
@@ -69,7 +70,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   return (
     <main>
       <PublicHeader />
-      <section className="start">
+      <Showcase>
         <div className="access-form">
           <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>
           {register && (
@@ -151,7 +152,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
             </Link>
           )}
         </div>
-      </section>
+      </Showcase>
     </main>
   );
 }

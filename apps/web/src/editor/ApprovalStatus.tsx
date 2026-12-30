@@ -31,9 +31,7 @@ export function ApprovalStatus({
   }
   return (
     <div className="approval">
-      <p>
-        <strong>{t(`${state}.title`)}</strong>
-      </p>
+      <h2>{t(`${state}.title`)}</h2>
       <p>{t(`${state}.text`)}</p>
       <div className="actions">
         {state === 'NONE' && (

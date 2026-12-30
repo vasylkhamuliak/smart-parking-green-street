@@ -1,4 +1,5 @@
 'use client';
+import { Showcase } from './Showcase';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -187,17 +188,21 @@ export function Workspace({
             <LanguageSwitch />
             {accountMenu('', guard)}
           </header>
-          <section className="start">
-            {busy ? (
-              <p role="status">{t('app.loading')}</p>
-            ) : (
-              <div>
-                <h1>{t(loadFailed || blocked ? 'yards.title' : 'start.first')}</h1>
-                {blocked ?? <Start {...actions} />}
-                {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
-              </div>
-            )}
-          </section>
+          {blocked && !busy && !loadFailed ? (
+            <Showcase>{blocked}</Showcase>
+          ) : (
+            <section className="start">
+              {busy ? (
+                <p role="status">{t('app.loading')}</p>
+              ) : (
+                <div>
+                  <h1>{t(loadFailed || blocked ? 'yards.title' : 'start.first')}</h1>
+                  {blocked ?? <Start {...actions} />}
+                  {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
       {busy && source && (

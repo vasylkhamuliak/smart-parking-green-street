@@ -1,4 +1,9 @@
-import { vehicleFootprint, type ParkingSnapshot, type Point, type Yard } from '@spgs/yard';
+import preview from '@spgs/yard/demo.json';
+import { parseYardDocument, vehicleFootprint, type ParkingSnapshot, type Point, type Yard } from '@spgs/yard';
+
+const parsed = parseYardDocument(preview);
+if (!parsed.ok) throw new Error('Invalid demo yard');
+const demo = parsed.document;
 
 /** Heights in metres, only for the look of the model. */
 const heights = { building: 7, tree: 3.5, pole: 4, other: 0.6, car: 1.5 };
@@ -29,7 +34,7 @@ function Solid({ outline, height, material }: { outline: Point[]; height: number
 }
 
 /** The fictional yard as a small architectural model. */
-export function YardModel({ yard, snapshot, label }: { yard: Yard; snapshot?: ParkingSnapshot; label: string }) {
+function YardModel({ yard, snapshot, label }: { yard: Yard; snapshot?: ParkingSnapshot; label: string }) {
   const cars = new Map(snapshot?.vehicles.map((vehicle) => [vehicle.id, vehicle]));
   const parked = (snapshot?.positions ?? []).flatMap((position, i) => {
     const car = cars.get(position.vehicleId);
@@ -66,4 +71,8 @@ export function YardModel({ yard, snapshot, label }: { yard: Yard; snapshot?: Pa
       ))}
     </svg>
   );
+}
+
+export function DemoModel({ label }: { label: string }) {
+  return <YardModel yard={demo.yard} {...(demo.snapshot && { snapshot: demo.snapshot })} label={label} />;
 }
