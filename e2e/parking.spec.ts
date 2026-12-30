@@ -203,7 +203,7 @@ test('car labels survive refusal and fit in the chooser and departure row @phone
   const dialog = page.getByRole('dialog');
   await button(page, 'Додати авто').click();
   const label = 'ЕлектромобільПівнічноЗахідногоКварталу';
-  const input = dialog.locator('input');
+  const input = dialog.getByLabel(tr('Назва авто, її побачать сусіди'));
   await input.fill(label);
   await page.route('**/cars', (route) => route.fulfill({ status: 503, json: {} }), { times: 1 });
   await button(page, 'Додати авто').click();
@@ -287,4 +287,54 @@ test('account popover follows its button on the wide map and public header @phon
     expect(Math.abs(popup.y - box.y - box.height)).toBeLessThanOrEqual(10);
     await page.keyboard.press('Escape');
   }
+});
+
+test('a plate and a phone are added, and a neighbour can call @phone', async ({
+  page,
+  request,
+  allowedErrors,
+  browser,
+  baseURL,
+}) => {
+  allowedErrors.push(/400/);
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await button(page, 'Список').click();
+  const sheet = page.getByRole('dialog', { name: tr('Список') });
+  await sheet.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Біла вигадана');
+  await sheet.getByLabel(tr('Номер авто (необов’язково)')).fill('<>');
+  await sheet.getByRole('button', { name: tr('Додати авто') }).click();
+  await expect(sheet.getByRole('alert')).toHaveText(tr('Номер: до 16 літер, цифр, пробілів і дефісів'));
+  await sheet.getByLabel(tr('Номер авто (необов’язково)')).fill('тест 001');
+  await sheet.getByRole('button', { name: tr('Додати авто') }).click();
+  await expect(sheet.getByText('ТЕСТ 001')).toBeVisible();
+
+  await sheet.getByLabel(tr('Мій телефон (необов’язково)')).fill('+38 000 000 00 00');
+  await sheet.getByLabel(tr('Показувати мій номер сусідам цього двору')).check();
+  await sheet.getByRole('button', { name: tr('Зберегти телефон') }).click();
+  await expect(sheet.getByRole('button', { name: tr('Зберегти телефон') })).toBeDisabled();
+
+  // The neighbour joins by invitation and calls from the details of the parked car.
+  await button(page, 'Закрити').click();
+  await spaces(page).first().click();
+  await button(page, 'Біла вигадана').click();
+  await expect(cars(page)).toHaveCount(1);
+  const headers = { Origin: new URL(baseURL!).origin };
+  const issued = await request.post(`/api/yards/${yard.id}/invitations`, { headers, data: {} });
+  const { token } = (await issued.json()) as { token: string };
+  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: [], origins: [] } });
+  const account = {
+    name: 'Вигаданий сусід',
+    email: `${crypto.randomUUID()}@example.test`,
+    password: 'fictional-pass-10',
+  };
+  const joined = await context.request.post('/api/auth/join', { headers, data: { token, account } });
+  expect(`${issued.status()} ${joined.status()} ${await joined.text()}`).toMatch(/^201 201 /);
+  const neighbour = await context.newPage();
+  await neighbour.goto('/yards/' + yard.id);
+  await neighbour.locator('.parked').click();
+  const call = neighbour.getByRole('dialog').locator('a.call');
+  await expect(call).toHaveAttribute('href', 'tel:+380000000000');
+  await expect(neighbour.getByRole('dialog')).toContainText('ТЕСТ 001');
+  await context.close();
 });

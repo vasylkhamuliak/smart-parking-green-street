@@ -62,7 +62,7 @@ export class YardsService {
   async car(yardId: string, id: string) {
     const car = await this.database.client.car.findUnique({
       where: { yardId_id: { yardId, id } },
-      select: { id: true, label: true, length: true, width: true },
+      select: { id: true, label: true, plate: true, length: true, width: true },
     });
     if (!car) throw notFound();
     return car;

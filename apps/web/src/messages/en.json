@@ -389,7 +389,18 @@
     "not_found": "The mark is gone.",
     "internal": "That did not work. Try again.",
     "accessible": "accessible",
-    "electric": "with charging"
+    "electric": "with charging",
+    "plate": "License plate (optional)",
+    "invalidPlate": "Plate: up to 16 letters, digits, spaces and hyphens",
+    "editPlate": "Change the plate of “{label}”",
+    "savePlate": "Save plate",
+    "contact": "Contact",
+    "phone": "My phone number (optional)",
+    "invalidPhone": "Phone: 7 to 15 digits; +, spaces and brackets are fine",
+    "sharePhone": "Show my number to neighbours of this yard",
+    "savePhone": "Save phone",
+    "call": "Call {phone}",
+    "invalid_request": "Plate: up to 16 letters, digits, spaces and hyphens"
   },
   "spaces": {
     "tool": "Parking spaces",

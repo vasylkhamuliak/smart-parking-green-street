@@ -1914,6 +1914,35 @@ header:has(> .brand) {
   flex-direction: column;
   gap: 8px;
 }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.plate {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.call {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
 
 .parking dialog {
   white-space: normal;

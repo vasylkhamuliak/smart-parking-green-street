@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { ParkingState } from '@spgs/shared';
 import { DatabaseModule } from '../database.ts';
 import { exactBody, readId } from '../envelope.ts';
@@ -54,6 +54,21 @@ export class ParkingController {
   @HttpCode(200)
   addCar(@Param('id') id: string, @Body() body: unknown, @Req() request: YardRequest): Promise<ParkingState> {
     return this.parking.addCar(readId(id), callerOf(request), body);
+  }
+
+  @Put('cars/:carId')
+  changePlate(
+    @Param('id') id: string,
+    @Param('carId') carId: string,
+    @Body() body: unknown,
+    @Req() request: YardRequest,
+  ): Promise<ParkingState> {
+    return this.parking.changePlate(readId(id), callerOf(request), readId(carId), body);
+  }
+
+  @Put('contact')
+  contact(@Param('id') id: string, @Body() body: unknown, @Req() request: YardRequest): Promise<ParkingState> {
+    return this.parking.contact(readId(id), callerOf(request), body);
   }
 
   @Delete('cars/:carId')

@@ -1,8 +1,8 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Trash2 } from 'lucide-react';
-import type { AddCarRequest, ParkingMark, YardCar } from '@spgs/shared';
+import { Plus, Pencil, Phone, Trash2 } from 'lucide-react';
+import type { AddCarRequest, Contact, ParkingMark, YardCar } from '@spgs/shared';
 import { Dialog } from '../editor/Dialogs';
 import type { ParkingError } from './use-parking';
 
@@ -25,15 +25,43 @@ interface Actions {
   close: () => void;
 }
 
-export function AddCar({ busy, add }: { busy: boolean; add: (car: AddCarRequest) => Promise<boolean> }) {
+/** Sends a change and returns why it was refused. A form shows a wrong value next to its field itself. */
+type Save<T> = (value: T) => Promise<ParkingError | null>;
+
+function PlateField({ value, change, wrong }: { value: string; change: (value: string) => void; wrong: boolean }) {
+  const t = useTranslations('parking');
+  return (
+    <>
+      <label className="field">
+        {t('plate')}
+        <input
+          value={value}
+          maxLength={16}
+          autoCapitalize="characters"
+          autoComplete="off"
+          aria-invalid={wrong}
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      {wrong && <p role="alert">{t('invalidPlate')}</p>}
+    </>
+  );
+}
+
+export function AddCar({ busy, add }: { busy: boolean; add: Save<AddCarRequest> }) {
   const t = useTranslations('parking');
   const [label, setLabel] = useState('');
   const [size, setSize] = useState<AddCarRequest['size']>('medium');
+  const [plate, setPlate] = useState('');
+  const [wrong, setWrong] = useState(false);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (label.trim())
-      void add({ label: label.trim(), size }).then((saved) => {
-        if (saved) setLabel('');
+      void add({ label: label.trim(), size, plate }).then((refused) => {
+        setWrong(refused === 'invalid_request');
+        if (refused) return;
+        setLabel('');
+        setPlate('');
       });
   }
   return (
@@ -42,6 +70,7 @@ export function AddCar({ busy, add }: { busy: boolean; add: (car: AddCarRequest)
         {t('label')}
         <input value={label} maxLength={40} required onChange={(e) => setLabel(e.target.value)} />
       </label>
+      <PlateField value={plate} change={setPlate} wrong={wrong} />
       <label className="field">
         {t('size')}
         <select value={size} onChange={(e) => setSize(e.target.value as AddCarRequest['size'])}>
@@ -71,7 +100,7 @@ export function ChooseCar({
 }: Actions & {
   cars: YardCar[];
   park: (carId: string | null) => void;
-  add: (car: AddCarRequest) => Promise<boolean>;
+  add: Save<AddCarRequest>;
 }) {
   const t = useTranslations('parking');
   const [adding, setAdding] = useState(false);
@@ -111,6 +140,13 @@ export function MarkDetails({
   return (
     <Dialog title={name} close={close}>
       <p>{mark.fresh ? age : `${age}. ${t('stale')}`}</p>
+      {mark.plate && <p className="plate">{mark.plate}</p>}
+      {mark.phone && (
+        <a className="outline-btn call" href={'tel:' + mark.phone.replace(/[^\d+]/g, '')}>
+          <Phone />
+          {t('call', { phone: mark.phone })}
+        </a>
+      )}
       {mark.canConfirm && (
         <button className="outline-btn" disabled={busy} onClick={() => act('confirm')}>
           {t('still')}
@@ -126,6 +162,100 @@ export function MarkDetails({
   );
 }
 
+/** One own car in the list, with its plate to change in place. */
+function OwnCar({
+  car,
+  busy,
+  changePlate,
+  remove,
+}: {
+  car: YardCar;
+  busy: boolean;
+  changePlate: (plate: string) => Promise<ParkingError | null>;
+  remove: () => void;
+}) {
+  const t = useTranslations('parking');
+  const [editing, setEditing] = useState(false);
+  const [plate, setPlate] = useState(car.plate ?? '');
+  const [wrong, setWrong] = useState(false);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void changePlate(plate).then((refused) => {
+      setWrong(refused === 'invalid_request');
+      if (!refused) setEditing(false);
+    });
+  }
+  return (
+    <li>
+      <div className="row">
+        <span>
+          {car.label}
+          {car.plate && <small className="plate">{car.plate}</small>}
+        </span>
+        <div className="spacer" />
+        <button
+          aria-label={t('editPlate', { label: car.label ?? '' })}
+          aria-expanded={editing}
+          onClick={() => {
+            setPlate(car.plate ?? '');
+            setWrong(false);
+            setEditing(!editing);
+          }}
+        >
+          <Pencil />
+        </button>
+        <button aria-label={t('remove', { label: car.label ?? '' })} disabled={busy} onClick={remove}>
+          <Trash2 />
+        </button>
+      </div>
+      {editing && (
+        <form className="add-car" onSubmit={submit}>
+          <PlateField value={plate} change={setPlate} wrong={wrong} />
+          <button className="outline-btn" disabled={busy}>
+            {t('savePlate')}
+          </button>
+        </form>
+      )}
+    </li>
+  );
+}
+
+/** The own phone number, hidden from everyone until the person turns the switch on for this yard. */
+function ContactForm({ busy, contact, save }: { busy: boolean; contact: Contact; save: Save<Contact> }) {
+  const t = useTranslations('parking');
+  const [phone, setPhone] = useState(contact.phone ?? '');
+  const [share, setShare] = useState(contact.share);
+  const [wrong, setWrong] = useState(false);
+  const changed = phone.trim() !== (contact.phone ?? '') || share !== contact.share;
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save({ phone, share }).then((refused) => setWrong(refused === 'invalid_request'));
+  }
+  return (
+    <form className="add-car" onSubmit={submit}>
+      <label className="field">
+        {t('phone')}
+        <input
+          type="tel"
+          value={phone}
+          maxLength={24}
+          autoComplete="tel"
+          aria-invalid={wrong}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+      </label>
+      {wrong && <p role="alert">{t('invalidPhone')}</p>}
+      <label className="check">
+        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+        {t('sharePhone')}
+      </label>
+      <button className="outline-btn" disabled={busy || !changed}>
+        {t('savePhone')}
+      </button>
+    </form>
+  );
+}
+
 /** The same cars as on the plan, as text, and the cars of the signed-in person. */
 export function YardList({
   marks,
@@ -135,12 +265,18 @@ export function YardList({
   close,
   open,
   add,
+  changePlate,
+  contact,
+  saveContact,
   remove,
 }: Actions & {
   marks: { id: string; name: string; age: string; fresh: boolean }[];
   cars: YardCar[];
   open: (markId: string) => void;
-  add: (car: AddCarRequest) => Promise<boolean>;
+  add: Save<AddCarRequest>;
+  changePlate: (carId: string, plate: string) => Promise<ParkingError | null>;
+  contact: Contact;
+  saveContact: Save<Contact>;
   remove: (carId: string) => void;
 }) {
   const t = useTranslations('parking');
@@ -161,16 +297,18 @@ export function YardList({
       <h3>{t('cars')}</h3>
       <ul className="mark-list">
         {cars.map((car) => (
-          <li key={car.id} className="row">
-            <span>{car.label}</span>
-            <div className="spacer" />
-            <button aria-label={t('remove', { label: car.label ?? '' })} disabled={busy} onClick={() => remove(car.id)}>
-              <Trash2 />
-            </button>
-          </li>
+          <OwnCar
+            key={car.id}
+            car={car}
+            busy={busy}
+            changePlate={(plate) => changePlate(car.id, plate)}
+            remove={() => remove(car.id)}
+          />
         ))}
       </ul>
       <AddCar busy={busy} add={add} />
+      <h3>{t('contact')}</h3>
+      <ContactForm busy={busy} contact={contact} save={saveContact} />
       {error && <p role="alert">{t(error)}</p>}
     </Dialog>
   );

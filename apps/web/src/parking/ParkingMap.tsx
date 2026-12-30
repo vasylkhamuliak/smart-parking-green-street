@@ -50,9 +50,10 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
   async function run(path: string, body: object, done: () => void, method?: string) {
     setError(null);
     const refused = await change(path, body, method);
-    if (refused) setError(refused);
-    else done();
-    return !refused;
+    // A wrong value is shown next to its field by the form that sent it.
+    if (refused && refused !== 'invalid_request') setError(refused);
+    else if (!refused) done();
+    return refused;
   }
   const park = (draft: Draft, carId: string | null) =>
     void run(
@@ -91,6 +92,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
           ? t('unknownAtSpace', { number: places[index]?.label || index + 1 })
           : t('unknownAtPoint', { x: mark.center.x, y: mark.center.y });
     }
+    if (mark.plate) label = `${label}, ${mark.plate}`;
     return mark.own ? t('mine', { label }) : label;
   };
   const marks = state.marks.map((mark) => ({
@@ -268,6 +270,9 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
           close={close}
           open={(id) => open({ kind: 'mark', id })}
           add={addCar}
+          changePlate={(carId, plate) => run('cars/' + carId, { plate }, () => {}, 'PUT')}
+          contact={state.contact}
+          saveContact={(contact) => run('contact', contact, () => {}, 'PUT')}
           remove={(carId) => void run('cars/' + carId, {}, () => {}, 'DELETE')}
         />
       )}
