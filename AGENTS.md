@@ -78,10 +78,14 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
      or model comparisons. A stage with a confirmed open critical or high finding is not complete.
 - In Orca, keep the Mac awake throughout active work, including short multi-step tasks. At the start, use
   `orca terminal list --json` to look for a live `awake` terminal in this worktree and confirm its `awake` process and
-  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 15` for a small
-  task or choose a longer duration with a margin for long work. Use a persistent Orca terminal, for example
-  `orca terminal create --command 'awake 15' --title awake --json`. Record its handle and PID. Check
-  again before every substantial step, especially a scan, build, long test or delegation: `pmset -g assertions` must
+  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, first find a connected,
+  writable terminal in this worktree with an idle shell. Use `orca terminal read --terminal <handle> --screen --json`
+  to confirm it is at a prompt, with no other command or agent running. Send `awake 15` to that tab with
+  `orca terminal send --terminal <handle> --text 'awake 15' --enter --json`; choose a longer duration with a margin
+  for long work. Only if no suitable tab exists, use
+  `orca terminal create --command 'awake 15' --title awake --json`. Record its handle and PID, and verify the
+  process and assertion after sending. Reuse the same idle tab when renewing; leave it open after stopping `awake`.
+  Check again before every substantial step, especially a scan, build, long test or delegation: `pmset -g assertions` must
   show a live `caffeinate` sleep assertion with enough time left for that step, or a renewal point before expiry.
   Renew it first if needed. If the assertion cannot be verified, pause the long step and report the blocker. Only the
   coordinator does this in autonomous Orca work.
