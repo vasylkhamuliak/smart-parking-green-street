@@ -199,8 +199,11 @@ header,
   align-items: center;
   gap: 4px;
 }
+/* One header for every screen: the same height and inset, with theme, language and account at the right end. */
 header {
-  padding: 9px 16px;
+  gap: 8px;
+  min-height: 61px;
+  padding: 8px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
@@ -208,13 +211,26 @@ header {
 header > strong {
   margin-right: auto;
 }
+/* The yard name gives way; the controls keep their size. */
+header > :not(.yard-name, h1, .spacer, .header-links) {
+  flex-shrink: 0;
+}
+.brand,
+.yard-name {
+  font-size: 16px;
+  font-weight: 620;
+}
 .yard-name {
   max-width: min(35vw, 480px);
   min-width: 0;
-  font-weight: 600;
+  padding: 0;
   justify-content: flex-start;
   gap: 10px;
-  font-size: 15px;
+}
+.yard-name svg:first-child {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
 }
 .yard-name span,
 .mobile span {
@@ -262,38 +278,42 @@ header > strong {
 .languages .lucide {
   display: none;
 }
-@media (max-width: 1050px) {
-  header:has(.save) .languages {
+/* A narrow header has no room for two targets: one button with an icon changes the language. */
+@media (max-width: 860px) {
+  header .languages {
     padding: 0;
     border: 0;
   }
-  header:has(.save) .languages button[aria-pressed='true'],
-  header:has(.save) .languages span {
+  header .languages button[aria-pressed='true'],
+  header .languages span {
     display: none;
   }
-  header:has(.save) .languages .lucide {
+  header .languages .lucide {
     display: block;
   }
-  header:has(.save) .languages button {
+  header .languages button {
     min-width: var(--tap);
     min-height: var(--tap);
     justify-content: center;
   }
 }
 @media (max-width: 370px) {
-  header:has(.save) .languages button {
+  header .languages button {
     min-width: 36px;
   }
 }
-/* A narrow header has no room for two full targets; they stay as tall and a little narrower. */
-@media (max-width: 440px) {
-  .languages {
-    padding: 1px;
-    gap: 0;
+/* Words differ in length between languages, so what holds them keeps one width. */
+.languages button {
+  min-width: 44px;
+}
+@media (min-width: 861px) {
+  .status {
+    width: 11rem;
+    justify-content: flex-end;
   }
-  header .languages button {
-    min-width: 30px;
-    padding: 0;
+  button.save {
+    min-width: 132px;
+    justify-content: center;
   }
 }
 .theme {
@@ -1079,6 +1099,7 @@ form button.primary {
 }
 @media (max-width: 760px) {
   header {
+    min-height: 53px;
     padding: 4px;
     gap: 0;
   }
@@ -1300,17 +1321,16 @@ form button.primary {
 /* The header and frame of the pages outside a yard. */
 header:has(> .brand) {
   flex-wrap: wrap;
-  gap: 8px;
-  padding-inline: max(16px, calc((100% - 1104px) / 2));
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
-  font-size: 17px;
 }
 .brand svg {
+  width: 20px;
+  height: 20px;
   color: var(--accent);
 }
 .header-links {
@@ -1318,22 +1338,25 @@ header:has(> .brand) {
   gap: 4px;
 }
 .account-button {
-  gap: 10px;
+  flex: none;
+  gap: 4px;
+  min-width: 44px;
   min-height: 44px;
-  text-align: left;
+  padding: 0 4px;
+  justify-content: center;
 }
-.account-button span {
-  display: flex;
-  flex-direction: column;
-  max-width: 24ch;
-  overflow: hidden;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+.account-button > svg {
+  width: 14px;
 }
-.account-button small {
-  color: var(--muted);
-  font-weight: 400;
+.account-button.pending {
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+}
+@media (max-width: 560px) {
+  .account-button.pending > svg {
+    display: none;
+  }
 }
 .avatar {
   display: grid;
@@ -1637,7 +1660,6 @@ header:has(> .brand) {
     order: 1;
     width: 100%;
   }
-  .account-button span,
   .account-button > svg,
   .sections svg {
     display: none;
@@ -1663,8 +1685,6 @@ header:has(> .brand) {
 /* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
   flex-wrap: nowrap;
-  gap: 2px;
-  padding-inline: 8px;
 }
 /* A long yard name is cut, so the buttons stay on one line. */
 .parking header > * {
@@ -1678,9 +1698,6 @@ header:has(> .brand) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.parking header .account-button span {
-  display: none;
 }
 .parking-offline {
   padding: 6px 14px;
@@ -1906,7 +1923,7 @@ header:has(> .brand) {
 }
 .yard-switch {
   max-width: 100%;
-  padding: 0 4px;
+  padding: 0 2px;
   font-weight: 620;
 }
 .yard-switch span {

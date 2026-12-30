@@ -1,6 +1,7 @@
 'use client';
 import { Showcase } from './Showcase';
 import Link from 'next/link';
+import { Layers } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
@@ -32,7 +33,7 @@ export function Workspace({
   id?: string;
   /** Shown instead of the ways to create a yard, to an account without that right. */
   blocked: ReactNode;
-  accountMenu: (yardId: string, canLeave: () => boolean) => ReactNode;
+  accountMenu: (yardId: string, canLeave: () => boolean, controls: ReactNode) => ReactNode;
 }) {
   const t = useTranslations();
   const [source, set] = useState<Source | null>(null);
@@ -163,7 +164,7 @@ export function Workspace({
           key={key}
           source={source}
           busy={busy}
-          accountMenu={(yardId) => accountMenu(yardId, guard)}
+          accountMenu={(yardId, controls) => accountMenu(yardId, guard, controls)}
           changed={changed}
           open={(id) => {
             select(id);
@@ -181,12 +182,18 @@ export function Workspace({
         <>
           <header>
             <Link className="brand" href="/">
+              <Layers />
               {'Green Street'}
             </Link>
             <div className="spacer" />
-            <ThemeSwitch />
-            <LanguageSwitch />
-            {accountMenu('', guard)}
+            {accountMenu(
+              '',
+              guard,
+              <>
+                <ThemeSwitch />
+                <LanguageSwitch />
+              </>,
+            )}
           </header>
           {blocked && !busy && !loadFailed ? (
             <Showcase>{blocked}</Showcase>

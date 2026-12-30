@@ -32,10 +32,6 @@ export function AccountButton({ account }: { account: Account }) {
     <>
       <button className="account-button" aria-label={t('account')} title={t('account')} popoverTarget={menu}>
         <Avatar name={account.name} />
-        <span>
-          {account.name}
-          <small>{t(account.appAdmin ? 'roleAdmin' : 'roleUser')}</small>
-        </span>
         <ChevronDown />
       </button>
       <div id={menu} className="menu" popover="auto">

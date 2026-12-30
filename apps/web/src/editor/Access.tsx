@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Map as MapIcon, UserRound } from 'lucide-react';
+import { ChevronDown, Map as MapIcon } from 'lucide-react';
 import type { Account, InvitationLink, YardPage } from '@spgs/shared';
+import { Avatar } from './Avatar';
 import { Dialog } from './Dialogs';
 import { ApprovalStatus } from './ApprovalStatus';
 import { Workspace } from './Workspace';
@@ -62,8 +63,9 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
         blocked={
           account.yardAccess === 'APPROVED' ? null : <ApprovalStatus state={account.yardAccess} reload={reload} />
         }
-        accountMenu={(yardId, canLeave) => (
+        accountMenu={(yardId, canLeave, controls) => (
           <AccountMenu
+            controls={controls}
             account={account}
             yardId={yardId}
             canLeave={canLeave}
@@ -95,6 +97,7 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
 function AccountMenu({
   account,
   yardId,
+  controls,
   canLeave,
   signOut,
   busy,
@@ -103,6 +106,7 @@ function AccountMenu({
 }: {
   account: Account;
   yardId: string;
+  controls: ReactNode;
   canLeave: () => boolean;
   signOut: () => Promise<void>;
   busy: boolean;
@@ -143,8 +147,10 @@ function AccountMenu({
           <MapIcon className="lucide" />
         </Link>
       )}
-      <button aria-label={t('account')} title={t('account')} onClick={() => show(true)}>
-        <UserRound />
+      {controls}
+      <button className="account-button" aria-label={t('account')} title={t('account')} onClick={() => show(true)}>
+        <Avatar name={account.name} />
+        <ChevronDown />
       </button>
       {open && (
         <Dialog
