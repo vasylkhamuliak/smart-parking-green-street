@@ -1,6 +1,6 @@
 # Access and data model
 
-Status: done
+Status: in progress
 Date: 2026-12-30
 Issues: #7–11
 
@@ -17,6 +17,9 @@ Yards need private membership and independent layout revisions before residents 
 5. Members can read their yards and view their cars. Only administrators can edit a layout or issue invitations. Foreign and missing yard or car IDs produce the same response. Yard lists have bounded pages in stable ID order. Responses and structured logs carry a server-generated request ID.
 6. The editor has sign-in, invitation and sign-out controls in both languages. Object picker rows show a small preview of the actual shape or the type being added, alongside the original label.
 
+7. The public home page links to `/login`, `/register` and an interactive fictional yard at `/demo`. The public demo runs in the editor with local changes only. Signed-in users open their workspace at `/yards`.
+8. The registration page asks for an invitation link and credentials. An invitation can also open this page directly, including links issued before the route existed. A person with an account can sign in and redeem the same invitation. An unauthenticated visit to a private yard opens login and returns to that yard after sign-in.
+
 ## Data and access
 
 The server assigns new yard IDs and scopes creation retries by account and draft UUID. The migration preserves the current revision, timestamps, geometry and complete optional version 1 editor snapshot. The editor snapshot is a compatibility overlay for imported and authored vehicles. Live parking rows are separate from it and are never rewritten by an editor save. Cars and sessions are yard-scoped; composite foreign keys constrain the session's car and layout to its yard. An existing yard has no access until explicitly assigned. The API exposes no parking history or live session writes in this stage.
@@ -26,7 +29,7 @@ The server assigns new yard IDs and scopes creation retries by account and draft
 - [x] Migration of fictional saved yards and concurrent layout and session writes checked with PostgreSQL
 - [x] HTTP tests cover two-yard isolation, role checks, swapped objects, expired sessions, invitation reuse and cross-site requests
 - [x] OpenAPI contract regenerated locally with a reproducibility check in CI
-- [x] Bilingual editor access flow and shape previews checked in the browser
+- [ ] Public home, guest demo and separate bilingual access pages checked in the browser
 - [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Verification
@@ -38,7 +41,7 @@ languages at 390 and 1440 CSS pixels. The language suite also checks control fit
 
 ## Decisions
 
-Local passwords with Node's scrypt and random server-side sessions keep repeat access independent of external accounts. Invitation-only passwordless access would require passing another secret on every return or retaining a long-lived bearer link. External identity providers require an account and network access. Invitation secrets travel in a URL fragment and are submitted in a JSON body.
+Local passwords with Node's scrypt and random server-side sessions keep repeat access independent of external accounts. Invitation-only passwordless access would require passing another secret on every return or retaining a long-lived bearer link. External identity providers require an account and network access. Invitation secrets travel in a URL fragment and are submitted in a JSON body. Public registration keeps the invitation requirement.
 
 ## Out of scope
 
