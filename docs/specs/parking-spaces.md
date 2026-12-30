@@ -15,8 +15,10 @@ computed on every view and have no identity, so nothing can be counted or recogn
    map while the car in it would not fit.
 3. The parking map shows the spaces of the plan. A plan without spaces shows the virtual ones, as before.
 4. A mark records the space it covers most, if it covers one. A car between spaces or in a driveway records none.
-5. The editor draws rows of spaces (parallel, 45° or 90°), suggests them in the allowed zones and lets a person move and
-   delete one. This part waits for the owner's choice of the tool.
+5. The editor draws a row of spaces along a line: parallel, at 45° or at 90°. The person sets the width, length and kind,
+   flips the side if needed, and drags the ends before adding. Obstacles, forbidden zones and taken places are skipped.
+   One space can then be selected, moved, changed and deleted.
+6. Sizes are free within limits, because residential yards and parking lots need different spaces.
 
 ## Data and access
 
@@ -27,17 +29,21 @@ yard administrator saves a plan. The kind describes the space and gives no right
 
 ## Acceptance
 
-- [ ] Plans with and without spaces parse; wrong kinds, sizes and duplicate IDs are refused (`packages/yard/test`)
-- [ ] Warnings for a space outside, on an obstacle or over another space
-- [ ] A mark records the space, and none between spaces (`api.test.ts`)
-- [ ] The map shows stored spaces and their kinds in both themes (`e2e/parking.spec.ts`)
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] Plans with and without spaces parse; wrong kinds, sizes and duplicate IDs are refused (`packages/yard/test`)
+- [x] Warnings for a space outside, on an obstacle or over another space
+- [x] A mark records the space, and none between spaces (`api.test.ts`)
+- [x] The map shows stored spaces and their kinds in both themes (`e2e/parking.spec.ts`)
+- [x] A row is drawn, saved, and one space deleted, on a phone and a desktop (`e2e/spaces.spec.ts`)
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
 
 Statistics (stage 03), photos and video (stage 07), reserved or paid spaces, several parking lots in one yard.
 
-## Open questions
+## Later
 
-1. Which editor tool for rows: see the mockups.
-2. Are standard, accessible and electric the kinds that are needed?
+The editor does not yet suggest spaces in the allowed zones. The three kinds may grow.
+
+## Decisions
+
+The owner chose a row drawn by a line (tool A) and kinds that can be selected from the start.

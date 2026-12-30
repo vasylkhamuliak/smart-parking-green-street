@@ -116,7 +116,19 @@ export type MapSpace = Placement &
 export function parkingSpaces(yard: Yard): MapSpace[] {
   if (!yard.parkingSpaces?.length)
     return virtualSpaces(yard).map((space) => ({ ...space, ...SPACE, kind: 'standard' }));
-  return yard.parkingSpaces.filter((space) => fitsYard(yard, vehicleFootprint(CAR_SIZES.medium, space)));
+  // A space smaller than a car of medium size is checked by its own size.
+  return yard.parkingSpaces.filter((space) =>
+    fitsYard(
+      yard,
+      vehicleFootprint(
+        {
+          length: Math.min(space.length, CAR_SIZES.medium.length),
+          width: Math.min(space.width, CAR_SIZES.medium.width),
+        },
+        space,
+      ),
+    ),
+  );
 }
 
 /** The space of the plan that a car covers most. A car between spaces stands in none. */

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DoorOpen, Fence, Hand, MousePointer2, SquareDashed, Trees } from 'lucide-react';
+import { DoorOpen, Fence, Hand, MousePointer2, SquareDashed, SquareParking, Trees } from 'lucide-react';
 import { kinds, lists, options, type Tool } from './objects';
 import type { Send, State } from './state';
 import { Dialog } from './Dialogs';
@@ -44,7 +44,9 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
       {lists.map((list) => {
         const Icon = groups[list];
         const label = t(`tools.${list}`);
-        const active = options.some((k) => k === state.tool && kinds[k] === list);
+        const active =
+          options.some((k) => k === state.tool && kinds[k] === list) ||
+          (list === 'parkingZones' && state.tool === 'spaces');
         return (
           <button
             key={list}
@@ -69,6 +71,12 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
                   {t(`kinds.${k}`)}
                 </button>
               ))}
+            {menu === 'parkingZones' && (
+              <button onClick={() => choose('spaces')}>
+                <SquareParking />
+                {t('spaces.tool')}
+              </button>
+            )}
           </div>
         </Dialog>
       )}

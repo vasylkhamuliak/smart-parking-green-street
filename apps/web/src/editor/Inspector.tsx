@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useNumbers } from '../i18n/numbers';
 import {
   CarFront,
+  SquareParking,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -21,6 +22,7 @@ import {
   base,
   boundary,
   findObject,
+  findSpace,
   insert,
   kinds,
   lengthen,
@@ -41,6 +43,7 @@ import {
 } from './objects';
 import { distance, middle } from './view';
 import { Field, Numeric } from './Fields';
+import { SpaceProperties } from './SpaceProperties';
 import type { State, Send } from './state';
 interface Props {
   state: State;
@@ -57,6 +60,7 @@ const icons = {
   barriers: Fence,
   obstacles: Trees,
   parkingZones: SquareDashed,
+  parkingSpaces: SquareParking,
   vehicles: CarFront,
   boundary: Scan,
 };
@@ -66,6 +70,12 @@ function Objects({ doc, target, choose }: { doc: YardDocument; target: Target; c
   const objects = lists.flatMap((list) =>
     doc.yard[list].map((o, i) => ({ list, id: o.id, name: o.label || kindName(o.kind) + ' ' + (i + 1) })),
   );
+  const spaces =
+    doc.yard.parkingSpaces?.map((s, i) => ({
+      list: 'parkingSpaces' as const,
+      id: s.id,
+      name: s.label || text('space') + ' ' + (i + 1),
+    })) ?? [];
   const cars =
     doc.snapshot?.vehicles.map((v, i) => ({
       list: 'vehicles' as const,
@@ -74,7 +84,7 @@ function Objects({ doc, target, choose }: { doc: YardDocument; target: Target; c
     })) ?? [];
   return (
     <div className="object-list">
-      {[{ ...boundary, name: text('boundary') }, ...objects, ...cars].map(({ list, id, name }) => {
+      {[{ ...boundary, name: text('boundary') }, ...objects, ...spaces, ...cars].map(({ list, id, name }) => {
         const Icon = icons[list];
         return (
           <button key={list + id} onClick={() => choose({ list, id })} aria-pressed={same(target, { list, id })}>
@@ -151,7 +161,11 @@ const VertexRow = memo(function VertexRow({
     </div>
   );
 });
-function Properties({ state, send, jump }: Props) {
+function Properties(props: Props) {
+  const space = findSpace(props.state.doc, props.state.target);
+  return space ? <SpaceProperties key={space.id} {...props} space={space} /> : <ObjectProperties {...props} />;
+}
+function ObjectProperties({ state, send, jump }: Props) {
   const { doc, target: t } = state;
   const text = useTranslations('inspector');
   const kindName = useTranslations('kinds');
@@ -408,7 +422,9 @@ export function Inspector(props: Props) {
           ? kindName(item.kind)
           : t.list === 'vehicles'
             ? text('car')
-            : text('boundary');
+            : findSpace(doc, t)
+              ? text('space')
+              : text('boundary');
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     showList(false);

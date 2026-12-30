@@ -2,12 +2,13 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { snapPoint, type Point } from '@spgs/yard';
 import { useTranslations } from 'next-intl';
 import { Check, Magnet, Maximize, Minus, Plus, Undo2, X } from 'lucide-react';
-import { create, footprint, kinds, points, type Target } from './objects';
+import { addSpaces, create, footprint, kinds, points, type Target } from './objects';
 import { center, distance, fit, middle, screen, step, world, zoom, type Size, type View } from './view';
 import { useNumbers } from '../i18n/numbers';
 import { useGestures } from './gestures';
 import { coords } from './Symbols';
 import { Scene } from './Scene';
+import { RowPanel, RowPreview, useRowTool } from './RowTool';
 import type { State, Send } from './state';
 
 export interface Controls {
@@ -40,7 +41,8 @@ export function Canvas({ state, send, ref, cancel }: Props) {
   const initial = useRef(outline);
   const snap = magnet ? step(view.scale, 4) : 0;
   const scale = step(view.scale, 40);
-  const kind = tool === 'select' || tool === 'pan' || tool === 'boundary' ? null : tool;
+  const row = tool === 'spaces';
+  const kind = tool === 'select' || tool === 'pan' || tool === 'boundary' || row ? null : tool;
   const list = kind ? kinds[kind] : null;
   const region = list === 'obstacles' || list === 'parkingZones';
   const multi = tool === 'boundary' || list === 'barriers' || (region && polygon);
@@ -48,11 +50,20 @@ export function Canvas({ state, send, ref, cancel }: Props) {
   const reset = () => update(fit(outline.length ? outline : drawing, size.current));
   const magnify = (factor: number) => update(zoom(live.current, center(size.current), factor));
   function finish() {
+    if (row) {
+      addRow();
+      return;
+    }
     if (!enough || tool === 'select' || tool === 'pan') return;
     send({ type: 'edit', ...create(doc, tool, drawing) });
   }
   function place(p: Point) {
     if (tool === 'select' || tool === 'pan') return;
+    // The first point starts a row, any later one moves its end.
+    if (tool === 'spaces') {
+      send({ type: 'draw', drawing: [drawing[0] ?? p, ...(drawing[0] ? [p] : [])] });
+      return;
+    }
     if (!multi) {
       send({ type: 'edit', ...create(doc, tool, region && kind ? footprint(kind, p) : [p]) });
       return;
@@ -66,6 +77,13 @@ export function Canvas({ state, send, ref, cancel }: Props) {
     send({ type: 'draw', drawing: [...drawing, p] });
   }
   const { handlers, cursor, setCursor, space, cancelDrag } = useGestures(state, send, live, update, snap, place);
+  const rowTool = useRowTool(doc.yard, row ? drawing : [], cursor);
+  function addRow() {
+    if (!rowTool.spaces.length) return;
+    send({ type: 'edit', doc: addSpaces(doc, rowTool.spaces) });
+    // The tool stays, so that rows can be drawn one after another.
+    send({ type: 'tool', tool: 'spaces' });
+  }
   useImperativeHandle(ref, () => ({
     snap,
     finish,
@@ -147,12 +165,12 @@ export function Canvas({ state, send, ref, cancel }: Props) {
       <svg
         {...handlers}
         ref={svg}
-        className={'canvas ' + (kind || multi ? 'drawing' : tool)}
+        className={'canvas ' + (kind || multi || row ? 'drawing' : tool)}
         aria-label={t('canvas.map')}
         role="application"
         tabIndex={0}
         onKeyDown={(e) => {
-          if (!kind && !multi) return;
+          if (!kind && !multi && !row) return;
           const dirs: Record<string, Point> = {
             ArrowUp: { x: 0, y: -1 },
             ArrowDown: { x: 0, y: 1 },
@@ -175,6 +193,15 @@ export function Canvas({ state, send, ref, cancel }: Props) {
         }}
       >
         <Scene doc={doc} target={state.target} view={view} />
+        {row && (
+          <RowPreview
+            spaces={rowTool.spaces}
+            drawing={drawing}
+            cursor={cursor}
+            view={view}
+            move={(i, p) => send({ type: 'draw', drawing: drawing.with(i, p) })}
+          />
+        )}
         {(kind || multi) && (
           <g pointerEvents="none" stroke="var(--accent)" strokeWidth={2} fill="none">
             <polyline points={coords(drawing.map((p) => screen(view, p)))} />
@@ -209,6 +236,7 @@ export function Canvas({ state, send, ref, cancel }: Props) {
           </g>
         )}
       </svg>
+      {row && <RowPanel tool={rowTool} started={drawing.length > 0} add={addRow} cancel={cancel} />}
       {(multi || kind) && (
         <div className="drawing-bar floating">
           <span>

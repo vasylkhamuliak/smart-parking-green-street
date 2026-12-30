@@ -9,6 +9,10 @@ export function locate(doc: YardDocument, issue: Issue): Target {
     const id = key === 'vehicles' ? doc.snapshot?.vehicles[i]?.id : doc.snapshot?.positions[i]?.vehicleId;
     if (id) return { list: 'vehicles', id };
   }
+  if (key === 'parkingSpaces') {
+    const id = doc.yard.parkingSpaces?.[i]?.id;
+    if (id) return { list: 'parkingSpaces', id };
+  }
   const list = lists.find((l) => l === key);
   const id = list && doc.yard[list][i]?.id;
   const target = list && id ? { list, id } : boundary;

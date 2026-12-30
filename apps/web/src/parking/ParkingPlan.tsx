@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { boundsOf, type MapSpace, type Placement, type Point, type SpaceState, type Yard } from '@spgs/yard';
 import type { ParkingMark } from '@spgs/shared';
 import { coords } from '../editor/Symbols';
+import { SpaceSign } from '../editor/SpaceSign';
 
 export type Ghost = Placement & { length: number; width: number; blocked: boolean };
 export type Space = MapSpace & { state: SpaceState };
@@ -28,22 +29,6 @@ const pressed = (action: () => void) => (event: KeyboardEvent) => {
   event.preventDefault();
   action();
 };
-
-/** An upright sign: a bolt for charging, a wheel and a rider for accessible places. */
-function Kind({ kind, turn }: { kind: 'accessible' | 'electric'; turn: number }) {
-  return (
-    <g className="bay-kind" transform={`rotate(${turn})`}>
-      {kind === 'electric' ? (
-        <path d="M0.2 -0.9 L-0.55 0.15 H-0.05 L-0.2 0.9 L0.55 -0.15 H0.05 Z" />
-      ) : (
-        <>
-          <circle cx={-0.05} cy={-0.7} r={0.22} />
-          <path className="line" d="M-0.05 -0.35 V0.2 H0.4 L0.65 0.75 M-0.3 0 A0.55 0.55 0 1 0 0.35 0.65" />
-        </>
-      )}
-    </g>
-  );
-}
 
 function Body({ length, width }: { length: number; width: number }) {
   return (
@@ -142,7 +127,9 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
                 height={space.length}
                 rx={0.3}
               />
-              {space.kind !== 'standard' && <Kind kind={space.kind} turn={-space.headingDeg - (turned ? 90 : 0)} />}
+              {space.kind !== 'standard' && (
+                <SpaceSign kind={space.kind} turn={-space.headingDeg - (turned ? 90 : 0)} />
+              )}
               {open && space.kind === 'standard' && <circle r={0.45} />}
             </g>
           );

@@ -179,7 +179,8 @@
     "deleteObject": "Delete the object",
     "drawHint": "Place at least three points. Press the first point or Enter to close the outline.",
     "keyboardHint": "On a keyboard, move with the arrows and add points with Shift + Enter.",
-    "badValue": "The value was not changed. Check the input."
+    "badValue": "The value was not changed. Check the input.",
+    "space": "Parking space"
   },
   "issues": {
     "invalid_type": "Check the type and value of the field.",
@@ -386,5 +387,21 @@
     "internal": "That did not work. Try again.",
     "accessible": "accessible",
     "electric": "with charging"
+  },
+  "spaces": {
+    "tool": "Parking spaces",
+    "start": "Tap where the row starts",
+    "end": "Now tap where it ends",
+    "angle": "Angle",
+    "parallel": "Parallel",
+    "kind": "Type",
+    "standard": "Standard",
+    "accessible": "Accessible",
+    "electric": "With charging",
+    "width": "Width",
+    "length": "Length",
+    "flip": "Other side",
+    "add": "{count, plural, one {Add # space} other {Add # spaces}}",
+    "none": "No spaces fit here"
   }
 }
