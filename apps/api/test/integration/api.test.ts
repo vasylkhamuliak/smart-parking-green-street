@@ -26,7 +26,11 @@ let api: ChildProcess;
 let adminCookie = '';
 const origin = 'http://127.0.0.1:3090';
 const admin = { username: 'fictional-admin', password: 'fictional-admin-password' };
-const resident = { username: 'fictional-resident', password: 'fictional-resident-password' };
+const resident = {
+  name: 'Fictional Resident',
+  email: 'resident@example.test',
+  password: 'fictional-resident-password',
+};
 
 function cookieOf(response: Response): string {
   const value = response.headers.get('set-cookie') ?? '';
@@ -531,8 +535,10 @@ describe('approval to create yards', () => {
     assert.partialDeepStrictEqual(await signedIn.json(), { appAdmin: true, yardAccess: 'APPROVED' });
   });
 
-  async function register(username: string) {
-    const response = await send('POST', '/auth/register', { username, password }, '');
+  const emailOf = (who: string) => who + '@example.test';
+  const registration = (who: string) => ({ name: who, email: emailOf(who), password });
+  async function register(who: string) {
+    const response = await send('POST', '/auth/register', registration(who), '');
     assert.equal(response.status, 201);
     const account = (await response.json()) as Account;
     return { account, cookie: cookieOf(response) };
@@ -606,21 +612,64 @@ describe('approval to create yards', () => {
     assert.equal((await decide(id(appAdmin.username), 'REJECTED')).status, 404);
     assert.equal((await decide(MISSING, 'APPROVED')).status, 404);
     for (const status of ['PENDING', 'NONE', 'approved']) {
-      assert.equal((await decide(id('fictional-outsider'), status)).status, 400);
+      assert.equal((await decide(id(emailOf('fictional-outsider')), status)).status, 400);
     }
     assert.equal((await send('GET', '/admin/requests?status=NONE', undefined, appAdminCookie)).status, 400);
   });
 
-  test('a taken username is refused and the queue is bounded', async () => {
-    const taken = await send('POST', '/auth/register', { username: admin.username, password }, '');
+  test('a registered account signs in by its email and administration sees its name', async () => {
+    const answered = await send(
+      'POST',
+      '/auth/register',
+      { name: '  Вигадана Особа ', email: ' Fictional.Person@Example.TEST ', password },
+      '',
+    );
+    assert.equal(answered.status, 201);
+    const account = (await answered.json()) as Account;
+    assert.partialDeepStrictEqual(account, { username: 'fictional.person@example.test', name: 'Вигадана Особа' });
+    const signedIn = await send('POST', '/auth/sign-in', { username: account.username, password }, '');
+    assert.equal(signedIn.status, 200);
+    const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
+    const { items } = (await listed.json()) as AccessRequestPage;
+    assert.partialDeepStrictEqual(
+      items.find((item) => item.id === account.id),
+      { username: account.username, name: 'Вигадана Особа' },
+    );
+  });
+
+  test('a registration needs a readable name, an email and a long password', async () => {
+    const valid = registration('fictional-invalid');
+    for (const wrong of [
+      { ...valid, name: '  ' },
+      { ...valid, name: 'x'.repeat(61) },
+      { ...valid, name: 'Fictional\u202eName' },
+      { ...valid, email: 'fictional-invalid' },
+      { ...valid, email: 'fictional @example.test' },
+      { ...valid, email: 'x'.repeat(250) + '@example.test' },
+      { ...valid, password: 'short' },
+      { username: 'fictional-invalid', password },
+    ]) {
+      assert.equal((await send('POST', '/auth/register', wrong, '')).status, 400, JSON.stringify(wrong));
+    }
+    assert.equal((await db.query("SELECT 1 FROM users WHERE username LIKE 'fictional-invalid%'")).rowCount, 0);
+  });
+
+  test('a taken email is refused and the queue is bounded', async () => {
+    await register('fictional-first');
+    const taken = await send(
+      'POST',
+      '/auth/register',
+      { ...registration('fictional-first'), email: emailOf('FICTIONAL-FIRST') },
+      '',
+    );
     assert.equal(taken.status, 409);
     try {
       await db.query(
         "INSERT INTO users (id, username, password_hash, yard_access) SELECT gen_random_uuid(), 'queued-' || n, '', 'PENDING' FROM generate_series(1, 100) n",
       );
-      const full = await send('POST', '/auth/register', { username: 'fictional-late', password }, '');
+      const full = await send('POST', '/auth/register', registration('fictional-late'), '');
       assert.equal(full.status, 429);
-      assert.equal((await db.query("SELECT 1 FROM users WHERE username = 'fictional-late'")).rowCount, 0);
+      assert.equal((await db.query('SELECT 1 FROM users WHERE email = $1', [emailOf('fictional-late')])).rowCount, 0);
     } finally {
       await db.query("DELETE FROM users WHERE username LIKE 'queued-%'");
     }
@@ -630,12 +679,7 @@ describe('approval to create yards', () => {
     const yard = await create();
     const invited = await send('POST', '/yards/' + yard.id + '/invitations', {});
     const { token } = (await invited.json()) as InvitationLink;
-    const joined = await send(
-      'POST',
-      '/auth/join',
-      { token, account: { username: 'fictional-neighbour', password } },
-      '',
-    );
+    const joined = await send('POST', '/auth/join', { token, account: registration('fictional-neighbour') }, '');
     const cookie = cookieOf(joined);
     assert.equal(await code(await make(cookie)), 'approval_required');
     const asked = await send('POST', '/auth/access-request', {}, cookie);

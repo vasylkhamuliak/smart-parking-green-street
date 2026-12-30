@@ -7,7 +7,9 @@ import { exactBody, invalid } from '../envelope.ts';
 import { RequestError } from '../errors.ts';
 import { digest, newToken, Sessions, unauthorized, validToken } from '../sessions/sessions.ts';
 import { accountColumns, toAccount } from './accounts.ts';
-import { hashPassword, readCredentials, verifyPassword } from './credentials.ts';
+import { hashPassword, readCredentials, readRegistration, verifyPassword } from './credentials.ts';
+
+const identityOf = ({ username, name, email }: ReturnType<typeof readRegistration>) => ({ username, name, email });
 
 /** Bounds what open registration can put into the queue. */
 const PENDING_LIMIT = 100;
@@ -36,14 +38,14 @@ export class Members {
   }
 
   async register(body: unknown, request: Request, response: Response): Promise<Account> {
-    const { username, password } = readCredentials(body);
+    const { password, ...identity } = readRegistration(body);
     if (await this.sessions.account(request)) throw invalid('Already signed in');
     await this.roomInQueue(this.database.client);
     const passwordHash = await hashPassword(password);
     try {
       const { account, token } = await this.database.client.$transaction(async (tx) => {
         const account = await tx.user.create({
-          data: { username, passwordHash, yardAccess: 'PENDING', accessRequestedAt: new Date() },
+          data: { ...identity, passwordHash, yardAccess: 'PENDING', accessRequestedAt: new Date() },
           select: accountColumns,
         });
         return { account, token: await this.sessions.rotate(tx, request, account.id) };
@@ -104,7 +106,7 @@ export class Members {
     if (!available) throw invalidInvitation();
 
     const signedIn = await this.sessions.account(request);
-    const signup = registration === null ? undefined : readCredentials(registration);
+    const signup = registration === null ? undefined : readRegistration(registration);
     if (signedIn && signup) throw invalid('Already signed in');
     if (!signedIn && !signup) throw unauthorized();
     const passwordHash = signup ? await hashPassword(signup.password) : undefined;
@@ -122,7 +124,7 @@ export class Members {
           signedIn?.id ??
           (
             await tx.user.create({
-              data: { username: signup!.username, passwordHash: passwordHash! },
+              data: { ...identityOf(signup!), passwordHash: passwordHash! },
               select: { id: true },
             })
           ).id;

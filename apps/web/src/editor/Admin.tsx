@@ -108,7 +108,7 @@ function Requests({ status, count }: { status: Status; count: (pending: number) 
     setDone('');
     try {
       await post('admin/requests/' + encodeURIComponent(item.id), { status: decision }, 'PUT');
-      setDone(t(`done.${decision}`, { username: item.username }));
+      setDone(t(`done.${decision}`, { username: item.name }));
       list.current?.focus();
       // Reload the first page: the counter and the cursor changed with the decision.
       load({});
@@ -139,7 +139,8 @@ function Requests({ status, count }: { status: Status; count: (pending: number) 
             return (
               <li key={item.id}>
                 <span>
-                  {item.username}
+                  {item.name}
+                  {item.name !== item.username && <small>{item.username}</small>}
                   {when && (
                     <small>
                       {t(status === 'PENDING' ? 'requested' : 'decided', { date: date.format(new Date(when)) })}
@@ -153,7 +154,9 @@ function Requests({ status, count }: { status: Status; count: (pending: number) 
                       <button
                         key={decision}
                         className={status === 'PENDING' && decision === 'APPROVED' ? 'primary' : 'outline-btn'}
-                        aria-label={label + ': ' + item.username}
+                        aria-label={
+                          label + ': ' + item.name + (item.name === item.username ? '' : ', ' + item.username)
+                        }
                         disabled={!!busy || loading}
                         onClick={() => void decide(item, decision)}
                       >

@@ -37,7 +37,7 @@ export function Home() {
             <nav className="actions" aria-label={t('access.account')}>
               {account ? (
                 <>
-                  <p>{t('access.signedIn', { username: account.username })}</p>
+                  <p>{t('access.signedIn', { username: account.name })}</p>
                   {account.appAdmin && (
                     <Link className="public-action" href="/admin">
                       {t('access.adminLink')}

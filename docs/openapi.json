@@ -2531,7 +2531,8 @@
         "properties": {
           "username": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+            "maxLength": 254,
+            "description": "A username, or the email of a registered account"
           },
           "password": {
             "type": "string",
@@ -2544,6 +2545,30 @@
         "required": ["username", "password"],
         "additionalProperties": false
       },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "At most 128 UTF-8 bytes"
+          }
+        },
+        "required": ["name", "email", "password"],
+        "additionalProperties": false
+      },
       "Account": {
         "type": "object",
         "properties": {
@@ -2554,6 +2579,9 @@
           "username": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
           "yardAccess": {
             "type": "string",
             "enum": ["NONE", "PENDING", "APPROVED", "REJECTED"]
@@ -2562,7 +2590,7 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "username", "yardAccess", "appAdmin"],
+        "required": ["id", "username", "name", "yardAccess", "appAdmin"],
         "additionalProperties": false
       },
       "AccessRequest": {
@@ -2573,6 +2601,9 @@
             "format": "uuid"
           },
           "username": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "status": {
@@ -2602,7 +2633,7 @@
             ]
           }
         },
-        "required": ["id", "username", "status", "requestedAt", "decidedAt"],
+        "required": ["id", "username", "name", "status", "requestedAt", "decidedAt"],
         "additionalProperties": false
       },
       "AccessRequestPage": {
@@ -2670,7 +2701,7 @@
           "account": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Credentials"
+                "$ref": "#/components/schemas/Registration"
               },
               {
                 "type": "null"

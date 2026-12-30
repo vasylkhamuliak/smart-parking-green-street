@@ -124,7 +124,7 @@ function AccountMenu({
             setIssueError(null);
           }}
         >
-          <p>{account.username}</p>
+          <p>{account.name}</p>
           <Link className="access-link" href="/" onClick={(event) => !canLeave() && event.preventDefault()}>
             {home('back')}
           </Link>

@@ -4,11 +4,19 @@ import { Database } from '../database.ts';
 import { exactBody, invalid, readAccessPage } from '../envelope.ts';
 import { notFound } from '../errors.ts';
 
-const columns = { id: true, username: true, yardAccess: true, accessRequestedAt: true, accessDecidedAt: true } as const;
+const columns = {
+  id: true,
+  username: true,
+  name: true,
+  yardAccess: true,
+  accessRequestedAt: true,
+  accessDecidedAt: true,
+} as const;
 
 type Row = {
   id: string;
   username: string;
+  name: string | null;
   yardAccess: string;
   accessRequestedAt: Date | null;
   accessDecidedAt: Date | null;
@@ -17,6 +25,7 @@ type Row = {
 const toRequest = (row: Row): AccessRequest => ({
   id: row.id,
   username: row.username,
+  name: row.name ?? row.username,
   status: row.yardAccess as AccessRequest['status'],
   requestedAt: row.accessRequestedAt?.toISOString() ?? null,
   decidedAt: row.accessDecidedAt?.toISOString() ?? null,

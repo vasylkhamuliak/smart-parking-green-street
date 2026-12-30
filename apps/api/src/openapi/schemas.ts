@@ -21,6 +21,8 @@ const points = array(point);
 const vehicle = shape({ ...labeled, length: number, width: number }, ['label']);
 const position = shape({ vehicleId: text, center: point, headingDeg: number });
 const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant };
+const password = { ...text, format: 'password', minLength: 12, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
+
 export const schemas = {
   Empty: { type: 'object', additionalProperties: false },
   Point: shape({ x: number, y: number }),
@@ -56,18 +58,25 @@ export const schemas = {
   }),
   YardCar: shape({ id: uuid, label: { anyOf: [text, { type: 'null' }] }, length: number, width: number }),
   Credentials: shape({
-    username: { ...text, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' },
-    password: { ...text, format: 'password', minLength: 12, maxLength: 128, description: 'At most 128 UTF-8 bytes' },
+    username: { ...text, maxLength: 254, description: 'A username, or the email of a registered account' },
+    password,
+  }),
+  Registration: shape({
+    name: { ...text, minLength: 1, maxLength: 60 },
+    email: { ...text, format: 'email', maxLength: 254 },
+    password,
   }),
   Account: shape({
     id: uuid,
     username: text,
+    name: text,
     yardAccess: oneOf('NONE', 'PENDING', 'APPROVED', 'REJECTED'),
     appAdmin: { type: 'boolean' },
   }),
   AccessRequest: shape({
     id: uuid,
     username: text,
+    name: text,
     status: oneOf('PENDING', 'APPROVED', 'REJECTED'),
     requestedAt: { anyOf: [instant, { type: 'null' }] },
     decidedAt: { anyOf: [instant, { type: 'null' }] },
@@ -79,7 +88,7 @@ export const schemas = {
   }),
   Decision: shape({ status: oneOf('APPROVED', 'REJECTED') }),
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
-  Join: shape({ token, account: { anyOf: [ref('Credentials'), { type: 'null' }] } }),
+  Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),
   Joined: shape({ yardId: uuid }),
   Invitation: shape({ token, expiresAt: instant }),
   Health: shape({ status: oneOf('ok', 'unavailable'), environment: oneOf('test') }, ['environment']),
