@@ -1,5 +1,5 @@
-# Throwaway stack for integration and E2E tests. It shares nothing with the
-# development stack and reads no variables, so it cannot reach its database.
+# Throwaway stack for integration and E2E tests. It shares nothing with the development stack.
+# The database address is fixed here. Only the image names and the web port come from the Makefile.
 name: spgs-test
 
 x-environment: &environment
@@ -8,6 +8,7 @@ x-environment: &environment
   SPGS_ENV: test
 
 x-dev: &dev
+  image: ${SPGS_TEST_IMAGE:-spgs-test}-dev
   build:
     context: .
     target: dev
@@ -39,7 +40,7 @@ services:
       [
         'sh',
         '-ec',
-        'npm run migrate && npm run build && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-admin',
+        'npm run migrate && npm run build && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-admin && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-recent',
       ]
 
   integration:
@@ -49,11 +50,15 @@ services:
     command: ['sh', '-c', 'npm run migrate && npm run build && npm run test:integration']
 
   api:
+    image: ${SPGS_TEST_IMAGE:-spgs-test}-api
     build:
       context: .
       target: api
     init: true
-    environment: *environment
+    environment:
+      <<: *environment
+      # The port in the browser address: writes are accepted only from that origin.
+      SPGS_PORT: ${SPGS_TEST_PORT:-3090}
     depends_on:
       db:
         condition: service_healthy
@@ -70,12 +75,13 @@ services:
       start_period: 30s
 
   web:
+    image: ${SPGS_TEST_IMAGE:-spgs-test}-web
     build:
       context: .
       target: web
     init: true
     ports:
-      - '127.0.0.1:3090:3080'
+      - '127.0.0.1:${SPGS_TEST_PORT:-3090}:3080'
     depends_on:
       api:
         condition: service_healthy

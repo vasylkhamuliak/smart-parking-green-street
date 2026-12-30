@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { requireTestStack, testAccount } from '../e2e/test-stack.ts';
 
-const base = 'http://127.0.0.1:3090';
+const base = process.env.E2E_BASE_URL;
 const size = { width: 1280, height: 720 };
 await requireTestStack(base);
 

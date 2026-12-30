@@ -1,8 +1,18 @@
 COMPOSE := docker compose
+# Images are per working directory, so another worktree never runs this code.
+TEST_ID := $(shell printf '%s' "$(CURDIR)" | cksum | cut -d' ' -f1)
+# One project per run ($$$$ is the shell of the recipe), so parallel runs share no container, network or database.
 # -p wins over COMPOSE_PROJECT_NAME, which could point the tests at the development stack.
-TEST_COMPOSE := docker compose -p spgs-test -f compose.test.yaml
-# A separate project, so API and browser tests can run at the same time.
-API_TEST_COMPOSE := docker compose -p spgs-test-api -f compose.test.yaml
+TEST_COMPOSE = SPGS_TEST_IMAGE=spgs-test-$(TEST_ID) docker compose -p spgs-test-$(TEST_ID)-$$$$ -f compose.test.yaml
+
+# A throwaway web stack on a free port, removed when the recipe ends.
+define with_web_stack
+export SPGS_TEST_PORT=$$(node scripts/free-port.mjs); export E2E_BASE_URL=http://127.0.0.1:$$SPGS_TEST_PORT; \
+trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+$(TEST_COMPOSE) --profile tools build migrate api web && \
+$(TEST_COMPOSE) run --rm migrate && \
+$(TEST_COMPOSE) up --wait web
+endef
 
 .PHONY: ai-status
 ai-status:
@@ -75,29 +85,25 @@ logs:
 migrate:
 	$(COMPOSE) run --rm --build api npm run migrate
 
-.PHONY: test-api test-e2e screenshot video docker-check
+.PHONY: test-all test-api test-e2e screenshot video docker-check
+# Both stacks at once. Each run is its own project, so they share nothing.
+test-all:
+	@$(MAKE) -j2 test-api test-e2e
+
 test-api:
-	@trap '$(API_TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(API_TEST_COMPOSE) run --rm --build integration
+	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+	$(TEST_COMPOSE) run --rm --build integration
 
 test-e2e:
-	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(TEST_COMPOSE) --profile tools build migrate api web && \
-	$(TEST_COMPOSE) run --rm migrate && \
-	$(TEST_COMPOSE) up --wait web && \
-	E2E_BASE_URL=http://127.0.0.1:3090 npx playwright test
+	@$(with_web_stack) && E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test
 
 # Update the README screenshot and video with fictional yards from the test stack.
 screenshot video:
-	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(TEST_COMPOSE) --profile tools build migrate api web && \
-	$(TEST_COMPOSE) run --rm migrate && \
-	$(TEST_COMPOSE) up --wait web && \
-	node scripts/$@.mjs
+	@$(with_web_stack) && node scripts/$@.mjs
 
 docker-check:
-	@trap '$(API_TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-	$(API_TEST_COMPOSE) run --rm --build integration sh -ec 'cd /app && npm run typecheck && npm test && node packages/yard/src/cli.ts packages/yard/fixtures/valid && cd apps/api && npm run migrate && npm run build && npm run test:integration'
+	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
+	$(TEST_COMPOSE) run --rm --build integration sh -ec 'cd /app && npm run typecheck && npm test && node packages/yard/src/cli.ts packages/yard/fixtures/valid && cd apps/api && npm run migrate && npm run build && npm run test:integration'
 
 .PHONY: preview preview-up
 preview:

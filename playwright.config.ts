@@ -12,15 +12,13 @@ const phone = {
   isMobile: true,
   hasTouch: true,
 };
-// Depends on which yard was saved last, so it runs after everything that saves.
-const ordered = /recent\.spec\.ts/;
-// These choose their own language, theme and screen size.
-const own = /(languages|security|themes)\.spec\.ts/;
+// These choose their own language, theme and screen size. recent also runs once only: two runs would share its account.
+const own = /(languages|recent|security|themes)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/setup.ts',
-  outputDir: './test-results',
+  outputDir: process.env.E2E_OUTPUT ?? './test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: 4,
@@ -28,10 +26,9 @@ export default defineConfig({
   timeout: 30_000,
   use: { baseURL, locale: 'uk-UA', actionTimeout: 10_000, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
-    { name: 'desktop', use: desktop, testIgnore: ordered },
-    { name: 'phone', use: phone, grep: /@phone/, testIgnore: ordered },
-    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: [ordered, own] },
-    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: [ordered, own] },
-    { name: 'recent', use: desktop, testMatch: ordered, dependencies: ['desktop', 'phone', 'desktop-en', 'phone-en'] },
+    { name: 'desktop', use: desktop },
+    { name: 'phone', use: phone, grep: /@phone/ },
+    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: own },
+    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: own },
   ],
 });

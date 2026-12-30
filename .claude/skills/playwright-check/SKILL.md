@@ -23,7 +23,7 @@ and reports the results; the others do not repeat it.
 ## Which tool
 
 - **E2E tests** (`make test-e2e`, `@playwright/test`) for flows that must keep working.
-  They run on a throwaway stack at port 3090 and cost few tokens. Read only the failures.
+  They run on a throwaway stack on a free port and cost few tokens. Read only the failures.
 - **Playwright MCP** (`browser_*` tools) for exploring a new or changed screen
   on the development stack, `make up`, http://127.0.0.1:3080.
 
