@@ -61,16 +61,25 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
 - Write a [spec](.claude/skills/spec/SKILL.md) before a new module, route, table, permission or save-format change.
   Cover the API with [feature-test](.claude/skills/feature-test/SKILL.md) and look for missed failures with
   [test-edge-cases](.claude/skills/test-edge-cases/SKILL.md).
+- Before changing a trust boundary or adding a dependency, apply [secure-code](.claude/skills/secure-code/SKILL.md).
 - Run what the change affects: `make check` (types, lint, unit tests), `make test-api`, `make test-e2e`. `make up` starts the application.
   After documentation changes check local links.
 - At the end of a stage:
   1. one browser pass with [playwright-check](.claude/skills/playwright-check/SKILL.md) after major or important frontend changes, not after every edit;
   2. after major frontend changes `make screenshot`, and `make video` if a shown flow changed. Never use the development database.
      Look at the results, and fix visible defects or add them to the roadmap. Adapt `scripts/screenshot.mjs` when the main screen changes;
-  3. the [security check](docs/ai/security.md). A stage with a confirmed open critical or high finding is not complete.
-- For work longer than a few minutes run `nohup awake 2h >/dev/null 2>&1 & echo $!` once, again if it expires.
-  Run `kill <PID>; pkill -P <PID>` when the work is done, paused, blocked or waiting for the user. Stop only your own PID.
-  In Orca work only the coordinator does this. Continue without it if the command is missing.
+  3. the [security check](docs/ai/security.md): review the stage diff and affected trust boundaries; run a whole-repository
+     model scan only at its named checkpoints or when a change makes the earlier baseline unreliable. A stage with a
+     confirmed open critical or high finding is not complete.
+- In Orca, keep the Mac awake throughout active work, including short multi-step tasks. At the start, use
+  `orca terminal list --json` to look for a live `awake` terminal in this worktree and confirm its `awake` process and
+  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 2h` in a persistent
+  Orca terminal with `orca terminal create --command 'awake 2h' --title awake --json`. Record its handle and PID. Check
+  again before it expires and renew it if work continues. Only the coordinator does this in autonomous Orca work.
+  When work is done, paused, blocked or waiting for the user, stop the `awake` process used for this task and verify it
+  stopped. If another task owns the process, leave it running. Never kill an unrelated `awake` process or terminal.
+  Outside Orca, use `nohup awake 2h >/dev/null 2>&1 & echo $!` for work longer than a few minutes, confirm the process
+  and sleep assertion, and stop only the PID you started. Continue without `awake` if the command is unavailable.
 
 ## Orca
 

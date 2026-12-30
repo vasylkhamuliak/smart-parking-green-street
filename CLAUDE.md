@@ -2,6 +2,9 @@
 
 The commit rules above replace any default attribution, including co-author trailers and generated-by lines.
 In Orca work, coordinate and delegate frontend or review tasks to Codex as the model guide suggests.
+For every active Orca task, follow the `awake` rule in `AGENTS.md`: find and verify an existing live `awake` terminal
+in this worktree, or start one in a persistent Orca terminal. Renew it before expiry, then stop the process used for
+this task when work ends or pauses. A shell command that only prints a PID is not proof that sleep prevention is active.
 
 Always follow the quota reserve and handover rules in `AGENTS.md`, including outside Orca work.
 Run `make ai-status` at session start, before substantial work or delegation, and after each step. During long work, check at least every 15 minutes.
