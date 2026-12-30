@@ -1599,13 +1599,17 @@ header:has(> .brand) {
 
 /* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
+  flex-wrap: nowrap;
   gap: 2px;
   padding-inline: 8px;
 }
-.parking header h1 {
-  min-width: 0;
+/* A long yard name is cut, so the buttons stay on one line. */
+.parking header > * {
+  flex-shrink: 0;
 }
 .parking header h1 {
+  flex-shrink: 1;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
   overflow: hidden;
@@ -1834,6 +1838,7 @@ header:has(> .brand) {
   font-weight: 620;
 }
 .yard-switch span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1870,10 +1875,15 @@ header:has(> .brand) {
   padding: 8px 10px;
 }
 .row-panel p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   text-align: center;
 }
-.row-panel p:empty {
+.row-panel p:not(:has(button, span:not(:empty))) {
   display: none;
 }
 .row-panel .field {

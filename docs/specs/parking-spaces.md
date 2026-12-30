@@ -18,7 +18,9 @@ computed on every view and have no identity, so nothing can be counted or recogn
 5. The editor draws a row of spaces along a line: parallel, at 45° or at 90°. The person sets the width, length and kind,
    flips the side if needed, and drags the ends before adding. Obstacles, forbidden zones and taken places are skipped.
    One space can then be selected, moved, changed and deleted.
-6. Sizes are free within limits, because residential yards and parking lots need different spaces.
+6. The same tool fills the allowed zones: it shows the spaces of the chosen size and kind that still fit, and adds them
+   in one step that can be undone. Rows follow the longest side of a zone; drive lanes are not planned.
+7. Sizes are free within limits, because residential yards and parking lots need different spaces.
 
 ## Data and access
 
@@ -42,7 +44,7 @@ Statistics (stage 03), photos and video (stage 07), reserved or paid spaces, sev
 
 ## Later
 
-The editor does not yet suggest spaces in the allowed zones. The three kinds may grow.
+The three kinds may grow.
 
 ## Decisions
 

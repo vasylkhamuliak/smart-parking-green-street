@@ -1,7 +1,7 @@
-/** A row of spaces drawn along a line. */
+/** Spaces to add to a plan: a row drawn along a line, or all that the allowed zones hold. */
 import { AREA_TOLERANCE_M2, overlapArea, vehicleFootprint } from './geometry.ts';
 import type { ParkingSpace, Point, Yard } from './model.ts';
-import { carsOverlap, fitsYard } from './parking.ts';
+import { carsOverlap, fitsYard, zonePlaces } from './parking.ts';
 
 /** How a car stands against the line: along it, at 45 degrees or across it. */
 export const ROW_ANGLES = [0, 45, 90] as const;
@@ -46,10 +46,12 @@ function sideSpaces(yard: Yard, start: Point, end: Point, options: RowOptions, s
     ...(yard.parkingSpaces ?? []).map(shapeOf),
   ];
   const found: RowSpace[] = [];
-  const round = (value: number) => Math.round(value * 1000) / 1000;
   for (let i = 0; i < count; i++) {
     const d = along / 2 + i * step;
-    const center = { x: round(start.x + u.x * d + n.x * depth), y: round(start.y + u.y * d + n.y * depth) };
+    const center = {
+      x: round(start.x + u.x * d + n.x * depth, 1000),
+      y: round(start.y + u.y * d + n.y * depth, 1000),
+    };
     const space = { kind, center, headingDeg, length, width };
     const shape = shapeOf(space);
     if (!fitsYard(yard, shape)) continue;
@@ -58,6 +60,19 @@ function sideSpaces(yard: Yard, start: Point, end: Point, options: RowOptions, s
     found.push(space);
   }
   return found;
+}
+
+const round = (value: number, per: number) => Math.round(value * per) / per;
+
+/** Spaces of one size and kind that the allowed zones still have room for. */
+export function suggestSpaces(yard: Yard, { kind, width, length }: Omit<RowOptions, 'angle' | 'flip'>): RowSpace[] {
+  return zonePlaces(yard, { width, length }, (yard.parkingSpaces ?? []).map(shapeOf)).map(({ center, headingDeg }) => ({
+    kind,
+    center: { x: round(center.x, 1000), y: round(center.y, 1000) },
+    headingDeg: round(headingDeg, 10),
+    length,
+    width,
+  }));
 }
 
 export function rowSpaces(yard: Yard, start: Point, end: Point, options: RowOptions): RowSpace[] {

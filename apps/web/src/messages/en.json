@@ -402,6 +402,8 @@
     "length": "Length",
     "flip": "Other side",
     "add": "{count, plural, one {Add # space} other {Add # spaces}}",
-    "none": "No spaces fit here"
+    "none": "No spaces fit here",
+    "fill": "Fill the zones",
+    "inZones": "Spaces in the allowed zones"
   }
 }

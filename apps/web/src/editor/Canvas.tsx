@@ -77,10 +77,11 @@ export function Canvas({ state, send, ref, cancel }: Props) {
     send({ type: 'draw', drawing: [...drawing, p] });
   }
   const { handlers, cursor, setCursor, space, cancelDrag } = useGestures(state, send, live, update, snap, place);
-  const rowTool = useRowTool(doc.yard, row ? drawing : [], cursor);
+  const rowTool = useRowTool(doc.yard, row ? drawing : [], cursor, row);
   function addRow() {
     if (!rowTool.spaces.length) return;
     send({ type: 'edit', doc: addSpaces(doc, rowTool.spaces) });
+    rowTool.fill(false);
     // The tool stays, so that rows can be drawn one after another.
     send({ type: 'tool', tool: 'spaces' });
   }

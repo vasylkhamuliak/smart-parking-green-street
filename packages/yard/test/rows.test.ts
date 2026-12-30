@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createYard, parseYardDocument, rowSpaces, type RowOptions, type Yard } from '../src/index.ts';
+import { createYard, parseYardDocument, rowSpaces, suggestSpaces, type RowOptions, type Yard } from '../src/index.ts';
 
 const rect = (x: number, y: number, width: number, depth: number) => [
   { x, y },
@@ -51,4 +51,22 @@ test('a row skips obstacles, forbidden zones and existing spaces', () => {
 test('a line without length, or too short, gives no spaces', () => {
   assert.equal(along(yard(), {}, 3, 3).length, 0);
   assert.equal(along(yard(), {}, 0, 2).length, 0);
+});
+
+test('the allowed zones give spaces of the chosen size and kind, without the taken places', () => {
+  const plan = yard({
+    parkingZones: [
+      { id: 'a', kind: 'allowed', polygon: rect(0, 0, 10, 5) },
+      { id: 'f', kind: 'forbidden', polygon: rect(7.5, 0, 2.5, 5) },
+    ],
+  });
+  const found = suggestSpaces(plan, { kind: 'electric', width: 2.5, length: 5 });
+  assert.equal(found.length, 3);
+  assert.ok(found.every((space) => space.kind === 'electric'));
+  const result = saved(plan, found);
+  assert.ok(result.ok);
+  assert.deepEqual(result.warnings, []);
+  assert.equal(suggestSpaces(plan, { kind: 'accessible', width: 3.5, length: 5 }).length, 2);
+  const full = { ...plan, parkingSpaces: found.map((space, i) => ({ id: 's' + i, ...space })) };
+  assert.equal(suggestSpaces(full, { kind: 'standard', width: 2.5, length: 5 }).length, 0);
 });

@@ -6,6 +6,7 @@ import {
   SPACE,
   SPACE_KINDS,
   rowSpaces,
+  suggestSpaces,
   vehicleFootprint,
   type Point,
   type RowOptions,
@@ -24,15 +25,23 @@ export const within = (value: number, { min, max }: { min: number; max: number }
   Math.min(max, Math.max(min, value));
 
 /** The settings stay while rows are drawn one after another. */
-export function useRowTool(yard: Yard, drawing: Point[], cursor: Point | null) {
+export function useRowTool(yard: Yard, drawing: Point[], cursor: Point | null, active: boolean) {
   const [options, set] = useState<RowOptions>({ angle: 90, kind: 'standard', flip: false, ...SPACE });
+  const [filling, fill] = useState(false);
   const [start, fixed] = drawing;
   const end = fixed ?? (start ? cursor : null);
-  const spaces = useMemo(() => (start && end ? rowSpaces(yard, start, end, options) : []), [yard, start, end, options]);
+  // A new row, or another tool, puts the suggestion away.
+  if (filling && (!active || start)) fill(false);
+  const suggested = useMemo(() => (active ? suggestSpaces(yard, options) : []), [active, yard, options]);
+  const row = useMemo(() => (start && end ? rowSpaces(yard, start, end, options) : []), [yard, start, end, options]);
+  const zones = filling && !start;
   return {
     options,
-    spaces,
-    finished: !!fixed,
+    spaces: zones ? suggested : row,
+    finished: zones || !!fixed,
+    zones,
+    suggested: suggested.length,
+    fill,
     change: (patch: Partial<RowOptions>) => set((current) => ({ ...current, ...patch })),
   };
 }
@@ -92,7 +101,7 @@ export function RowPreview({
 }
 
 export function RowPanel({
-  tool: { options, spaces, finished, change },
+  tool: { options, spaces, finished, zones, suggested, fill, change },
   started,
   add,
   cancel,
@@ -106,10 +115,20 @@ export function RowPanel({
   const canvas = useTranslations('canvas');
   return (
     <div className="row-panel floating">
-      <p role="status">{!started ? t('start') : !finished ? t('end') : spaces.length ? '' : t('none')}</p>
+      <p>
+        <span role="status">
+          {zones ? t('inZones') : !started ? t('start') : !finished ? t('end') : spaces.length ? '' : t('none')}
+        </span>
+        {!started && suggested > 0 && (
+          <button aria-pressed={zones} onClick={() => fill(!zones)}>
+            {t('fill')}
+          </button>
+        )}
+      </p>
       <label className="field">
         {t('angle')}
         <select
+          disabled={zones}
           value={options.angle}
           onChange={(e) => change({ angle: Number(e.target.value) as RowOptions['angle'] })}
         >
@@ -146,6 +165,7 @@ export function RowPanel({
         aria-label={t('flip')}
         title={t('flip')}
         aria-pressed={options.flip}
+        disabled={zones}
         onClick={() => change({ flip: !options.flip })}
       >
         <FlipVertical2 />

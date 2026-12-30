@@ -60,3 +60,34 @@ test('an administrator draws a row of spaces, changes one and sees them on the m
   await expect(page.locator('.parking-summary strong')).toHaveText('5');
   await expect(page.locator('.parking-plan .bay-kind')).toHaveCount(5);
 });
+
+test('the allowed zones fill with spaces of the chosen kind @phone', async ({ page, request }) => {
+  const zones = [{ id: 'zone-1', kind: 'allowed' as const, polygon: rect(10, 5) }];
+  const plan = invented('Двір із зонами', corners);
+  plan.yard.parkingZones = zones;
+  const yard = await createViaApi(request, plan);
+  await open(page, yard);
+  await button(page, 'Зони паркування').click();
+  await button(page, 'Паркомісця').click();
+  await button(page, 'Заповнити зони').click();
+  await expect(page.getByTestId('row-space')).toHaveCount(4);
+  await page.getByRole('combobox', { name: tr('Тип') }).selectOption('accessible');
+  await page.locator('.row-panel button.primary').click();
+
+  await expect(page.locator('.plan-space')).toHaveCount(4);
+  // Nothing is left to suggest, so the offer goes.
+  await expect(button(page, 'Заповнити зони')).toHaveCount(0);
+  await save(page);
+  const spaces = (await stored(request, yard.id)).document.yard.parkingSpaces!;
+  expect(spaces.map((space) => space.kind)).toEqual(Array(4).fill('accessible'));
+});
+
+test('a long yard name keeps the header of the map on one line @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, invented('Двір із дуже довгою вигаданою назвою біля парку', corners));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/yards/' + yard.id);
+  const brand = (await page.locator('.parking header .brand').boundingBox())!;
+  const account = (await page.locator('.parking header .account-button').boundingBox())!;
+  expect(Math.abs(brand.y + brand.height / 2 - (account.y + account.height / 2))).toBeLessThan(4);
+  expect(account.x + account.width).toBeLessThanOrEqual(320);
+});
