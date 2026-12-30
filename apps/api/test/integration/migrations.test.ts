@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
-import { connect, latest, rollback, status } from '../../migrator.ts';
+import { BASELINE, connect, latest, rollback, status } from '../../migrator.ts';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 if (process.env.SPGS_ENV !== 'test') throw new Error('Integration tests need SPGS_ENV=test. Use `make test-api`.');
@@ -38,6 +38,9 @@ const PRISMA = [
 
 /** The history that Prisma left in a database it migrated. */
 async function prismaHistory(names: string[]) {
+  // Prisma never ran the later migrations, so only the first tables exist.
+  await rollback(db, true);
+  for (const name of BASELINE) await db.migrate.up({ name });
   await db.raw('DROP SCHEMA migrations CASCADE');
   await db.schema.createTable('_prisma_migrations', (table) => {
     table.text('migration_name');
@@ -75,7 +78,8 @@ test('every migration can be applied, undone and applied again', async () => {
 test('a database that Prisma migrated keeps its tables and data', async () => {
   await prismaHistory(PRISMA);
   await db('users').insert({ id: '00000000-0000-4000-8000-000000000001', username: 'kept', password_hash: '' });
-  assert.deepEqual(await latest(db), []);
+  const later = await latest(db);
+  assert.ok(later.every((name) => !BASELINE.includes(name)));
   assert.deepEqual(await db('users').pluck('username'), ['kept']);
   assert.deepEqual(await tables(), ALL);
   assert.deepEqual((await status(db)).pending, []);

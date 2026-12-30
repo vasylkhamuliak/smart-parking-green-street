@@ -4,9 +4,17 @@ import type { ApiError, ParkingState, StoredYard } from '@spgs/shared';
 /** How often an open map asks for news, until live events arrive. */
 const REFRESH_MS = 60_000;
 
-export type ParkingError = 'space_taken' | 'does_not_fit' | 'limit_reached' | 'forbidden' | 'not_found' | 'internal';
+export type ParkingError =
+  'space_taken' | 'does_not_fit' | 'limit_reached' | 'forbidden' | 'not_found' | 'invalid_request' | 'internal';
 
-const known: ParkingError[] = ['space_taken', 'does_not_fit', 'limit_reached', 'forbidden', 'not_found'];
+const known: ParkingError[] = [
+  'space_taken',
+  'does_not_fit',
+  'limit_reached',
+  'forbidden',
+  'not_found',
+  'invalid_request',
+];
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/yards/' + path, { cache: 'no-store', ...init });

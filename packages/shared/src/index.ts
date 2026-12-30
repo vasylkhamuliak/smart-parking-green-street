@@ -144,8 +144,15 @@ export interface InvitationLink {
 export interface YardCar {
   id: string;
   label: string | null;
+  plate: string | null;
   length: number;
   width: number;
+}
+
+/** PUT /yards/:id/contact. The own phone number and the consent to show it to members of this yard. */
+export interface Contact {
+  phone: string | null;
+  share: boolean;
 }
 
 /** A car that stands in the yard now. It holds nothing about who reported it. */
@@ -157,6 +164,9 @@ export interface ParkingMark {
   width: number;
   /** The label the owner wrote. null for an unknown car. */
   label: string | null;
+  plate: string | null;
+  /** Of the owner of the car, only for a fresh mark, someone else's car and with the owner's consent. */
+  phone: string | null;
   /** Made by the signed-in account. */
   own: boolean;
   /** Set only on an own mark of a saved car. */
@@ -177,6 +187,8 @@ export interface ParkingState {
   marks: ParkingMark[];
   /** The cars of the signed-in account in this yard. */
   cars: YardCar[];
+  /** The own phone number and consent of the signed-in account. */
+  contact: Contact;
 }
 
 /** POST /yards/:id/parking. A repeated id changes nothing. */
@@ -193,4 +205,8 @@ export interface ParkRequest {
 export interface AddCarRequest {
   label: string;
   size: 'small' | 'medium' | 'large';
+  plate?: string | null;
 }
+
+/** PUT /yards/:id/cars/:carId. Only the sent fields change. */
+export type ChangeCarRequest = Partial<AddCarRequest>;

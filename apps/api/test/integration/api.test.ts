@@ -792,6 +792,61 @@ describe('parking marks', () => {
     assert.equal(await activeRows(), 1);
   });
 
+  test('a phone reaches others only with consent, on a fresh mark of another person, inside the yard', async () => {
+    const yard = await create(fixture('demo'));
+    const other = await create(fixture('demo'));
+    const [owner, viewer] = [await neighbour(yard.id), await neighbour(yard.id)];
+    const put = async (path: string, body: unknown, cookie: string) =>
+      answer(await send('PUT', `/yards/${yard.id}/${path}`, body, cookie));
+    const added = await answer(
+      await send('POST', `/yards/${yard.id}/cars`, { label: 'Blue', size: 'medium', plate: ' ab 12-cd ' }, owner),
+    );
+    const car = added.body.cars[0];
+    assert.equal(car.plate, 'AB 12-CD');
+    const markId = (await park(yard.id, owner, first, car.id)).body.marks[0].id;
+    const seen = async (cookie = viewer) => (await state(yard.id, cookie)).marks[0]!;
+
+    assert.equal((await put('contact', { phone: '+38 (000) 000-00-00', share: false }, owner)).status, 200);
+    assert.equal((await seen()).plate, 'AB 12-CD');
+    assert.equal((await seen()).phone, null);
+    assert.equal((await seen(adminCookie)).phone, null);
+    await put('contact', { phone: '+38 (000) 000-00-00', share: true }, owner);
+    assert.equal((await seen()).phone, '+38 (000) 000-00-00');
+    assert.equal((await seen(owner)).phone, null);
+    assert.equal((await state(yard.id, viewer)).contact.phone, null);
+    assert.doesNotMatch(JSON.stringify(await state(other.id, await neighbour(other.id))), /000-00/);
+
+    await age(markId, 13);
+    assert.equal((await seen()).phone, null);
+    await age(markId, 0);
+    await put('contact', { phone: '', share: true }, owner);
+    assert.equal((await seen()).phone, null);
+    assert.deepEqual((await state(yard.id, owner)).contact, { phone: null, share: true });
+
+    // Another person cannot change the plate, and a wrong value changes nothing.
+    assert.equal((await put('cars/' + car.id, { plate: 'XX' }, viewer)).status, 404);
+    for (const plate of ['<b>', '-- --', 'A'.repeat(17), 5]) {
+      assert.equal((await put('cars/' + car.id, { plate }, owner)).status, 400, String(plate));
+    }
+    for (const phone of ['12345', 'call me', '1'.repeat(16), '+1 2 3 4 5 6 7;x']) {
+      assert.equal((await put('contact', { phone, share: true }, owner)).status, 400, phone);
+    }
+    assert.equal((await put('contact', { phone: '', share: 'yes' }, owner)).status, 400);
+    assert.equal((await seen()).plate, 'AB 12-CD');
+    assert.equal((await put('cars/' + car.id, { plate: null }, owner)).status, 200);
+    assert.equal((await seen()).plate, null);
+
+    // The owner renames and resizes the parked car. Nobody else can.
+    assert.equal((await put('cars/' + car.id, { label: 'Mine now' }, viewer)).status, 404);
+    for (const body of [{}, { label: ' ' }, { label: 'x'.repeat(41) }, { size: 'huge' }, { ownerId: car.id }]) {
+      assert.equal((await put('cars/' + car.id, body, owner)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await seen()).label, 'Blue');
+    assert.equal((await put('cars/' + car.id, { label: ' Green ', size: 'large' }, owner)).status, 200);
+    const { label, length, width } = await seen();
+    assert.deepEqual({ label, length, width }, { label: 'Green', length: 5.2, width: 2 });
+  });
+
   test('of two cars sent to one place only one gets it, and a repeated request changes nothing', async () => {
     const yard = await create(fixture('demo'));
     const [a, b] = [await neighbour(yard.id), await neighbour(yard.id)];
@@ -831,6 +886,8 @@ describe('parking marks', () => {
       'label',
       'length',
       'own',
+      'phone',
+      'plate',
       'width',
     ]);
     for (const action of ['leave', 'confirm'] as const) {

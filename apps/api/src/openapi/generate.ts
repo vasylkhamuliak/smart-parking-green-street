@@ -84,6 +84,20 @@ const operations = {
       errors: [404, 409, 422],
     },
     addCar: { auth: true, body: 'AddCar', response: 'ParkingState', summary: 'Add an own car', errors: [404, 429] },
+    changeCar: {
+      auth: true,
+      body: 'CarChange',
+      response: 'ParkingState',
+      summary: 'Change the name, size or plate of an own car',
+      errors: [404],
+    },
+    contact: {
+      auth: true,
+      body: 'Contact',
+      response: 'ParkingState',
+      summary: 'Save the own phone number and who may see it',
+      errors: [404],
+    },
     removeCar: { auth: true, body: 'Empty', response: 'ParkingState', summary: 'Remove an own car', errors: [404] },
   },
   yards: {

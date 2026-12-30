@@ -16,7 +16,7 @@ export const connect = (connection: string, searchPath?: string) =>
   });
 
 /** The tables that existed while Prisma ran the migrations. */
-const BASELINE = [
+export const BASELINE = [
   '2026_12_30_205353_create_users_table.ts',
   '2026_12_30_205354_create_yards_table.ts',
   '2026_12_30_205355_create_memberships_table.ts',

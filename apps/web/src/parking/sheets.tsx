@@ -1,12 +1,12 @@
 'use client';
-import { useState, type FormEvent } from 'react';
-import { useTranslations } from 'next-intl';
-import { Plus, Trash2 } from 'lucide-react';
-import type { AddCarRequest, ParkingMark, YardCar } from '@spgs/shared';
-import { Dialog } from '../editor/Dialogs';
-import type { ParkingError } from './use-parking';
 
-const SIZES = ['small', 'medium', 'large'] as const;
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChevronRight, Pencil, Phone, Plus } from 'lucide-react';
+import type { AddCarRequest, ChangeCarRequest, Contact, ParkingMark, YardCar } from '@spgs/shared';
+import { Dialog } from '../editor/Dialogs';
+import { AddCar, CarForm, ContactForm, MyDetailsForm, type Save } from './car-forms';
+import type { ParkingError } from './use-parking';
 
 export function useAge(now: number) {
   const t = useTranslations('parking');
@@ -25,41 +25,6 @@ interface Actions {
   close: () => void;
 }
 
-export function AddCar({ busy, add }: { busy: boolean; add: (car: AddCarRequest) => Promise<boolean> }) {
-  const t = useTranslations('parking');
-  const [label, setLabel] = useState('');
-  const [size, setSize] = useState<AddCarRequest['size']>('medium');
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (label.trim())
-      void add({ label: label.trim(), size }).then((saved) => {
-        if (saved) setLabel('');
-      });
-  }
-  return (
-    <form className="add-car" onSubmit={submit}>
-      <label className="field">
-        {t('label')}
-        <input value={label} maxLength={40} required onChange={(e) => setLabel(e.target.value)} />
-      </label>
-      <label className="field">
-        {t('size')}
-        <select value={size} onChange={(e) => setSize(e.target.value as AddCarRequest['size'])}>
-          {SIZES.map((item) => (
-            <option key={item} value={item}>
-              {t(item)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button className="outline-btn" disabled={busy}>
-        <Plus />
-        {t('addCar')}
-      </button>
-    </form>
-  );
-}
-
 /** Which car goes to the chosen space. One button per car, so parking takes one more tap. */
 export function ChooseCar({
   cars,
@@ -71,7 +36,7 @@ export function ChooseCar({
 }: Actions & {
   cars: YardCar[];
   park: (carId: string | null) => void;
-  add: (car: AddCarRequest) => Promise<boolean>;
+  add: Save<AddCarRequest>;
 }) {
   const t = useTranslations('parking');
   const [adding, setAdding] = useState(false);
@@ -98,35 +63,107 @@ export function ChooseCar({
   );
 }
 
+/** A car in the yard: what neighbours see of it, and for its owner the way to change that. */
 export function MarkDetails({
   mark,
-  name,
+  title,
+  space,
   age,
+  car,
+  contact,
   busy,
   error,
   close,
   act,
-}: Actions & { mark: ParkingMark; name: string; age: string; act: (action: 'leave' | 'confirm') => void }) {
+  changeCar,
+  saveContact,
+}: Actions & {
+  mark: ParkingMark;
+  title: string;
+  space: string | null;
+  age: string;
+  /** The own saved car of this mark. */
+  car: YardCar | undefined;
+  contact: Contact;
+  act: (action: 'leave' | 'confirm') => void;
+  changeCar: Save<ChangeCarRequest>;
+  saveContact: Save<Contact>;
+}) {
   const t = useTranslations('parking');
+  const [editing, setEditing] = useState(false);
   return (
-    <Dialog title={name} close={close}>
-      <p>{mark.fresh ? age : `${age}. ${t('stale')}`}</p>
-      {mark.canConfirm && (
-        <button className="outline-btn" disabled={busy} onClick={() => act('confirm')}>
-          {t('still')}
-        </button>
+    <Dialog title={title} close={close}>
+      {(mark.own || mark.plate) && (
+        <p className="car-head">
+          {mark.plate && <span className="plate">{mark.plate}</span>}
+          {mark.own && t('yourCar')}
+        </p>
       )}
-      {mark.canEnd && (
-        <button className="primary" disabled={busy} onClick={() => act('leave')}>
-          {t('leave')}
-        </button>
+      {editing && car ? (
+        <MyDetailsForm
+          car={car}
+          contact={contact}
+          busy={busy}
+          changeCar={changeCar}
+          saveContact={saveContact}
+          done={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          <dl className="facts">
+            {space && (
+              <div>
+                <dt>{t('spot')}</dt>
+                <dd>{space}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t('confirmed')}</dt>
+              <dd>{age}</dd>
+            </div>
+            {car && (
+              <div>
+                <dt>{t('neighbours')}</dt>
+                <dd>{contact.share && contact.phone ? contact.phone : t(contact.phone ? 'hidden' : 'noPhone')}</dd>
+              </div>
+            )}
+          </dl>
+          {!mark.fresh && <p>{t('stale')}</p>}
+          {mark.phone && (
+            <a className="outline-btn call" href={'tel:' + mark.phone.replace(/[^\d+]/g, '')}>
+              <Phone />
+              {t('call', { phone: mark.phone })}
+            </a>
+          )}
+          {!mark.own && !mark.phone && mark.label && mark.fresh && <p>{t('notShared')}</p>}
+          {(mark.canConfirm || mark.canEnd) && (
+            <div className="buttons">
+              {mark.canConfirm && (
+                <button className="outline-btn" disabled={busy} onClick={() => act('confirm')}>
+                  {t('still')}
+                </button>
+              )}
+              {mark.canEnd && (
+                <button className="primary" disabled={busy} onClick={() => act('leave')}>
+                  {t('leave')}
+                </button>
+              )}
+            </div>
+          )}
+          {car && (
+            <button onClick={() => setEditing(true)}>
+              <Pencil />
+              {t('editMine')}
+            </button>
+          )}
+        </>
       )}
       {error && <p role="alert">{t(error)}</p>}
     </Dialog>
   );
 }
 
-/** The same cars as on the plan, as text, and the cars of the signed-in person. */
+/** The same cars as on the plan, as text, and the cars and phone of the signed-in person. */
 export function YardList({
   marks,
   cars,
@@ -135,42 +172,98 @@ export function YardList({
   close,
   open,
   add,
+  changeCar,
+  contact,
+  saveContact,
   remove,
 }: Actions & {
-  marks: { id: string; name: string; age: string; fresh: boolean }[];
-  cars: YardCar[];
+  marks: { id: string; name: string; plate: string | null; detail: string }[];
+  cars: (YardCar & { status: string })[];
   open: (markId: string) => void;
-  add: (car: AddCarRequest) => Promise<boolean>;
+  add: Save<AddCarRequest>;
+  changeCar: (carId: string, change: ChangeCarRequest) => Promise<ParkingError | null>;
+  contact: Contact;
+  saveContact: Save<Contact>;
   remove: (carId: string) => void;
 }) {
   const t = useTranslations('parking');
+  /** One form is open at a time: a car id, a new car or the phone. */
+  const [form, setForm] = useState<string | null>(null);
+  const done = () => setForm(null);
   return (
     <Dialog title={t('list')} close={close}>
-      <h3>{t('standing')}</h3>
-      {marks.length === 0 && <p>{t('empty')}</p>}
-      <ul className="mark-list">
-        {marks.map((mark) => (
-          <li key={mark.id}>
-            <button onClick={() => open(mark.id)}>
-              <span>{mark.name}</span>
-              <small>{mark.fresh ? mark.age : `${mark.age}, ${t('unknown')}`}</small>
+      <section className="group">
+        <h3>{t('standing')}</h3>
+        {marks.length === 0 && <p>{t('empty')}</p>}
+        <ul className="mark-list">
+          {marks.map((mark) => (
+            <li key={mark.id}>
+              <button className="entry" onClick={() => open(mark.id)}>
+                <span>
+                  <span>{mark.name}</span>
+                  <small>{mark.detail}</small>
+                </span>
+                {mark.plate && <span className="plate">{mark.plate}</span>}
+                <ChevronRight />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="group">
+        <h3>{t('cars')}</h3>
+        {cars.length === 0 && <p>{t('noCars')}</p>}
+        <ul className="mark-list">
+          {cars.map((car) => (
+            <li key={car.id}>
+              {form === car.id ? (
+                <CarForm
+                  car={car}
+                  busy={busy}
+                  change={(change) => changeCar(car.id, change)}
+                  remove={() => remove(car.id)}
+                  done={done}
+                />
+              ) : (
+                <div className="entry">
+                  <span>
+                    <span>{car.label}</span>
+                    <small>{car.status}</small>
+                  </span>
+                  {car.plate && <span className="plate">{car.plate}</span>}
+                  <button aria-label={t('editCar', { label: car.label ?? '' })} onClick={() => setForm(car.id)}>
+                    <Pencil />
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {form === 'new' ? (
+          <AddCar busy={busy} add={add} done={done} />
+        ) : (
+          <button className="outline-btn" onClick={() => setForm('new')}>
+            <Plus />
+            {t('addCar')}
+          </button>
+        )}
+      </section>
+      <section className="group">
+        <h3>{t('contact')}</h3>
+        {form === 'phone' ? (
+          <ContactForm busy={busy} contact={contact} save={saveContact} done={done} />
+        ) : (
+          <div className="entry">
+            <span>
+              <span>{contact.phone ?? t('noPhone')}</span>
+              {contact.phone && <small>{t(contact.share ? 'visible' : 'hidden')}</small>}
+            </span>
+            <button className="outline-btn" onClick={() => setForm('phone')}>
+              {t(contact.phone ? 'editPhone' : 'addPhone')}
             </button>
-          </li>
-        ))}
-      </ul>
-      <h3>{t('cars')}</h3>
-      <ul className="mark-list">
-        {cars.map((car) => (
-          <li key={car.id} className="row">
-            <span>{car.label}</span>
-            <div className="spacer" />
-            <button aria-label={t('remove', { label: car.label ?? '' })} disabled={busy} onClick={() => remove(car.id)}>
-              <Trash2 />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <AddCar busy={busy} add={add} />
+          </div>
+        )}
+      </section>
       {error && <p role="alert">{t(error)}</p>}
     </Dialog>
   );

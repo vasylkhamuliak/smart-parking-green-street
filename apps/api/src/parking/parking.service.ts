@@ -3,7 +3,7 @@ import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
 import { CAR_SIZES, carsOverlap, fitsYard, isFresh, spaceUnder, vehicleFootprint, type Yard } from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
-import { invalid, readCar, readPark } from '../envelope.ts';
+import { invalid, readCar, readContact, readPark, readCarChange } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
@@ -17,7 +17,7 @@ export interface Caller {
   role: YardRole;
 }
 
-const carColumns = { id: true, label: true, length: true, width: true } as const;
+const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
 const limitReached = (message: string) => new RequestError(429, 'limit_reached', message);
 
 type Tx = Prisma.TransactionClient;
@@ -30,6 +30,21 @@ const activeMarks = (tx: Tx, yardId: string) =>
     take: YARD_MARKS,
   });
 type Row = Awaited<ReturnType<typeof activeMarks>>[number];
+
+/**
+ * Numbers by car, of other people who let members of this yard see them. Nothing else selects a phone of someone else.
+ */
+async function sharedPhones(tx: Tx, yardId: string, userId: string) {
+  const cars = await tx.car.findMany({
+    where: {
+      yardId,
+      ownerId: { not: userId },
+      owner: { phone: { not: null }, memberships: { some: { yardId, sharePhone: true } } },
+    },
+    select: { id: true, owner: { select: { phone: true } } },
+  });
+  return new Map(cars.map((car) => [car.id, car.owner?.phone ?? null]));
+}
 
 /** The car of a mark as it stands now, against the current plan. */
 function judge(row: Row, yard: Yard, now: number) {
@@ -75,6 +90,11 @@ export class Parking {
       select: carColumns,
       orderBy: { id: 'asc' },
     });
+    const phones = await sharedPhones(tx, yardId, userId);
+    const membership = await tx.membership.findUniqueOrThrow({
+      where: { yardId_userId: { yardId, userId } },
+      select: { sharePhone: true, user: { select: { phone: true } } },
+    });
     const marks = rows.map((row): ParkingMark => {
       const { size, center, headingDeg, fresh } = judge(row, yard, now);
       const own = row.reportedById === userId;
@@ -86,6 +106,8 @@ export class Parking {
         length: size.length,
         width: size.width,
         label: row.car?.label ?? null,
+        plate: row.car?.plate ?? null,
+        phone: (fresh && row.carId && phones.get(row.carId)) || null,
         own,
         carId: own ? row.carId : null,
         confirmedAt: row.confirmedAt.toISOString(),
@@ -94,7 +116,8 @@ export class Parking {
         canConfirm: keeper,
       };
     });
-    return { now: new Date(now).toISOString(), layoutRevision: revision, marks, cars };
+    const contact = { phone: membership.user.phone, share: membership.sharePhone };
+    return { now: new Date(now).toISOString(), layoutRevision: revision, marks, cars, contact };
   }
 
   park(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
@@ -201,7 +224,7 @@ export class Parking {
   }
 
   addCar(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
-    const { label, size } = readCar(body);
+    const { label, size, plate } = readCar(body);
     return this.change(
       yardId,
       async (tx) => {
@@ -209,7 +232,35 @@ export class Parking {
         // A repeated request must not add the car twice.
         if (own.some((car) => car.label === label)) return;
         if (own.length >= MEMBER_CARS) throw limitReached('Too many cars');
-        await tx.car.create({ data: { yardId, ownerId: caller.userId, label, ...CAR_SIZES[size] } });
+        await tx.car.create({
+          data: { yardId, ownerId: caller.userId, label, plate: plate ?? null, ...CAR_SIZES[size] },
+        });
+      },
+      caller,
+    );
+  }
+
+  changeCar(yardId: string, caller: Caller, carId: string, body: unknown): Promise<ParkingState> {
+    const { size, ...named } = readCarChange(body);
+    return this.change(
+      yardId,
+      async (tx) => {
+        const own = { yardId, id: carId, ownerId: caller.userId };
+        const { count } = await tx.car.updateMany({ where: own, data: { ...named, ...(size && CAR_SIZES[size]) } });
+        if (!count) throw notFound();
+      },
+      caller,
+    );
+  }
+
+  contact(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
+    const { phone, share } = readContact(body);
+    const { userId } = caller;
+    return this.change(
+      yardId,
+      async (tx) => {
+        await tx.user.update({ where: { id: userId }, data: { phone } });
+        await tx.membership.update({ where: { yardId_userId: { yardId, userId } }, data: { sharePhone: share } });
       },
       caller,
     );

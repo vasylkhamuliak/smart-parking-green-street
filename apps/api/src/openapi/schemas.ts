@@ -74,7 +74,25 @@ export const schemas = {
     document: ref('Document'),
     warnings: array(ref('Issue')),
   }),
-  YardCar: shape({ id: uuid, label: { anyOf: [text, { type: 'null' }] }, length: number, width: number }),
+  YardCar: shape({
+    id: uuid,
+    label: { anyOf: [text, { type: 'null' }] },
+    plate: { anyOf: [text, { type: 'null' }] },
+    length: number,
+    width: number,
+  }),
+  Contact: shape({ phone: { anyOf: [text, { type: 'null' }] }, share: { type: 'boolean' } }),
+  CarChange: {
+    ...shape(
+      {
+        label: { ...text, minLength: 1, maxLength: 40 },
+        size: oneOf('small', 'medium', 'large'),
+        plate: { anyOf: [text, { type: 'null' }] },
+      },
+      ['label', 'size', 'plate'],
+    ),
+    minProperties: 1,
+  },
   ParkingMark: shape({
     id: uuid,
     center: point,
@@ -82,6 +100,8 @@ export const schemas = {
     length: number,
     width: number,
     label: { anyOf: [text, { type: 'null' }] },
+    plate: { anyOf: [text, { type: 'null' }] },
+    phone: { anyOf: [text, { type: 'null' }] },
     own: { type: 'boolean' },
     carId: { anyOf: [uuid, { type: 'null' }] },
     confirmedAt: instant,
@@ -94,9 +114,13 @@ export const schemas = {
     layoutRevision: integer,
     marks: array(ref('ParkingMark')),
     cars: array(ref('YardCar')),
+    contact: ref('Contact'),
   }),
   Park: shape({ id: uuid, carId: { anyOf: [uuid, { type: 'null' }] }, x: number, y: number, headingDeg: number }),
-  AddCar: shape({ label: { ...text, minLength: 1, maxLength: 40 }, size: oneOf('small', 'medium', 'large') }),
+  AddCar: shape(
+    { label: { ...text, minLength: 1, maxLength: 40 }, size: oneOf('small', 'medium', 'large'), plate: text },
+    ['plate'],
+  ),
   Credentials: shape({
     username: { ...text, maxLength: 254, description: 'A username, or the email of a registered account' },
     password,

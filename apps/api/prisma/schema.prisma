@@ -51,6 +51,8 @@ model User {
   name         String?
   email        String?        @unique
   passwordHash String         @map("password_hash")
+  /// Shown to others only with the consent of a membership.
+  phone        String?
   memberships  Membership[]
   createdYards Yard[]
   sessions     LoginSession[]
@@ -72,6 +74,8 @@ model Membership {
   yardId String   @map("yard_id") @db.Uuid
   userId String   @map("user_id") @db.Uuid
   role   YardRole
+  /// The person lets members of this yard see their phone number.
+  sharePhone Boolean @default(false) @map("share_phone")
   yard   Yard     @relation(fields: [yardId], references: [id], onDelete: Cascade)
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -119,6 +123,7 @@ model Car {
   yardId   String           @map("yard_id") @db.Uuid
   id       String           @default(uuid()) @db.Uuid
   label    String?
+  plate    String?
   length   Float
   width    Float
   ownerId  String?          @map("owner_id") @db.Uuid

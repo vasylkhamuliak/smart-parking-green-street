@@ -11,7 +11,7 @@ Reviewed: 2026-12-30, stage 01. Update it at the end of every stage with new dat
 | Correctness of the plan | A silent change could send a driver into a closed exit |
 | The repository and the owner's accounts | A leaked secret or a malicious dependency reaches everything else |
 
-The database holds plans, local accounts, yard memberships, cars and parking session records. It contains no license plate or contact fields. The real yard lives outside Git in `private-yard/`.
+The database holds plans, local accounts, yard memberships, cars and parking session records. A car may hold a license plate, which members of its yard see. An account may hold a phone number; the server sends it to another member only when the owner turned sharing on for that yard, and only with a fresh mark of the owner's car. Neither is logged. The real yard lives outside Git in `private-yard/`.
 
 ## Who could attack
 
