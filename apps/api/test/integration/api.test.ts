@@ -270,12 +270,14 @@ describe('errors', () => {
   });
 
   test('400 for keys that could change object prototypes', async () => {
-    const text = JSON.stringify({ document: fixture() });
+    // Written as text, because an object literal would set the prototype instead of a key.
+    const { yard } = fixture();
+    const fields = JSON.stringify(yard).slice(1);
     for (const key of ['__proto__', 'constructor']) {
-      const top = await call('POST', '/yards', undefined, text.replace('{', `{"${key}":{"admin":true},`));
-      assertError(top, 400, 'invalid_request');
-      const nested = await call('POST', '/yards', undefined, text.replace('"yard":{', `"yard":{"${key}":{"a":1},`));
-      assertError(nested, 422, 'invalid_yard');
+      const top = `{"${key}":{"admin":true},"document":{"yard":{${fields}}}`;
+      assertError(await call('POST', '/yards', undefined, top), 400, 'invalid_request');
+      const nested = `{"document":{"yard":{"${key}":{"admin":true},${fields}}}`;
+      assertError(await call('POST', '/yards', undefined, nested), 422, 'invalid_yard');
     }
     assert.deepEqual((await call('GET', '/yards')).body, []);
   });
