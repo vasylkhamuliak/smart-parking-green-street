@@ -77,6 +77,8 @@ for (const system of ['light', 'dark'] as const)
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-theme', value: '"><b>', url: baseURL! }]);
+  // With a saved yard this address moves on to its map, in the middle of the check.
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
   await page.goto('/yards');
   await expectTheme(page, 'light');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');

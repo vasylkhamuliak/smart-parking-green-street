@@ -53,6 +53,8 @@ for (const [browser, language] of [
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-locale', value: 'xx', url: baseURL! }]);
+  // With a saved yard this address moves on to its map, in the middle of the check.
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
   await page.goto('/yards');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 });
