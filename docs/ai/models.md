@@ -15,11 +15,12 @@ Worker settings do not change the coordinator's model.
 | Three.js, geometry, complex frontend work | codex | gpt-6.3-astra | medium |
 | Independent review of significant implementation changes | codex | gpt-6.3-astra | medium |
 | Independent review of Codex implementation | claude | claude-sonnet-5-6 | medium |
-| Ordinary stage security diff | claude | claude-sonnet-5-6 | medium |
-| Full security checkpoint or high-risk diff | claude | claude-opus-5-6 | high |
-| Second opinion on security | codex | gpt-6.3-astra | high |
+| Exceptional, explicitly scoped security diff | claude | claude-sonnet-5-6 | medium |
+| Unresolved serious risk in the changed functionality | claude | claude-opus-5-6 | high |
+| Second opinion, only when justified or requested | codex | gpt-6.3-astra | high |
 
-The [security guide](security.md) explains the scope, effort and when the second opinion is required.
+The [security guide](security.md) makes scans optional and limits them to changed functionality and files.
+Do not start a model scan unless every relevant quota window exceeds 30% and the planned work can finish above 20%.
 
 ## Decision order
 

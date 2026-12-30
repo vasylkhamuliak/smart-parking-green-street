@@ -32,7 +32,7 @@ The first module, the Parking Layout Editor, works:
 
 Planned: accounts, the residents' map with parking sessions, statistics in Python, a 3D view and
 photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
-Every new stage will end with a [security check](docs/ai/security.md). See the [roadmap](docs/roadmap.html), which opens
+Every stage applies [secure coding and focused checks](docs/ai/security.md); separate model scans are optional and limited to stage changes. See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
 **Stack:** TypeScript, Next.js, React, NestJS, Prisma, PostgreSQL, Docker Compose, Playwright.

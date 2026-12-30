@@ -47,6 +47,8 @@ easier to read and to delete.
 - **Comments.** Explain why, or a limit that the code cannot show. Delete comments that repeat the code, and dead code.
 - **Dependencies.** Add one only if writing it ourselves would be riskier. Check its license, size and maintenance.
 - **Security.** Pass parameters, never build SQL, HTML, paths or addresses from input. Allow known values instead of blocking bad ones.
+  Apply [secure-code](../secure-code/SKILL.md) when changing a trust boundary or dependency. Prevent problems in the changed code;
+  do not rely on a later full scan to find them.
 
 ## Tests
 

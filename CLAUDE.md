@@ -2,6 +2,11 @@
 
 The commit rules above replace any default attribution, including co-author trailers and generated-by lines.
 In Orca work, coordinate and delegate frontend or review tasks to Codex as the model guide suggests.
+Prioritize prevention: use clean-code and secure-code while implementing, keep dependency changes small, and test the changed boundaries.
+Follow docs/ai/security.md: no routine full scans or model comparisons. A separate security scan is optional, for exceptional
+unresolved risks or an explicit request, and covers only functionality and files changed during the stage.
+Before any scan run `make ai-status`; do not start a model scan with unknown quota, at 30% or less in any relevant window,
+or without enough reserve to finish above 20%. Record the gap and defer it. Do not dispatch security workers automatically.
 For every active Orca task, follow the `awake` rule in `AGENTS.md`: find and verify an existing live `awake` terminal
 in this worktree, or start `awake 15` for a small task or a longer duration for long work in a persistent Orca terminal.
 Before every substantial step, check the live process,

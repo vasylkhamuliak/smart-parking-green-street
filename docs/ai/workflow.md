@@ -32,7 +32,9 @@ reference. Involve Codex through Orca workers.
    Retry once. Without reliable data, report a blocker. If neither provider has a reserve,
    save the state and report the reset time.
 7. Run the relevant checks, go through the review findings and fix the confirmed problems.
-   At the end of a stage, run the [security check](security.md).
+   At the end of a stage, follow the [security policy](security.md): prevention, relevant dependency audits and tests first.
+   Separate model scans are optional and exceptional, cover only changed functionality and files, and require a fresh quota
+   check with more than 30% in every relevant window and enough reserve to finish above 20%. Do not start a scan otherwise.
    Report the result, the checks and specific remaining blockers.
 
 ## Branches and review

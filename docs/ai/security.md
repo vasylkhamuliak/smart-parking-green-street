@@ -1,127 +1,80 @@
-# Security checks
+# Security policy
 
-Every stage of the [roadmap](../roadmap.html) from 00.6 ends with a security check of that stage's changes and affected
-trust boundaries. A stage is not complete while a confirmed critical or high finding is open. No scan proves that
-vulnerabilities are absent, so the check combines several methods.
+Prevent problems while writing code. Use [clean-code](../../.claude/skills/clean-code/SKILL.md) for implementation and
+[secure-code](../../.claude/skills/secure-code/SKILL.md) at trust boundaries. Validate untrusted inputs on the server, authorize
+each object, use parameterized queries and escaped text, bound expensive work, keep secrets out of logs, and add focused
+tests for concrete rejection and permission cases. A later scan is not a substitute for these controls.
 
-## Choose the scope before starting a model scan
+## Finish a stage with proportionate checks
 
-- **Ordinary stage:** compare the completed branch with its base. Review every changed security-relevant file, including
-  configuration and deleted files, and follow affected callers, shared rules and trust boundaries far enough to judge the
-  change. Use Claude Security's branch or commit change scan, or Codex Security's `security-diff-scan`. Do not request a
-  whole-repository scan merely because a stage ended. Record the base and head commits and what related code was examined.
-- **Full checkpoint:** scan the whole repository at stage 00.6, stage 08, stage 09 and before the pilot opens. Reuse a
-  completed full scan as the baseline for later diff checks. Do not repeat it for unchanged code after every stage.
-- **Expand scope:** inspect an unchanged area when the stage changes a shared validator, authentication or authorization,
-  a data format, dependency, build or deployment setting, or a trust boundary that area relies on. Run another focused
-  scan for that area if a diff scan cannot establish the effect. Escalate to a full scan only when affected areas cannot
-  be bounded, the baseline has material coverage gaps, or the owner explicitly asks for one. State the reason first.
-- **Small low-risk change:** for copy, styling or documentation with no executable behavior, inspect the diff and its
-  security implications; skip the multi-agent model scan unless the change alters deployment, dependencies or exposed
-  data. Review changes to security instructions for consistency with the actual tools. Record the decision. CI and
-  relevant local checks still apply.
-- **Quota:** run `make ai-status` before each model scan. Use medium effort for an ordinary diff scan; use high only for
-  sign-in, permissions, uploads, deployment, secrets, an unresolved attack path or a full checkpoint. Start one scan at a
-  time, read its coverage and findings, and decide whether a second pass is justified. Do not use the expensive
-  `--change-scan-effort high` setting by default. Follow the 30% and 20% reserve rules in [workflow](workflow.md).
+1. Inspect the stage diff, including configuration and deleted code. Record the base and head commits and the changed
+   functionality. Update the relevant [threat-model](../architecture/threat-model.md) section only when its assumptions change.
+2. For changed dependency manifests or lockfiles, review resolved versions, peer compatibility, origins and lifecycle scripts.
+   Run `npm audit --audit-level=high` for the root or `npm audit --audit-level=high --prefix tools/lint` for the separate lint
+   lockfile. An audit checks known advisories; it does not certify that a package is free of malware or defects.
+3. Read relevant findings already available for this branch. Confirm them from the named code or configuration; use a small
+   harmless local regression test when necessary. Do not mix planted benchmark defects into application findings.
+4. Fix confirmed critical and high findings before closing a stage. Fix smaller findings when the benefit justifies the
+   change; otherwise record the reason and target stage in the threat model. Rerun only affected checks after fixes.
+5. Keep normal CI dependency, CodeQL and image checks and GitHub secret scanning. They cost no model tokens. Their automatic
+   repository or dependency-graph coverage does not authorize a separate broad model scan.
+6. Record checks, results, limitations and any decision to skip a separate scan. A stage can finish without a model scan;
+   no stage finishes with a confirmed open critical or high finding.
 
-## Check at the end of a stage
+## Exceptional model scans
 
-1. **Threats.** Update the [threat model](../architecture/threat-model.md) only for new or changed data, roles, entry
-   points and trust boundaries. The last task of each stage lists what to try.
-2. **Automated checks.** For changed manifests or lockfiles, inspect the dependency diff and run
-   `npm audit --audit-level=high` for the root lockfile or `npm audit --audit-level=high --prefix tools/lint` for its
-   separate lockfile. Run the complete local `make security-scan` at full checkpoints, when a
-   cross-cutting change needs it, or to investigate a relevant CI finding. CI still checks dependencies, CodeQL,
-   and container images across the repository on each PR and weekly; GitHub secret scanning is separate. Inspect their
-   results and failures.
-3. **Tests.** Permission rules get API tests: another yard, another person's car, no session, a wrong role, a repeated request.
-4. **Model scan.** Commit the stage in its branch and, when required by the scope above, scan its diff in a new session
-   that did not write the code. Give it the relevant threat-model section and exact base/head commits. Settings are below.
-5. **Second model.** Required for sign-in, permissions, uploads, deployment and secrets, and for the full scans.
-   Optional for other stages.
-6. **Triage.** Confirm each finding in the code or with a harmless local test. Fix critical and high ones and add a regression test.
-   Fix medium and low ones, or record the reason and a target stage.
-7. **Repeat** the affected checks after the fixes. Record the commit, tools, the model that actually ran, the results and gaps.
+A separate security scan is optional. Use one only for an unresolved serious risk in the changed functionality, a relevant
+existing finding that focused checks cannot settle, or an explicit request. Do not start workers or compare models merely
+because a stage ended. Full repository scans are not scheduled for stages 00.6, 08, 09 or the pilot.
 
-The owner authorized the stage security checks, including model scans when the chosen scope requires them, so they need
-no separate permission. Model scans run several agents and use subscription quota. Run `make ai-status` first and follow
-the limits in the [workflow](workflow.md).
+- Limit each scan to functionality and files changed during that stage, using exact base/head commits and an explicit path
+  list. Do not discover unrelated issues in unchanged areas. If the claim cannot be settled within that scope, record the
+  missing evidence rather than expanding silently. A full scan requires a new explicit request from the owner.
+- Run `make ai-status` before every scan, including a retry or second opinion. Read all relevant short, weekly and model
+  windows and check that the account matches the one Orca uses. If data is unknown, retry once; do not start without reliable data.
+- Do not start a model scan at 30% or less in any relevant window, or when the planned scan and checkpoint cannot reasonably
+  finish above the 20% reserve. Defer it, record the reason and reset time, and offer an eligible provider if needed.
+  Follow the [workflow](workflow.md) for checkpoints and handover; never spend the reserve on another scan.
+- Use one bounded pass at medium effort. High effort and a second opinion need a concrete unresolved reason. Read the short
+  report first; inspect full evidence only for relevant findings. Reuse evidence for the same revision. Never restart a
+  cancelled full scan or comparison automatically after a quota reset.
+- Use the available Claude Security change-scan or Codex Security `security-diff-scan` tools only for the selected scope.
+  The [model guide](models.md) supplies preferences if a scan is justified; it is not a requirement to run one.
 
-## Models and tools
+## Tools and privacy
 
-| Role | Model and effort | Tool |
-| --- | --- | --- |
-| Ordinary change scan | Claude Sonnet 5.6, medium | [Claude Security plugin](https://code.claude.com/docs/en/claude-security), `/claude-security scan my branch`, or Codex Security `security-diff-scan` when Claude is unavailable |
-| Full checkpoint or high-risk change | Claude Opus 5.6, high | Claude Security plugin, with the full repository or the named high-risk diff as scope |
-| Required second opinion | GPT-6.3 Astra, high | [Codex Security plugin](https://learn.chatgpt.com/docs/security/plugin), using the same scope |
-| When Claude quota is low | Claude Sonnet 5.6, high only for high-risk work | The same Claude plugin, chosen with `/model` |
-| Small diff between stages | The current model | `/security-review` |
+`make security-scan` is a manual full diagnostic left available only for an explicit full-scan request. It starts
+digest-pinned Semgrep and Gitleaks containers and audits both npm lockfiles. Do not run it as a routine stage check;
+a dependency audit alone does not need Semgrep, a history scan or a model.
 
-The reasons are in [model research](model-research.md). On macOS the Claude plugin runs inside a session only. It adds about 1,900 tokens to
-every session, so switch it off between scans: `claude plugin disable claude-security@claude-plugins-official`, then `enable` before the next one.
-Its report goes to a `CLAUDE-SECURITY-*` directory, which Git ignores.
+Semgrep downloads registry rule packs; these can change independently of the pinned engine. Metrics and version checks
+are disabled. npm audit sends dependency metadata to the npm registry. Semgrep and npm use a temporary copy of tracked
+working files, including uncommitted edits, excluding private-yard, environment files, untracked files and symbolic links.
+Gitleaks reads the selected commit's ancestry with networking disabled and redacted output; it does not cover uncommitted
+secrets or other branches.
 
-Claude Security offers branch and commit change scans and focused area scans. Check the coverage section after each
-run: a diff scan may need supporting code to prove whether an issue is exploitable. The plugin's `high` effort and
-`--change-scan-effort high` are different settings; the latter adds more agents and can cost several times more.
+Reports remain in ignored `security-report/`: a short summary, SARIF and npm JSON. A new full diagnostic replaces them.
+Terminal output contains counts and failure status only. Exit 1 means a scanner failed or a report is incomplete; exit 0
+means tools ran, including runs with findings. Parser notifications marked `scan-coverage` and default tool exclusions
+limit coverage. Neither a successful command nor zero findings proves that vulnerabilities are absent.
 
-- The Claude plugin needs the Workflow tool. A chat inside Orca does not have it. Start a separate session there with
-  `claude --model claude-opus-5-6 --effort high --settings '{"enableWorkflows":true}'`.
-- Scan a clean worktree. It has no `private-yard/` and no `.env`, and work in the main directory does not disturb the scan.
-- The Codex Security plugin is installed (0.1.34), but on 30 December 2026 GPT-6.3 Astra declined to scan this project before it read any
-  file. Then try GPT-6.2 Astra and GPT-6.2 Sol with the same request, by the [fallback rule](models.md#decision-order).
-  The plugin names [Daybreak access](https://chatgpt.com/cyber) as the official program for security work. Whether it changes the
-  answer is not tested. If every version declines, report the second opinion as missing.
+Test only the local test stack and, from stage 09, our own server. Use fictional data. Exclude `private-yard/`, environment
+files, credentials and real activity. Keep unremediated reports out of Git, PRs, issues and CI logs. Review proposed patches;
+never apply them automatically. Keep the existing planted-error worktree private and delete it only after the owner's
+confirmation. The cancelled benchmark is not a production security assessment.
 
-## Prevent problems while writing code
+## Stage 00.6 closeout
 
-Apply [secure-code](../../.claude/skills/secure-code/SKILL.md) before changing an input, permission, output, dependency,
-file or external service boundary. The existing [clean-code](../../.claude/skills/clean-code/SKILL.md) and
-[feature-test](../../.claude/skills/feature-test/SKILL.md) skills cover separation of rules and behavior tests.
-Claude's [security-guidance plugin](https://code.claude.com/docs/en/security-guidance) is an optional in-session layer:
-its per-edit pattern check uses no model calls, while end-of-turn and commit reviews use additional Claude quota.
-Do not enable its model-backed hooks automatically during a full scan. Codex Security's `security-diff-scan`,
-`triage-finding` and `resolve-dependency-alert` help with review and response; they do not replace safe coding or
-dependency checks before installation.
+On 30 December 2026 the owner cancelled the unfinished full scan and model comparison to conserve quota. The final scope
+is dependency health and triage of existing application-branch findings. Intermediate Claude artifacts are not a finished
+assessment; the fallback report covers deliberately planted defects and supplies no measured comparison winner.
 
-| Stack | Boundary to check while building |
-| --- | --- |
-| Now: Next.js, React, NestJS, Prisma, PostgreSQL, JSON yards | Client/server data exposure, HTML/SQL injection, request validation, yard ownership and concurrency |
-| Stage 03–04: FastAPI, Python, Redis, WebSockets | Package provenance, service isolation, message authorization, untrusted serialized data and connection expiry |
-| Stage 05–07: Three.js, forecasting, photos, local S3/SQS-compatible services | Bounded geometry and model inputs, image type/size/metadata, object access and forged queue messages |
-| Stage 09–11: AWS and Telegram | IAM, buckets, secrets, signed callbacks, one-time linking codes and data sent to the right chat |
+The dependency update repairs the known moderate minimatch advisory in Nest CLI without a major upgrade and pins its
+schematics to the compatible 12.0 line. Official GitHub Actions are pinned to the commits resolved from their existing v7
+tags. No new model scan is required for this closeout. The [threat model](../architecture/threat-model.md) records the
+dependency decisions, existing warnings and accepted coverage gaps.
 
-## Rules
-
-- Test only the local stack and, from stage 09, our own server. Never test services or accounts of other people.
-- The repository is public. Keep reports out of Git, issues, pull requests and CI logs until the problem is fixed.
-  For the same reason, model scans run locally and not in GitHub Actions.
-- Exclude `private-yard/`, `.env` files and real data from scans and prompts. Use fictional yards and accounts.
-- Review every suggested patch like any other change. Do not apply patches automatically.
-- Planted mistakes for comparing models stay in a local branch that is never pushed.
-
-## Local scanners and token budget
-
-Run `make security-scan` from the repository root with Node, npm and Docker available. It starts digest-pinned Semgrep and
-Gitleaks containers and audits both npm lock files. The first run downloads the images. Semgrep downloads the registry packs
-`p/typescript`, `p/react`, `p/nodejs`, `p/owasp-top-ten`, `p/dockerfile` and `p/github-actions`; these rules can change independently
-of the pinned engine. Metrics and version checks are disabled. npm audit sends dependency metadata to the npm registry.
-
-Semgrep and npm receive a temporary copy of tracked working files, including uncommitted edits; untracked files, private-yard,
-environment files and symbolic links are excluded. Gitleaks reads the selected commit's ancestry from the local Git database,
-with networking disabled and redacted output. It does not cover uncommitted secrets, other branches or deleted remote history.
-Never run this command on the deliberately vulnerable comparison branch as evidence about the application branch.
-
-Reports stay in ignored `security-report/`: `summary.md`, two SARIF files and two npm JSON reports. Each run replaces the previous
-report. Terminal output contains counts and failure status only; do not copy detailed reports into CI or public discussions.
-Exit 1 means a scanner failed or its report is incomplete; exit 0 means the scanners ran, even when findings need triage.
-It does not mean the stage is secure or complete. Commands time out after ten minutes; network and Docker failures are blockers.
-Parser warnings appear as `scan-coverage` entries in the summary. Check those and SARIF notifications before claiming coverage;
-the scanners also skip unsupported files and Semgrep's default exclusions. Partial parser coverage is not a clean bill of health.
-
-Read the short summary first, group duplicate findings, and open full reports and nearby code only when needed to confirm a
-finding. Reuse evidence for the same commit and rerun affected tools after changes. Keep worker scopes bounded and send paths,
-decisions and check results rather than whole transcripts. Token economy is secondary to coverage and confirmation: local
-scanners do not replace the threat model, required independent reviews, full scans or comparison of models.
-Run `make ai-status` before starting each scan and follow the 20% handover threshold in the [workflow](workflow.md).
+Local verification after the dependency changes: both npm audits report zero known vulnerabilities; the installed dependency
+tree has no reported peer or missing-package problems; `make check`, 19 API tests and 69 browser tests pass. Local documentation
+links and roadmap script syntax pass. CI and container vulnerability checks were not rerun for this revision, and no package
+provenance or malware audit was performed. These results establish the tested behavior and known-advisory status only.

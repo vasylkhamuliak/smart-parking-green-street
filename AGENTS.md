@@ -56,21 +56,26 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
 - Check git status first and preserve other people's changes. Read only the files the task needs.
 - For code questions use [CodeGraph](.claude/skills/codegraph/SKILL.md) before grep or reading whole files.
   Run `make codegraph` after a branch switch or large edits.
-- Do not start other agents without a request. Security scans are requested, with the agents they start.
+- Do not start other agents without a request. Security scans and extra reviewers are not routine stage requirements.
   In a handoff give the objective, changed files, checks and next step, without secrets, private data or the chat transcript.
 - Write a [spec](.claude/skills/spec/SKILL.md) before a new module, route, table, permission or save-format change.
   Cover the API with [feature-test](.claude/skills/feature-test/SKILL.md) and look for missed failures with
   [test-edge-cases](.claude/skills/test-edge-cases/SKILL.md).
-- Before changing a trust boundary or adding a dependency, apply [secure-code](.claude/skills/secure-code/SKILL.md).
+- Write clean and secure code from the start: apply [clean-code](.claude/skills/clean-code/SKILL.md) for implementation and refactoring,
+  and [secure-code](.claude/skills/secure-code/SKILL.md) for inputs, permissions, outputs, dependencies and other trust boundaries.
+  Prefer validation, safe APIs, small dependency diffs and focused regression tests over later broad scans.
 - Run what the change affects: `make check` (types, lint, unit tests), `make test-api`, `make test-e2e`. `make up` starts the application.
   After documentation changes check local links.
 - At the end of a stage:
   1. one browser pass with [playwright-check](.claude/skills/playwright-check/SKILL.md) after major or important frontend changes, not after every edit;
   2. after major frontend changes `make screenshot`, and `make video` if a shown flow changed. Never use the development database.
      Look at the results, and fix visible defects or add them to the roadmap. Adapt `scripts/screenshot.mjs` when the main screen changes;
-  3. the [security check](docs/ai/security.md): review the stage diff and affected trust boundaries; run a whole-repository
-     model scan only at its named checkpoints or when a change makes the earlier baseline unreliable. A stage with a
-     confirmed open critical or high finding is not complete.
+  3. follow the [security policy](docs/ai/security.md): inspect the stage diff and relevant existing findings, audit changed
+     dependency lockfiles, and run affected tests. A separate model scan is optional and reserved for exceptional unresolved
+     risks or an explicit request. Scope it only to functionality and files changed in that stage; do not scan unchanged areas.
+     Run `make ai-status` before any scan. Do not start a model scan at 30% or less in any relevant quota window, with unknown
+     quota, or without enough reserve to finish above 20%. Record the skipped scan and reason. No routine full-repository scans
+     or model comparisons. A stage with a confirmed open critical or high finding is not complete.
 - In Orca, keep the Mac awake throughout active work, including short multi-step tasks. At the start, use
   `orca terminal list --json` to look for a live `awake` terminal in this worktree and confirm its `awake` process and
   `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 15` for a small
