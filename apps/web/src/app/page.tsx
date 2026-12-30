@@ -1,4 +1,5 @@
-import { Workspace } from '../editor/Workspace';
+import { Home } from '../editor/Home';
+
 export default function Page() {
-  return <Workspace />;
+  return <Home />;
 }

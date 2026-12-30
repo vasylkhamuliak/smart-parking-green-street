@@ -33,7 +33,7 @@ test.describe('an unknown address', () => {
   test.use({ allowedErrors: [/404/], colorScheme: 'dark' });
   test('shows our own page, and the policy blocks nothing on it', async ({ page }) => {
     // The start page opens the last saved yard, and other tests save yards at the same time.
-    await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
     expect((await page.goto('/nothing/here'))!.status()).toBe(404);
     await expect(page.getByRole('heading', { name: uk.notFound.title })).toBeVisible();
     await button(page, uk.header.light).click();

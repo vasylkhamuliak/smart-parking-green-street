@@ -77,7 +77,7 @@ for (const system of ['light', 'dark'] as const)
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-theme', value: '"><b>', url: baseURL! }]);
-  await page.goto('/');
+  await page.goto('/yards');
   await expectTheme(page, 'light');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
@@ -103,8 +103,8 @@ test('switching keeps unsaved edits, history, selection and the map position', a
 });
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
-  await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
-  await page.goto('/');
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
+  await page.goto('/yards');
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
   await button(page, uk.newYard.submitPoints).click();
@@ -167,11 +167,11 @@ for (const theme of ['light', 'dark'] as const)
         };
         let release = () => {};
         const held = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/api/yards', async (route) => {
+        await page.route('**/api/yards{,?*}', async (route) => {
           await held;
-          await route.fulfill({ json: [] });
+          await route.fulfill({ json: { items: [], nextAfter: null } });
         });
-        await page.goto('/');
+        await page.goto('/yards');
         await expectTheme(page, theme);
         await readable('loading');
         release();
@@ -198,8 +198,8 @@ for (const theme of ['light', 'dark'] as const)
         await page.getByTestId('notices').click();
         await readable('list of warnings');
         await button(page, uk.app.close).click();
-        await page.unroute('**/api/yards');
-        await page.route('**/api/yards', (route) => route.fulfill({ status: 503, json: {} }));
+        await page.unroute('**/api/yards{,?*}');
+        await page.route('**/api/yards{,?*}', (route) => route.fulfill({ status: 503, json: {} }));
         await button(page, uk.header.save).click();
         await expect(page.locator('.failure')).toBeVisible();
         await readable('failed save');

@@ -37,7 +37,7 @@ describe('history', () => {
     expect(reducer(edited, { type: 'saving' })).toBe(edited);
     const done = reducer(edited, {
       type: 'saved',
-      record: { document: doc, id: 'remote', revision: 1, createdAt: '', updatedAt: '', warnings: [] },
+      record: { document: doc, role: 'ADMIN', id: 'remote', revision: 1, createdAt: '', updatedAt: '', warnings: [] },
     });
     expect(dirty(done)).toBe(true);
     expect(forServer(done).snapshot?.yardId).toBe('remote');

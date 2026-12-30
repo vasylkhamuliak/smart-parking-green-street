@@ -249,7 +249,8 @@ export function Canvas({ state, send, ref, cancel }: Props) {
         </div>
       )}
       <div className="map-bottom">
-        <div className="scale" style={{ width: scale * view.scale }}>
+        {/* Set from the script: the page policy blocks a style attribute in server-rendered HTML. */}
+        <div className="scale" ref={(node) => void node?.style.setProperty('width', scale * view.scale + 'px')}>
           <span>{numbers.scale(scale)}</span>
         </div>
         <div className="zoom floating">

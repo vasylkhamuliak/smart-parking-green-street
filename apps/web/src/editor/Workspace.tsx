@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
-import type { StoredYard, YardListItem } from '@spgs/shared';
+import type { StoredYard, YardPage, YardRole } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
 import { demoYard } from './demo';
@@ -14,6 +15,7 @@ import { address } from './view';
 export interface Source {
   doc: YardDocument;
   revision: number;
+  role?: YardRole;
   warnings: Issue[];
   /** The untouched demo can be closed without a question. */
   demo?: boolean;
@@ -21,7 +23,16 @@ export interface Source {
 
 type Failure = 'notFound' | 'failed' | 'unreadable' | Issue[];
 
-export function Workspace({ id }: { id?: string }) {
+export function Workspace({
+  id,
+  accountMenu,
+  blocked,
+}: {
+  id?: string;
+  /** Shown instead of the ways to create a yard, to an account without that right. */
+  blocked: ReactNode;
+  accountMenu: (yardId: string, canLeave: () => boolean) => ReactNode;
+}) {
   const t = useTranslations();
   const [source, set] = useState<Source | null>(null);
   const [key, reset] = useState(0);
@@ -36,10 +47,10 @@ export function Workspace({ id }: { id?: string }) {
   const changed = useRef(false);
   const request = useRef<AbortController | null>(null);
   const guard = () => !changed.current || window.confirm(t('app.discard'));
-  function activate(doc: YardDocument, revision = 0, warnings: Issue[] = [], demo = false) {
+  function activate(doc: YardDocument, revision = 0, warnings: Issue[] = [], demo = false, role?: YardRole) {
     request.current?.abort();
     request.current = null;
-    set({ doc, revision, warnings, demo });
+    set({ doc, revision, warnings, demo, ...(role && { role }) });
     reset((k) => k + 1);
     changed.current = false;
     show(null);
@@ -62,13 +73,13 @@ export function Workspace({ id }: { id?: string }) {
         return r.json();
       };
       if (!target) {
-        const list: YardListItem[] = await get('/api/yards');
-        target = list[0]?.id;
+        const page: YardPage = await get('/api/yards?recent=1');
+        target = page.items[0]?.id;
         if (!target) return;
       }
       const record: StoredYard = await get('/api/yards/' + encodeURIComponent(target));
       if (signal.aborted) return;
-      activate(record.document, record.revision);
+      activate(record.document, record.revision, [], false, record.role);
       address(record.id);
     } catch (e) {
       if (!signal.aborted) {
@@ -151,6 +162,7 @@ export function Workspace({ id }: { id?: string }) {
           key={key}
           source={source}
           busy={busy}
+          accountMenu={(yardId) => accountMenu(yardId, guard)}
           changed={changed}
           open={(id) => {
             select(id);
@@ -167,17 +179,21 @@ export function Workspace({ id }: { id?: string }) {
       ) : (
         <>
           <header>
-            <strong>{'Green Street'}</strong>
+            <Link className="brand" href="/">
+              {'Green Street'}
+            </Link>
+            <div className="spacer" />
             <ThemeSwitch />
             <LanguageSwitch />
+            {accountMenu('', guard)}
           </header>
           <section className="start">
             {busy ? (
               <p role="status">{t('app.loading')}</p>
             ) : (
               <div>
-                <h1>{t(loadFailed ? 'yards.title' : 'start.first')}</h1>
-                <Start {...actions} />
+                <h1>{t(loadFailed || blocked ? 'yards.title' : 'start.first')}</h1>
+                {blocked ?? <Start {...actions} />}
                 {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
               </div>
             )}
@@ -204,6 +220,7 @@ export function Workspace({ id }: { id?: string }) {
       {modal === 'list' && (
         <Yards
           {...actions}
+          blocked={blocked}
           id={current}
           close={() => show(null)}
           open={(id) => {

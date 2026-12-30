@@ -52,21 +52,29 @@ export async function saveYard(
     if (response.status !== 409) return { type: 'failed', failure: await readError(response), uncertain };
 
     reading = true;
-    const latest = await fetch(url, { cache: 'no-store', signal });
+    const failure = await readError(response);
+    const recordUrl = failure.currentId ? '/api/yards/' + encodeURIComponent(failure.currentId) : url;
+    const latest = await fetch(recordUrl, { cache: 'no-store', signal });
     if (!latest.ok) return { type: 'failed', failure: await readError(latest), uncertain };
     const record: StoredYard = await latest.json();
     const content = canonical(record.document);
-    if (content === canonical(document)) return { type: 'saved', record };
+    function atStoredId(doc: YardDocument): YardDocument {
+      return {
+        yard: { ...doc.yard, id: record.id },
+        ...(doc.snapshot && { snapshot: { ...doc.snapshot, yardId: record.id } }),
+      };
+    }
+    if (content === canonical(atStoredId(document))) return { type: 'saved', record };
 
     // Only a confirmed earlier write lets us advance without asking. A concurrent
     // change during this PUT is checked again, without reusing that permission.
-    if (uncertain.some((previous) => canonical(previous) === content)) {
-      const next = await saveYard(document, record.revision, [], signal);
+    if (uncertain.some((previous) => canonical(atStoredId(previous)) === content)) {
+      const next = await saveYard(atStoredId(document), record.revision, [], signal);
       return next.type === 'failed' ? { ...next, adopted: record } : next;
     }
     return {
       type: 'failed',
-      failure: { code: 'revision_conflict', currentRevision: record.revision, message: '' },
+      failure: { code: 'revision_conflict', currentId: record.id, currentRevision: record.revision, message: '' },
       uncertain: [],
     };
   } catch {

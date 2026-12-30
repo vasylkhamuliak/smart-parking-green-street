@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
@@ -11,23 +20,27 @@ import { Inspector } from './Inspector';
 import { Toolbar } from './Toolbar';
 import { locate } from './issues';
 import { base, boundary, remove, translate, type Target } from './objects';
+import { translateDemo } from './demo';
 import { dirty, forServer, initial, reducer } from './state';
 import type { Source } from './Workspace';
 import { address } from './view';
 
 interface Props {
   source: Source;
+  guest?: boolean;
+  accountMenu: (yardId: string) => ReactNode;
   busy: boolean;
   changed: RefObject<boolean>;
   open: (id: string) => void;
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, guest = false }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
+  const readOnly = guest || source.role === 'RESIDENT';
   const drawingTool = tool !== 'select' && tool !== 'pan';
   const canvas = useRef<Controls>(null);
   const active = useRef(false);
@@ -49,7 +62,13 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
       : validation.errors;
   const notices = [...blocking, ...validation.warnings, ...(revision ? [] : source.warnings)];
   const unsaved = dirty(state);
-  const untouched = !!source.demo && doc === source.doc && !revision && !state.uncertain.length;
+  const untouched = !!source.demo && doc === state.origin && !revision && !state.uncertain.length;
+  const demoText = useTranslations('demo');
+  // Until it is saved, the fictional demo speaks the language of the interface. Saved names belong to the yard.
+  const translating = !!source.demo && !revision;
+  useEffect(() => {
+    if (translating) send({ type: 'translate', translate: (value) => translateDemo(value, demoText) });
+  }, [translating, demoText]);
   useLayoutEffect(() => {
     changed.current = unsaved && !untouched;
   }, [changed, unsaved, untouched]);
@@ -66,6 +85,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
   }
   async function save(version = revision, copy = false) {
     if (
+      readOnly ||
       !active.current ||
       pending.current ||
       saving ||
@@ -81,7 +101,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
     }
     const controller = new AbortController();
     pending.current = controller;
-    const id = copy ? crypto.randomUUID() : state.id;
+    const id = copy ? crypto.randomUUID() : (failure?.currentId ?? state.id);
     send(copy ? { type: 'saving', copyId: id } : { type: 'saving' });
     try {
       const result = await saveYard(forServer({ doc, id }), version, copy ? [] : state.uncertain, controller.signal);
@@ -176,7 +196,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         <button
           className="yard-name"
           title={doc.yard.name}
-          aria-label={t('yards.title')}
+          aria-label={t(guest ? 'home.back' : 'yards.title')}
           onClick={() => open(revision ? state.id : '')}
           disabled={!!saving}
         >
@@ -204,9 +224,10 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         <div className="spacer" />
         <ThemeSwitch />
         <LanguageSwitch />
+        {accountMenu(revision && !readOnly ? state.id : '')}
         {!!notices.length && (
           <button
-            className={'notices ' + (blocking.length ? 'danger' : '')}
+            className="notices danger"
             data-testid="notices"
             aria-label={t(countKey, { count: notices.length })}
             onClick={() => show(true)}
@@ -220,23 +241,27 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
           {failure ? <CloudOff /> : !unsaved ? <Check /> : <b />}
           <span>{status}</span>
         </span>
-        <button
-          className="primary save"
-          title={t('header.saveHint')}
-          aria-label={t('header.save')}
-          disabled={!!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag}
-          onClick={() => void save()}
-        >
-          <Save />
-          <span>{t('header.save')}</span>
-        </button>
+        {!guest && (
+          <button
+            className="primary save"
+            title={t(readOnly ? 'saveError.forbidden' : 'header.saveHint')}
+            aria-label={t('header.save')}
+            disabled={
+              readOnly || !!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag
+            }
+            onClick={() => void save()}
+          >
+            <Save />
+            <span>{t('header.save')}</span>
+          </button>
+        )}
       </header>
       {failure && (
         <div className="failure floating" role="alert" inert={busy}>
           <span>{t(`saveError.${failure.code}`)}</span>
           {failure.code === 'revision_conflict' ? (
             <>
-              <button onClick={() => reload(state.id)}>{t('saveError.load')}</button>
+              <button onClick={() => reload(failure.currentId ?? state.id)}>{t('saveError.load')}</button>
               <button onClick={() => void save(failure.currentRevision)}>{t('saveError.overwrite')}</button>
             </>
           ) : failure.code === 'not_found' ? (
@@ -258,7 +283,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
               const target = locate(doc, issue);
               return (
                 <button key={i} onClick={() => jump(target)}>
-                  <TriangleAlert className={issue.severity === 'error' ? 'danger' : ''} />
+                  <TriangleAlert className="danger" />
                   <span>
                     {t(`issues.${issue.code}`)}{' '}
                     {target.vertex !== undefined

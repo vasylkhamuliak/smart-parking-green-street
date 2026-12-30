@@ -27,6 +27,7 @@
     "build": "swc src generated -d dist",
     "dev": "node dev.mjs",
     "start": "node dist/src/main.js",
+    "openapi": "npm run build && node dist/src/openapi/generate.js && prettier --write ../../docs/openapi.json",
     "migrate": "prisma migrate deploy",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "node --test \"test/unit/**/*.test.ts\"",

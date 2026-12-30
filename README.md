@@ -107,6 +107,30 @@ local database credentials.
 | `make migrate` | Apply database migrations by hand |
 
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
+### Local accounts
+
+Run `make up`, then create the first application administrator. It asks for a password of at least 12 characters.
+
+```bash
+make app-admin NAME=<username>
+```
+
+For an account that exists, leave the password empty: the account is promoted and keeps its password.
+
+Anyone who reaches the local application can register at `/register`. A new account can create yards only after an
+application administrator approves it. The approval gives no access to other yards. A yard administrator opens
+**Account** in a saved yard to create a one-time invitation link and shares it privately within 24 hours.
+
+To assign yards saved before accounts existed, pipe a password to the provisioning command and list their UUIDs:
+
+```bash
+bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$password" |
+  docker compose exec -T api node dist/src/members/provision.js yard-admin <yard-uuid>'
+```
+
+See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md) and the
+[OpenAPI contract](docs/openapi.json).
+
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
 Otherwise the running container lacks the new packages and shows `Module not found`.
 
@@ -119,8 +143,9 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make check` | Types, linter, formatting, unit tests and fixture validation |
 | `make lint`, `make format` | Run ESLint, format the code with Prettier |
 | `make test`, `make typecheck`, `make validate-yard` | The same steps separately |
+| `make test-all` | API and browser tests at the same time |
 | `make test-api` | API integration tests with a throwaway database, in Docker |
-| `make test-e2e` | Browser tests against a throwaway stack on port 3090. Run `npx playwright install chromium` once |
+| `make test-e2e` | Browser tests against a throwaway stack on a free port; parallel runs share nothing. Run `npx playwright install chromium` once |
 | `make screenshot`, `make video` | Update the screenshot and the video above with fictional yards from the test stack |
 | `make codegraph`, `make reindex` | Sync or fully rebuild the local code index in `.codegraph/` |
 | `make docker-check` | Types, unit and integration tests in containers |
@@ -130,7 +155,7 @@ Tests use their own Compose project. They write data only to a stack that report
 
 ## Privacy
 
-There are no accounts yet, so the application listens on 127.0.0.1 only. Real yard
+The application listens on 127.0.0.1 only. Real yard
 plans belong in `private-yard/`, which is ignored by Git and by Docker builds. Import
 them through the editor: they are stored only in the local database.
 

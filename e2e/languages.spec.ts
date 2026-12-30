@@ -53,7 +53,7 @@ for (const [browser, language] of [
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-locale', value: 'xx', url: baseURL! }]);
-  await page.goto('/');
+  await page.goto('/yards');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 });
 
@@ -61,10 +61,10 @@ test('switching keeps unsaved edits, history, selection and the address after th
   page,
   request,
 }) => {
-  await page.route('**/api/yards', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue(),
+  await page.route('**/api/yards{,?*}', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
-  await page.goto('/');
+  await page.goto('/yards');
   await button(page, uk.start.demo).click();
   await button(page, uk.header.save).click();
   await expect(status(page, uk.status.saved)).toBeVisible();
@@ -101,8 +101,8 @@ test('switching keeps unsaved edits, history, selection and the address after th
 });
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
-  await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
-  await page.goto('/');
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
+  await page.goto('/yards');
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
   await button(page, uk.newYard.submitPoints).click();
@@ -195,8 +195,8 @@ for (const width of [390, 320])
         };
         const fits = async (screen: string) => expect(await misfits(page), screen).toEqual([]);
         await page.context().addCookies([{ name: 'spgs-locale', value: language, url: baseURL! }]);
-        await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
-        await page.goto('/');
+        await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
+        await page.goto('/yards');
         await expect(button(page, text.start.create)).toBeVisible();
         await fits('start');
         await button(page, text.start.create).click();
@@ -243,10 +243,24 @@ for (const width of [390, 320])
         await fits('list of warnings');
         await button(page, text.app.close).click();
 
-        await page.unroute('**/api/yards');
-        await page.route('**/api/yards', (route) => route.fulfill({ status: 503, json: {} }));
+        await page.unroute('**/api/yards{,?*}');
+        await page.route('**/api/yards{,?*}', (route) => route.fulfill({ status: 503, json: {} }));
         await button(page, text.header.save).click();
         await expect(page.locator('.failure')).toBeVisible();
         await fits('failed save');
       });
     });
+
+test('the unsaved demo follows the language, and its untouched copy closes without a question', async ({ page }) => {
+  await page.goto('/demo');
+  const name = page.locator('.yard-name');
+  await expect(name).toHaveText('Липовий двір');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(name).toHaveText('Linden Yard');
+  await expect(page.getByRole('application')).toContainText('Building 2');
+  await expect(page.getByRole('application')).not.toContainText(/[а-яіїєґ]/i);
+  await page.getByRole('button', { name: 'Українська' }).click();
+  await expect(name).toHaveText('Липовий двір');
+  await name.click();
+  await expect(page).toHaveURL('/');
+});

@@ -5,9 +5,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { requireTestStack } from '../e2e/test-stack.ts';
+import { requireTestStack, testAccount } from '../e2e/test-stack.ts';
 
-const base = 'http://127.0.0.1:3090';
+const base = process.env.E2E_BASE_URL;
 const size = { width: 1280, height: 720 };
 await requireTestStack(base);
 
@@ -21,6 +21,7 @@ const context = await browser.newContext({
 await context.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
+    style.nonce = document.querySelector('script[nonce]')?.nonce ?? '';
     style.textContent = `
       #video-caption { position: fixed; left: 494px; bottom: 18px; transform: translateX(-50%); z-index: 99; pointer-events: none;
         max-width: 600px; width: max-content; padding: 10px 18px; border-radius: 6px; background: #21262d; color: #fff; font: 500 19px/1.35 system-ui; text-align: center; }
@@ -101,11 +102,14 @@ const tool = async (group, kind) => {
 };
 
 // Only the first request sees an empty list, so the recording starts on the first screen.
-await page.route('**/api/yards', (route) => route.fulfill({ json: [] }), { times: 1 });
+const signedIn = await page.request.post(base + '/api/auth/sign-in', { headers: { Origin: base }, data: testAccount });
+if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
+await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }), { times: 1 });
 await page.goto(base);
-await button('Create a yard').waitFor();
 await page.mouse.move(at.x, at.y);
 await say('Smart Parking Green Street: a map editor for shared yards', 3);
+await click(page.getByRole('link', { name: 'Yards', exact: true }));
+await button('Create a yard').waitFor();
 
 await say('Draw the outline of any yard, point by point', 1);
 await click(button('Create a yard'));
@@ -193,7 +197,7 @@ await page.mouse.down();
 await glide(car.x + car.width / 2 + 330, car.y + car.height / 2 - 6, 45);
 await page.mouse.up();
 await wait(1.4);
-await say('Next: accounts, live parking status and statistics', 3.2);
+await say('Next: live parking status and statistics', 3.2);
 
 const video = page.video();
 await context.close();

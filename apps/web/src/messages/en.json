@@ -32,7 +32,8 @@
   "yards": {
     "title": "Yards",
     "saved": "Saved {date}",
-    "failed": "Could not load the list of yards."
+    "failed": "Could not load the list of yards.",
+    "more": "Show more yards"
   },
   "newYard": {
     "title": "New yard",
@@ -86,7 +87,13 @@
     "load": "Load the newer version",
     "overwrite": "Overwrite",
     "copy": "Save a copy",
-    "again": "Try again"
+    "again": "Try again",
+    "unauthorized": "Sign in again to save.",
+    "forbidden": "Only a yard administrator can save this layout.",
+    "account_conflict": "This username is taken. Sign in or choose another one.",
+    "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
+    "rate_limited": "Too many attempts. Try again in a minute.",
+    "approval_required": "You can create yards after an administrator approves your request."
   },
   "canvas": {
     "area": "Workspace",
@@ -205,5 +212,87 @@
     "playground": "Playground",
     "guests": "Guests",
     "noParking": "No parking"
+  },
+  "access": {
+    "account": "Account",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "username": "Username",
+    "usernameHint": "Use 3–32 letters, digits, periods, underscores or hyphens.",
+    "password": "Password",
+    "register": "Create account and join",
+    "join": "Join yard",
+    "existing": "Sign in with an existing account",
+    "newAccount": "Create an account",
+    "invite": "Create invitation",
+    "inviteLink": "Invitation link (valid for 24 hours)",
+    "unauthorized": "Sign-in failed or expired. Check your credentials.",
+    "account_conflict": "This username is taken. Sign in or choose another one.",
+    "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
+    "rate_limited": "Too many attempts. Try again in a minute.",
+    "forbidden": "Only a yard administrator can do this.",
+    "internal": "Access is unavailable. Try again.",
+    "registerTitle": "Register",
+    "registerHint": "Paste an invitation link from a yard administrator and create your account.",
+    "invitation": "Invitation link",
+    "badLink": "Paste the full invitation link.",
+    "joinAs": "Join as {username}.",
+    "requestHint": "Create an account and send a request. You can create yards after an administrator approves it.",
+    "request": "Send a request",
+    "haveInvite": "I have an invitation",
+    "noInvite": "Register without an invitation",
+    "signedIn": "You are signed in as {username}.",
+    "approval_required": "You can create yards after an administrator approves your request.",
+    "adminLink": "Admin"
+  },
+  "home": {
+    "title": "A map for your shared yard",
+    "description": "Mark entrances, buildings and parking areas on your yard plan.",
+    "plan": "Plan of the fictional Linden Yard",
+    "back": "Back to home"
+  },
+  "approval": {
+    "NONE": {
+      "title": "Creating yards needs approval",
+      "text": "Send a request and an application administrator will review it."
+    },
+    "PENDING": {
+      "title": "Your request is waiting for approval",
+      "text": "Once approved, you can create yards. Reload the page to check."
+    },
+    "REJECTED": {
+      "title": "Your request was declined",
+      "text": "You cannot create yards. Yards you already have access to work as before."
+    },
+    "send": "Send a request",
+    "demo": "Open the demo"
+  },
+  "admin": {
+    "title": "Requests to create yards",
+    "filter": "Request state",
+    "tab": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "REJECTED": "Declined"
+    },
+    "empty": {
+      "PENDING": "No new requests.",
+      "APPROVED": "No approved accounts yet.",
+      "REJECTED": "No declined requests."
+    },
+    "action": {
+      "APPROVED": "Approve",
+      "REJECTED": "Decline"
+    },
+    "withdraw": "Withdraw",
+    "done": {
+      "APPROVED": "{username}: approved.",
+      "REJECTED": "{username}: declined."
+    },
+    "requested": "Sent {date}",
+    "decided": "Decided {date}",
+    "more": "Show more",
+    "failed": "Could not load the requests. Try again.",
+    "unavailable": "This page is for application administrators only."
   }
 }

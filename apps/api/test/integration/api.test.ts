@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import type { StoredYard, YardListItem } from '@spgs/shared';
+import type { AccessRequestPage, Account, ApiError, InvitationLink, StoredYard, YardPage } from '@spgs/shared';
 import pg from 'pg';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -23,6 +23,27 @@ const BASE = `http://127.0.0.1:${PORT}/api`;
 const MISSING = '00000000-0000-4000-8000-000000000000';
 const db = new pg.Client({ connectionString: databaseUrl });
 let api: ChildProcess;
+let adminCookie = '';
+const origin = 'http://127.0.0.1:3090';
+const admin = { username: 'fictional-admin', password: 'fictional-admin-password' };
+const resident = { username: 'fictional-resident', password: 'fictional-resident-password' };
+
+function cookieOf(response: Response): string {
+  const value = response.headers.get('set-cookie') ?? '';
+  assert.match(value, /HttpOnly/i);
+  assert.match(value, /SameSite=Strict/i);
+  assert.match(value, /Path=\//i);
+  assert.doesNotMatch(value, /Domain=/i);
+  return value.split(';')[0]!;
+}
+
+function send(method: string, path: string, body?: unknown, cookie = adminCookie, writeOrigin = origin) {
+  return fetch(BASE + path, {
+    method,
+    headers: { 'content-type': 'application/json', cookie, origin: writeOrigin },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+}
 
 /** A fixture with a new id, as the client would send it. */
 function fixture(name = 'obstacles') {
@@ -38,7 +59,7 @@ async function call(method: string, path: string, body?: unknown, raw?: string) 
   const payload = raw ?? (body === undefined ? undefined : JSON.stringify(body));
   const response = await fetch(BASE + path, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', origin, cookie: adminCookie },
     ...(payload !== undefined && { body: payload }),
   });
   assertHeaders(response);
@@ -52,6 +73,7 @@ function assertHeaders({ headers }: Response): void {
   assert.match(headers.get('content-security-policy') ?? '', /default-src 'none'/);
   assert.match(headers.get('content-type') ?? '', /^application\/json/);
   assert.equal(headers.get('x-powered-by'), null);
+  assert.match(headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
   assert.equal(headers.get('access-control-allow-origin'), null);
 }
 
@@ -69,8 +91,20 @@ function assertError(result: { status: number; body: any }, status: number, code
   assert.doesNotMatch(JSON.stringify(result.body), /\bat .+:\d+|prisma|postgres/i);
 }
 
+/** The operator command, with the password on stdin. */
+async function provision(args: string[], password: string): Promise<number> {
+  const child = spawn(
+    'node',
+    [fileURLToPath(new URL('../../dist/src/members/provision.js', import.meta.url)), ...args],
+    { stdio: ['pipe', 'ignore', 'ignore'] },
+  );
+  child.stdin.end(password);
+  return (await once(child, 'exit'))[0];
+}
+
 before(async () => {
   await db.connect();
+  assert.equal(await provision([admin.username], admin.password), 0);
   api = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
     env: { ...process.env, PORT: String(PORT) },
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -81,8 +115,12 @@ before(async () => {
         (r) => r.ok,
         () => false,
       )
-    )
+    ) {
+      const result = await send('POST', '/auth/sign-in', admin);
+      assert.equal(result.status, 200);
+      adminCookie = cookieOf(result);
       return;
+    }
     await sleep(100);
   }
   throw new Error('API did not start');
@@ -96,17 +134,17 @@ after(async () => {
   await db.end();
 });
 
-beforeEach(() => db.query('TRUNCATE yards'));
+beforeEach(() => db.query('TRUNCATE yards CASCADE'));
 
 test('health', async () => {
   assert.deepEqual(await call('GET', '/health'), { status: 200, body: { status: 'ok', environment: 'test' } });
 });
 
 describe('create and read', () => {
-  test('keeps the client id and returns what was stored', async () => {
+  test('assigns a stored id and returns what was stored', async () => {
     const input = fixture();
     const created = await create(input);
-    assert.equal(created.id, input.yard.id);
+    assert.notEqual(created.id, input.yard.id);
     assert.equal(created.revision, 1);
     assert.equal(created.document.yard.id, created.id);
     const read = await call('GET', `/yards/${created.id}`);
@@ -121,6 +159,8 @@ describe('create and read', () => {
       input.yard.parkingZones = [];
       const created = await create(input);
       const { body } = await call('GET', `/yards/${created.id}`);
+      input.yard.id = created.id;
+      if (input.snapshot) input.snapshot.yardId = created.id;
       assert.deepEqual(body.document, input);
     }
   });
@@ -135,7 +175,10 @@ describe('create and read', () => {
     };
     const created = await create(input);
     assert.ok(created.document.snapshot);
-    const { rows } = await db.query('SELECT layout, snapshot FROM yards WHERE id = $1', [created.id]);
+    const { rows } = await db.query(
+      'SELECT layout, snapshot FROM yards JOIN layout_versions ON yard_id = id WHERE id = $1',
+      [created.id],
+    );
     assert.equal(rows[0].layout.snapshot, undefined);
     assert.deepEqual(rows[0].snapshot, created.document.snapshot);
 
@@ -154,8 +197,10 @@ describe('create and read', () => {
     const again = await call('POST', '/yards', { document: other });
     assertError(again, 409, 'revision_conflict');
     assert.equal(again.body.error.currentRevision, 1);
-    assert.equal((await call('GET', '/yards')).body.length, 1);
-    assert.deepEqual((await call('GET', `/yards/${input.yard.id}`)).body.document, input);
+    assert.equal((await call('GET', '/yards')).body.items.length, 1);
+    const created = results.find((result) => result.status === 201)!.body;
+    assert.equal(again.body.error.currentId, created.id);
+    assert.deepEqual((await call('GET', `/yards/${created.id}`)).body, created);
   });
 
   test('returns warnings on create, read and update', async () => {
@@ -181,22 +226,30 @@ describe('create and read', () => {
       const created = await create(input);
       assert.equal((await call('GET', `/yards/${created.id}`)).body.document.yard.name, name);
     }
-    assert.equal((await call('GET', '/yards')).body.length, 3);
+    assert.equal((await call('GET', '/yards')).body.items.length, 3);
   });
 });
 
-test('lists the most recently saved first', async () => {
-  assert.deepEqual((await call('GET', '/yards')).body, []);
+test('paginates in stable id order even when an earlier yard is edited', async () => {
   const first = await create();
-  await sleep(5);
   const second = await create();
-  const ids = async () => ((await call('GET', '/yards')).body as YardListItem[]).map((item) => item.id);
-  assert.deepEqual(await ids(), [second.id, first.id]);
-  await sleep(5);
+  const sorted = [first.id, second.id].sort();
+  const page: YardPage = (await call('GET', '/yards?limit=1')).body;
+  assert.deepEqual(
+    page.items.map((item) => item.id),
+    sorted.slice(0, 1),
+  );
+  assert.equal(page.nextAfter, sorted[0]);
   await call('PUT', `/yards/${first.id}`, { revision: 1, document: first.document });
-  assert.deepEqual(await ids(), [first.id, second.id]);
-  const [item] = (await call('GET', '/yards')).body;
-  assert.deepEqual(Object.keys(item).sort(), ['id', 'name', 'revision', 'updatedAt']);
+  const more: YardPage = (await call('GET', '/yards?limit=1&after=' + page.nextAfter)).body;
+  assert.deepEqual(
+    more.items.map((item) => item.id),
+    sorted.slice(1),
+  );
+  assert.equal(more.nextAfter, null);
+  assert.deepEqual(Object.keys(page.items[0]!).sort(), ['id', 'name', 'revision', 'updatedAt']);
+  assertError(await call('GET', '/yards?limit=101'), 400, 'invalid_request');
+  assertError(await call('GET', '/yards?after=bad'), 400, 'invalid_request');
 });
 
 describe('update', () => {
@@ -246,7 +299,7 @@ describe('errors', () => {
     draft.yard.id = 'draft-yard';
     assertError(await call('POST', '/yards', { document: draft }), 400, 'invalid_request');
     assertError(await call('PUT', `/yards/${id}`, { revision: '1', document }), 400, 'invalid_request');
-    assertError(await call('PUT', `/yards/${MISSING}`, { revision: 1, document }), 400, 'invalid_request');
+    assertError(await call('PUT', `/yards/${MISSING}`, { revision: 1, document }), 404, 'not_found');
   });
 
   test('400 for malformed JSON', async () => {
@@ -255,7 +308,7 @@ describe('errors', () => {
     }
   });
 
-  test('400 for a body that another site could send without permission', async () => {
+  test('403 for a body that another site could send without permission', async () => {
     // A browser sends these types across sites without asking the server first.
     for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) {
       const response = await fetch(`${BASE}/yards`, {
@@ -264,9 +317,9 @@ describe('errors', () => {
         body: JSON.stringify({ document: fixture() }),
       });
       assertHeaders(response);
-      assertError({ status: response.status, body: await response.json() }, 400, 'invalid_request');
+      assertError({ status: response.status, body: await response.json() }, 403, 'forbidden');
     }
-    assert.deepEqual((await call('GET', '/yards')).body, []);
+    assert.deepEqual((await call('GET', '/yards')).body.items, []);
   });
 
   test('400 for keys that could change object prototypes', async () => {
@@ -279,7 +332,7 @@ describe('errors', () => {
       const nested = `{"document":{"yard":{"${key}":{"admin":true},${fields}}}`;
       assertError(await call('POST', '/yards', undefined, nested), 422, 'invalid_yard');
     }
-    assert.deepEqual((await call('GET', '/yards')).body, []);
+    assert.deepEqual((await call('GET', '/yards')).body.items, []);
   });
 
   test('404 for unknown yards and routes', async () => {
@@ -310,14 +363,345 @@ describe('errors', () => {
     const result = await call('POST', '/yards', { document: input });
     assertError(result, 422, 'invalid_yard');
     assert.ok(result.body.error.issues.some((issue: { path: string }) => issue.path === 'yard.name'));
-    assert.deepEqual((await call('GET', '/yards')).body, []);
+    assert.deepEqual((await call('GET', '/yards')).body.items, []);
   });
 
   test('500 without details for a broken stored document', async () => {
     const { id } = await create();
-    await db.query(`UPDATE yards SET layout = '{"secret": 1}' WHERE id = $1`, [id]);
+    await db.query(`UPDATE layout_versions SET layout = '{"secret": 1}' WHERE yard_id = $1`, [id]);
     const result = await call('GET', `/yards/${id}`);
     assertError(result, 500, 'internal');
     assert.doesNotMatch(JSON.stringify(result.body), /secret/);
   });
+});
+
+test('migration preserves a saved yard, its snapshot and current revision', async () => {
+  const original = fixture();
+  const saved = new Date('2026-12-01T12:00:00Z');
+  let temporary = false;
+  try {
+    await db.query('CREATE SCHEMA legacy_yard');
+    temporary = true;
+    await db.query('SET search_path TO legacy_yard');
+    const migration = (folder: string) =>
+      readFileSync(new URL('../../prisma/migrations/' + folder + '/migration.sql', import.meta.url), 'utf8');
+    await db.query(migration('20261229000000_init'));
+    await db.query(
+      'INSERT INTO yards (id, name, revision, layout, snapshot, created_at, updated_at) VALUES ($1,$2,5,$3,$4,$5,$5)',
+      [original.yard.id, original.yard.name, original.yard, original.snapshot ?? null, saved],
+    );
+    await db.query(migration('20261230140000_yard_access'));
+    const { rows } = await db.query(
+      'SELECT revision, layout, snapshot, updated_at FROM yards JOIN layout_versions USING (revision) WHERE id = yard_id',
+    );
+    assert.deepEqual(rows, [
+      { revision: 5, layout: original.yard, snapshot: original.snapshot ?? null, updated_at: saved },
+    ]);
+  } finally {
+    await db.query('ROLLBACK');
+    await db.query('SET search_path TO public');
+    if (temporary) await db.query('DROP SCHEMA legacy_yard CASCADE');
+  }
+});
+
+test('a layout edit and a new parking session both commit and preserve the recorded revision', async () => {
+  const yard = await create();
+  const other = await create();
+  const car = randomUUID();
+  await db.query('INSERT INTO cars (yard_id,id,length,width) VALUES ($1,$2,4,2)', [yard.id, car]);
+  const park = (yardId: string, carId: string, revision: number) =>
+    db.query(
+      'INSERT INTO parking_sessions (id,yard_id,car_id,layout_revision,x,y,heading_deg) VALUES ($1,$2,$3,$4,1,2,90)',
+      [randomUUID(), yardId, carId, revision],
+    );
+  const [saved] = await Promise.all([
+    call('PUT', '/yards/' + yard.id, {
+      revision: 1,
+      document: { ...yard.document, yard: { ...yard.document.yard, name: 'New plan' } },
+    }),
+    park(yard.id, car, 1),
+  ]);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.revision, 2);
+  const { rows } = await db.query('SELECT layout_revision, ended_at, x, y FROM parking_sessions WHERE yard_id = $1', [
+    yard.id,
+  ]);
+  assert.deepEqual(rows, [{ layout_revision: 1, ended_at: null, x: 1, y: 2 }]);
+  await assert.rejects(park(other.id, car, 1), { code: '23503', constraint: 'parking_sessions_yard_id_car_id_fkey' });
+  await assert.rejects(park(other.id, car, 2), { code: '23503' });
+  await assert.rejects(park(yard.id, car, 3), {
+    code: '23503',
+    constraint: 'parking_sessions_yard_id_layout_revision_fkey',
+  });
+});
+
+test('an invitation works once, scopes membership and prevents yard and car ID swaps', async () => {
+  const mine = await create();
+  const theirs = await create();
+  const invite = await send('POST', '/yards/' + mine.id + '/invitations', {});
+  assert.equal(invite.status, 201);
+  const { token } = (await invite.json()) as InvitationLink;
+  const joins = await Promise.all([1, 2].map(() => send('POST', '/auth/join', { token, account: resident }, '')));
+  assert.deepEqual(joins.map((result) => result.status).sort(), [201, 404]);
+  const joined = joins.find((result) => result.ok)!;
+  assert.deepEqual(await joined.json(), { yardId: mine.id });
+  const cookie = cookieOf(joined);
+  assert.equal((await send('GET', '/yards/' + mine.id, undefined, cookie)).status, 200);
+  const hidden = await send('GET', '/yards/' + theirs.id, undefined, cookie);
+  const missing = await send('GET', '/yards/' + MISSING, undefined, cookie);
+  assert.equal(hidden.status, 404);
+  assert.deepEqual(await hidden.json(), await missing.json());
+  const list = (await (await send('GET', '/yards', undefined, cookie)).json()) as YardPage;
+  assert.deepEqual(
+    list.items.map((item) => item.id),
+    [mine.id],
+  );
+  assert.equal((await send('PUT', '/yards/' + mine.id, { revision: 1, document: mine.document }, cookie)).status, 403);
+  assert.equal(
+    (await send('PUT', '/yards/' + theirs.id, { revision: 1, document: theirs.document }, cookie)).status,
+    404,
+  );
+  assert.equal((await send('POST', '/yards/' + mine.id + '/invitations', {}, cookie)).status, 403);
+  const carId = randomUUID();
+  const foreignCarId = randomUUID();
+  await db.query('INSERT INTO cars (yard_id,id,length,width) VALUES ($1,$2,4,2),($3,$4,4,2)', [
+    mine.id,
+    carId,
+    theirs.id,
+    foreignCarId,
+  ]);
+  assert.equal((await send('GET', '/yards/' + mine.id + '/cars/' + carId, undefined, cookie)).status, 200);
+  assert.equal((await send('GET', '/yards/' + mine.id + '/cars/' + foreignCarId, undefined, cookie)).status, 404);
+  assert.equal((await send('GET', '/yards/' + theirs.id + '/cars/' + foreignCarId, undefined, cookie)).status, 404);
+  assert.equal((await call('GET', '/yards/' + mine.id)).body.revision, 1);
+});
+
+test('expired or unknown invitations are identical, and foreign origins cannot change state', async () => {
+  const yard = await create();
+  const invited = await send('POST', '/yards/' + yard.id + '/invitations', {});
+  const { token } = (await invited.json()) as InvitationLink;
+  await db.query("UPDATE invitations SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE yard_id = $1", [
+    yard.id,
+  ]);
+  const expired = await send('POST', '/auth/join', { token, account: null });
+  const guessed = await send('POST', '/auth/join', { token: 'A'.repeat(43), account: null });
+  assert.equal(expired.status, 404);
+  assert.deepEqual(await expired.json(), await guessed.json());
+  const response = await send(
+    'PUT',
+    '/yards/' + yard.id,
+    { revision: 1, document: yard.document },
+    adminCookie,
+    'http://other.test',
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await call('GET', '/yards/' + yard.id)).body.revision, 1);
+});
+
+test('sign-in rotates sessions, expiry and sign-out revoke access', async () => {
+  const signed = await send('POST', '/auth/sign-in', admin, '');
+  assert.equal(signed.status, 200);
+  const first = cookieOf(signed);
+  const second = cookieOf(await send('POST', '/auth/sign-in', admin, first));
+  assert.notEqual(first, second);
+  for (const rejected of ['', first, 'spgs_session=' + 'A'.repeat(43)]) {
+    assert.equal((await send('GET', '/yards', undefined, rejected)).status, 401);
+  }
+  const hash = createHash('sha256').update(second.split('=')[1]!).digest('hex');
+  await db.query("UPDATE login_sessions SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE digest = $1", [
+    hash,
+  ]);
+  assert.equal((await send('GET', '/yards', undefined, second)).status, 401);
+  const third = cookieOf(await send('POST', '/auth/sign-in', admin, ''));
+  assert.equal((await send('POST', '/auth/sign-out', {}, third, 'http://other.test')).status, 403);
+  assert.equal((await send('GET', '/yards', undefined, third)).status, 200);
+  assert.equal((await send('POST', '/auth/sign-out', {}, third)).status, 204);
+  assert.equal((await send('GET', '/yards', undefined, third)).status, 401);
+});
+
+describe('approval to create yards', () => {
+  const password = 'fictional-password-123';
+  const appAdmin = { username: 'fictional-app-admin', password };
+  let appAdminCookie = '';
+
+  before(async () => {
+    assert.equal(await provision(['--admin', appAdmin.username], password), 0);
+    const signedIn = await send('POST', '/auth/sign-in', appAdmin, '');
+    appAdminCookie = cookieOf(signedIn);
+    assert.partialDeepStrictEqual(await signedIn.json(), { appAdmin: true, yardAccess: 'APPROVED' });
+  });
+
+  async function register(username: string) {
+    const response = await send('POST', '/auth/register', { username, password }, '');
+    assert.equal(response.status, 201);
+    const account = (await response.json()) as Account;
+    return { account, cookie: cookieOf(response) };
+  }
+  const make = (cookie: string) => send('POST', '/yards', { document: fixture() }, cookie);
+  const decide = (id: string, status: string, cookie = appAdminCookie) =>
+    send('PUT', '/admin/requests/' + id, { status }, cookie);
+  const code = async (response: Response) => ((await response.json()) as ApiError).error.code;
+
+  test('a guest and an unapproved account create nothing, an approved one does', async () => {
+    assert.equal((await make('')).status, 401);
+    const { account, cookie } = await register('fictional-applicant');
+    assert.partialDeepStrictEqual(account, { yardAccess: 'PENDING', appAdmin: false });
+    const refused = await make(cookie);
+    assert.equal(refused.status, 403);
+    assert.equal(await code(refused), 'approval_required');
+    assert.equal((await db.query('SELECT 1 FROM yards')).rowCount, 0);
+
+    const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
+    const { items, pending } = (await listed.json()) as AccessRequestPage;
+    assert.equal(pending, 1);
+    assert.deepEqual(
+      items.map((item) => [item.id, item.status]),
+      [[account.id, 'PENDING']],
+    );
+
+    assert.equal((await decide(account.id, 'APPROVED')).status, 200);
+    const made = await make(cookie);
+    assert.equal(made.status, 201);
+    const yard = (await made.json()) as StoredYard;
+
+    // Withdrawing stops new yards and keeps the existing one.
+    assert.equal((await decide(account.id, 'REJECTED')).status, 200);
+    assert.equal(await code(await make(cookie)), 'approval_required');
+    const saved = await send('PUT', '/yards/' + yard.id, { revision: 1, document: yard.document }, cookie);
+    assert.equal(saved.status, 200);
+    // A rejected account cannot put itself back into the queue.
+    const again = await send('POST', '/auth/access-request', {}, cookie);
+    assert.partialDeepStrictEqual(await again.json(), { yardAccess: 'REJECTED' });
+
+    // The application administrator is not a member of the yard.
+    assert.equal((await send('GET', '/yards/' + yard.id, undefined, appAdminCookie)).status, 404);
+    assert.equal(
+      (await send('PUT', '/yards/' + yard.id, { revision: 2, document: yard.document }, appAdminCookie)).status,
+      404,
+    );
+  });
+
+  test('administration is closed to guests, other accounts and yard administrators', async () => {
+    const { account, cookie } = await register('fictional-outsider');
+    for (const [who, status] of [
+      ['', 401],
+      [cookie, 403],
+      [adminCookie, 403],
+    ] as const) {
+      assert.equal((await send('GET', '/admin/requests', undefined, who)).status, status);
+      assert.equal((await decide(account.id, 'APPROVED', who)).status, status);
+    }
+    assert.equal(
+      (await send('PUT', '/admin/requests/' + account.id, { status: 'APPROVED' }, appAdminCookie, 'http://other.test'))
+        .status,
+      403,
+    );
+    const { rows } = await db.query('SELECT yard_access FROM users WHERE id = $1', [account.id]);
+    assert.deepEqual(rows, [{ yard_access: 'PENDING' }]);
+  });
+
+  test('decides only real requests, with a valid status', async () => {
+    const { rows } = await db.query('SELECT id, username FROM users');
+    const id = (username: string) => rows.find((row) => row.username === username)!.id as string;
+    assert.equal((await decide(id(appAdmin.username), 'REJECTED')).status, 404);
+    assert.equal((await decide(MISSING, 'APPROVED')).status, 404);
+    for (const status of ['PENDING', 'NONE', 'approved']) {
+      assert.equal((await decide(id('fictional-outsider'), status)).status, 400);
+    }
+    assert.equal((await send('GET', '/admin/requests?status=NONE', undefined, appAdminCookie)).status, 400);
+  });
+
+  test('a taken username is refused and the queue is bounded', async () => {
+    const taken = await send('POST', '/auth/register', { username: admin.username, password }, '');
+    assert.equal(taken.status, 409);
+    try {
+      await db.query(
+        "INSERT INTO users (id, username, password_hash, yard_access) SELECT gen_random_uuid(), 'queued-' || n, '', 'PENDING' FROM generate_series(1, 100) n",
+      );
+      const full = await send('POST', '/auth/register', { username: 'fictional-late', password }, '');
+      assert.equal(full.status, 429);
+      assert.equal((await db.query("SELECT 1 FROM users WHERE username = 'fictional-late'")).rowCount, 0);
+    } finally {
+      await db.query("DELETE FROM users WHERE username LIKE 'queued-%'");
+    }
+  });
+
+  test('an invited resident asks later', async () => {
+    const yard = await create();
+    const invited = await send('POST', '/yards/' + yard.id + '/invitations', {});
+    const { token } = (await invited.json()) as InvitationLink;
+    const joined = await send(
+      'POST',
+      '/auth/join',
+      { token, account: { username: 'fictional-neighbour', password } },
+      '',
+    );
+    const cookie = cookieOf(joined);
+    assert.equal(await code(await make(cookie)), 'approval_required');
+    const asked = await send('POST', '/auth/access-request', {}, cookie);
+    assert.partialDeepStrictEqual(await asked.json(), { yardAccess: 'PENDING' });
+  });
+
+  test('an operator promotes an existing account without its password', async () => {
+    const { account } = await register('fictional-promoted');
+    assert.equal(await provision(['--admin', account.username], ''), 0);
+    const { rows } = await db.query('SELECT is_admin, yard_access FROM users WHERE id = $1', [account.id]);
+    assert.deepEqual(rows, [{ is_admin: true, yard_access: 'APPROVED' }]);
+    assert.notEqual(await provision(['--admin', 'fictional-nobody'], ''), 0);
+  });
+});
+
+test('the approval migration keeps the right of those who already used it', async () => {
+  const migration = (folder: string) =>
+    readFileSync(new URL('../../prisma/migrations/' + folder + '/migration.sql', import.meta.url), 'utf8');
+  const [owner, creator, resident, loner] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  let temporary = false;
+  try {
+    await db.query('CREATE SCHEMA legacy_access');
+    temporary = true;
+    await db.query('SET search_path TO legacy_access');
+    await db.query(migration('20261229000000_init'));
+    await db.query(migration('20261230140000_yard_access'));
+    await db.query(
+      "INSERT INTO users (id, username, password_hash) VALUES ($1,'owner',''),($2,'creator',''),($3,'resident',''),($4,'loner','')",
+      [owner, creator, resident, loner],
+    );
+    const yard = randomUUID();
+    await db.query(
+      "INSERT INTO yards (id, name, revision, creator_id, updated_at) VALUES ($1,'Fictional',1,$2,CURRENT_TIMESTAMP)",
+      [yard, creator],
+    );
+    await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1,$2,'ADMIN'),($1,$3,'RESIDENT')", [
+      yard,
+      owner,
+      resident,
+    ]);
+    await db.query(migration('20261230180000_yard_access_approval'));
+    const { rows } = await db.query('SELECT username, yard_access, is_admin FROM users ORDER BY username');
+    assert.deepEqual(
+      rows.map((row) => [row.username, row.yard_access, row.is_admin]),
+      [
+        ['creator', 'APPROVED', false],
+        ['loner', 'NONE', false],
+        ['owner', 'APPROVED', false],
+        ['resident', 'NONE', false],
+      ],
+    );
+  } finally {
+    await db.query('ROLLBACK');
+    await db.query('SET search_path TO public');
+    if (temporary) await db.query('DROP SCHEMA legacy_access CASCADE');
+  }
+});
+
+test('authentication guesses are bounded independent of username', async () => {
+  const bad = { username: 'fictional-admin', password: 'incorrect-password' };
+  assert.equal((await send('POST', '/auth/sign-in', bad, '')).status, 401);
+  const attempts = await Promise.all(
+    Array.from({ length: 65 }, (_, i) =>
+      send('POST', '/auth/sign-in', { ...bad, username: 'guessed-account-' + i }, ''),
+    ),
+  );
+  assert.ok(attempts.some((response) => response.status === 429));
+  assert.ok(attempts.every((response) => [401, 429].includes(response.status)));
 });

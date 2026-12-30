@@ -13,6 +13,7 @@ export { expect };
  * host. Tests that provoke an HTTP failure name the expected message.
  */
 export const test = base.extend<{ allowedErrors: RegExp[]; guard: void }>({
+  storageState: async ({}, use) => use(JSON.parse(process.env.SPGS_TEST_STORAGE ?? '{"cookies":[],"origins":[]}')),
   allowedErrors: async ({}, use) => use([]),
   guard: [
     async ({ page, baseURL, allowedErrors }, use) => {
@@ -50,7 +51,10 @@ export const invented = (name: string, vertices = rect(30, 20)): YardDocument =>
 });
 
 export async function createViaApi(request: APIRequestContext, document: YardDocument): Promise<StoredYard> {
-  const response = await request.post('/api/yards', { data: { document } });
+  const response = await request.post('/api/yards', {
+    headers: { Origin: new URL(test.info().project.use.baseURL!).origin },
+    data: { document },
+  });
   expect(response.status()).toBe(201);
   return response.json();
 }
@@ -66,7 +70,10 @@ export async function saveViaApi(
 ): Promise<StoredYard> {
   const document = structuredClone(record.document);
   change(document);
-  const response = await request.put('/api/yards/' + record.id, { data: { revision: record.revision, document } });
+  const response = await request.put('/api/yards/' + record.id, {
+    headers: { Origin: new URL(test.info().project.use.baseURL!).origin },
+    data: { revision: record.revision, document },
+  });
   expect(response.status()).toBe(200);
   return response.json();
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Module } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.ts';
@@ -18,3 +18,6 @@ export class Database implements OnModuleDestroy {
     await this.client.$disconnect();
   }
 }
+
+@Module({ providers: [Database], exports: [Database] })
+export class DatabaseModule {}

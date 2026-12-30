@@ -12,6 +12,8 @@ export interface State extends Frame {
   drag: Frame | null;
   tool: Tool;
   drawing: Point[];
+  /** The document the editor was opened with. */
+  origin: YardDocument;
   saved: YardDocument | null;
   saving: YardDocument | null;
   uncertain: YardDocument[];
@@ -28,6 +30,7 @@ export function initial(doc: YardDocument, revision = 0): State {
     drag: null,
     tool: doc.yard.boundary.vertices.length ? 'select' : 'boundary',
     drawing: [],
+    origin: doc,
     saved: revision ? doc : null,
     saving: null,
     uncertain: [],
@@ -40,6 +43,7 @@ export type Action =
   | { type: 'select'; target: Target }
   | { type: 'tool'; tool: Tool }
   | { type: 'draw'; drawing: Point[] }
+  | { type: 'translate'; translate: (doc: YardDocument) => YardDocument }
   | { type: 'edit'; doc: YardDocument; target?: Target }
   | { type: 'preview'; apply: (base: YardDocument) => YardDocument }
   | { type: 'commit' | 'cancel' | 'undo' | 'redo' }
@@ -57,6 +61,20 @@ export function forServer({ doc, id }: Pick<State, 'doc' | 'id'>): YardDocument 
     ...(doc.snapshot ? { snapshot: { ...doc.snapshot, yardId: id } } : {}),
   };
 }
+/** Rewrites every held document. One that is held twice stays one object, so "unchanged" still holds. */
+function translated(s: State, translate: (doc: YardDocument) => YardDocument): State {
+  const done = new Map<YardDocument, YardDocument>();
+  const doc = (value: YardDocument) => done.get(value) ?? done.set(value, translate(value)).get(value)!;
+  const each = (value: Frame) => ({ ...value, doc: doc(value.doc) });
+  return {
+    ...s,
+    doc: doc(s.doc),
+    origin: doc(s.origin),
+    past: s.past.map(each),
+    future: s.future.map(each),
+    drag: s.drag && each(s.drag),
+  };
+}
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'select':
@@ -65,6 +83,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, tool: a.tool, drawing: [] };
     case 'draw':
       return { ...s, drawing: a.drawing };
+    case 'translate':
+      return translated(s, a.translate);
     case 'preview': {
       // Blur may commit a field between pointerdown and the first move.
       const drag = s.drag ?? frame(s);

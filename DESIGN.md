@@ -86,6 +86,12 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 - Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
 - Hairlines separate areas. Only elements over the map have a shadow: `0 2px 5px` in `--shadow`.
 
+## Public home
+
+The home page pairs a small plan of the fictional demo yard with the action to open it in the editor. It uses the
+same map colors as the editor. On narrow screens the text and actions stack above the plan. Sign-in and registration
+use the existing field and button styles on separate pages.
+
 ## Map symbols
 
 | Object | Drawing |
