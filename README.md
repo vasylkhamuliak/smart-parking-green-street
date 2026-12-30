@@ -45,7 +45,7 @@ Planned: statistics in Python, live updates, a 3D view and photo recognition. Al
 Every stage applies [secure coding and focused checks](docs/ai/security.md); separate model scans are optional and limited to stage changes. See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
-**Stack:** TypeScript, Next.js, React, NestJS, Prisma, PostgreSQL, Docker Compose, Playwright.
+**Stack:** TypeScript, Next.js, React, NestJS, Prisma, Knex, PostgreSQL, Docker Compose, Playwright.
 
 ## Engineering highlights
 
@@ -115,6 +115,8 @@ local database credentials.
 | `make down` | Stop everything. Saved yards stay in the `db-data` volume |
 | `make restart`, `make logs` | Restart the services, follow their logs |
 | `make migrate` | Apply database migrations by hand |
+| `make migration name=add_color_to_cars` | Create a migration with `up` and `down` in `apps/api/migrations` |
+| `make migrate-status`, `make migrate-rollback` | List migrations, undo the last batch |
 
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
 ### Local accounts
