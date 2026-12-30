@@ -214,6 +214,49 @@ print_claude_status() {
     return 1
 }
 
+# Match the recorded wrapper, its timed child and that child's sleep assertion.
+print_awake_status() {
+    local owner="${AWAKE_PID:-}" child pid remaining
+    [[ "$owner" =~ ^[1-9][0-9]*$ ]] || return 1
+    ps -p "$owner" -o command= | grep -E '(^|[ /])awake [0-9]+$' >/dev/null || return 1
+    child="$(ps -axo pid=,ppid=,etime=,command= | awk -v parent="$owner" '
+        $2 == parent && $4 ~ /(^|\/)caffeinate$/ && $5 == "-dims" && $6 == "-t" && $7 ~ /^[0-9]+$/ {
+            if ($3 !~ /^[0-9:]+$/) next
+            n = split($3, t, ":")
+            elapsed = t[n] + 60*t[n-1] + (n == 3 ? 3600*t[1] : 0)
+            if ($7 > elapsed) print $1, $7 - elapsed
+        }')"
+    read -r pid remaining <<<"$child"
+    [[ -n "$pid" ]] || return 1
+    pmset -g assertions | grep -E "pid $pid[(]caffeinate[)].*Prevent(UserIdle)?SystemSleep" >/dev/null || return 1
+    printf 'awake %s / caffeinate %s: %ss left\n' "$owner" "$pid" "$remaining"
+}
+
+if [[ "${1:-}" == --brief ]]; then
+    set -o pipefail
+    for provider in codex claude; do
+        "print_${provider}_status" | awk -v name="$provider" '
+            /% left/ {
+                sub(/ left.*/, "")
+                $1 = $1
+                summary = summary " " $0
+                if (/^(5-hour|Current session):/) session = 1
+                if (/^Weekly:/) weekly = 1
+            }
+            /Source: statusline cache/ { summary = " " $0 }
+            END {
+                printf "%s%s", name, summary
+                if (!session || !weekly) { print " incomplete"; exit 1 }
+                print ""
+            }' || exit_code=1
+    done
+    if ! print_awake_status; then
+        echo 'awake unverified (set AWAKE_PID to the recorded wrapper PID)'
+        exit_code=1
+    fi
+    exit "$exit_code"
+fi
+
 print_codex_status || exit_code=1
 print_claude_status || exit_code=1
 
