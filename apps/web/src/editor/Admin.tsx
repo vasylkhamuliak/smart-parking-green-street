@@ -146,20 +146,22 @@ function Requests({ status, count }: { status: Status; count: (pending: number) 
                     </small>
                   )}
                 </span>
-                {actions[status].map((decision) => {
-                  const label = t(status === 'APPROVED' ? 'withdraw' : `action.${decision}`);
-                  return (
-                    <button
-                      key={decision}
-                      className={status === 'PENDING' && decision === 'APPROVED' ? 'primary' : 'outline-btn'}
-                      aria-label={label + ': ' + item.username}
-                      disabled={!!busy || loading}
-                      onClick={() => void decide(item, decision)}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
+                <div className="actions">
+                  {actions[status].map((decision) => {
+                    const label = t(status === 'APPROVED' ? 'withdraw' : `action.${decision}`);
+                    return (
+                      <button
+                        key={decision}
+                        className={status === 'PENDING' && decision === 'APPROVED' ? 'primary' : 'outline-btn'}
+                        aria-label={label + ': ' + item.username}
+                        disabled={!!busy || loading}
+                        onClick={() => void decide(item, decision)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </li>
             );
           })}
