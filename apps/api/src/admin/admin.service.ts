@@ -35,7 +35,8 @@ export class Admin {
       take: limit + 1,
     });
     const items = rows.slice(0, limit).map(toRequest);
-    return { items, nextAfter: rows.length > limit ? items.at(-1)!.id : null };
+    const pending = await this.database.client.user.count({ where: { yardAccess: 'PENDING', isAdmin: false } });
+    return { items, nextAfter: rows.length > limit ? items.at(-1)!.id : null, pending };
   }
 
   async decide(adminId: string, id: string, body: unknown): Promise<AccessRequest> {

@@ -552,7 +552,8 @@ describe('approval to create yards', () => {
     assert.equal((await db.query('SELECT 1 FROM yards')).rowCount, 0);
 
     const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
-    const { items } = (await listed.json()) as AccessRequestPage;
+    const { items, pending } = (await listed.json()) as AccessRequestPage;
+    assert.equal(pending, 1);
     assert.deepEqual(
       items.map((item) => [item.id, item.status]),
       [[account.id, 'PENDING']],

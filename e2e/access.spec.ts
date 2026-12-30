@@ -88,7 +88,15 @@ test.describe('public pages', () => {
     await expect(button(page, 'Зберегти')).toHaveCount(0);
   });
 
-  test('a new account waits for approval before it can create a yard @phone', async ({ page, playwright, baseURL }) => {
+  test('a new account waits for approval before it can create a yard @phone', async ({
+    page,
+    browser,
+    baseURL,
+    viewport,
+    locale,
+    isMobile,
+    hasTouch,
+  }) => {
     const username = 'fiction-' + crypto.randomUUID().slice(0, 8);
     await page.goto('/register');
     await field(page, 'Ім’я користувача').fill(username);
@@ -102,22 +110,52 @@ test.describe('public pages', () => {
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('link', { name: tr('Увійти'), exact: true })).toHaveCount(0);
 
-    const admin = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { Origin: baseURL! } });
+    const context = await browser.newContext({
+      baseURL: baseURL!,
+      viewport,
+      locale: locale!,
+      isMobile,
+      hasTouch,
+      colorScheme: 'dark',
+      storageState: { cookies: [], origins: [] },
+    });
     try {
-      expect((await admin.post('/api/auth/sign-in', { data: appAdminAccount })).status()).toBe(200);
-      let after = '';
-      let id: string | undefined;
-      do {
-        const found = await (await admin.get('/api/admin/requests' + after)).json();
-        id = found.items.find((item: { username: string }) => item.username === username)?.id;
-        after = '?after=' + found.nextAfter;
-        if (!id) expect(found.nextAfter).not.toBeNull();
-      } while (!id);
-      expect((await admin.put('/api/admin/requests/' + id, { data: { status: 'APPROVED' } })).status()).toBe(200);
+      const admin = await context.newPage();
+      await admin.goto('/admin');
+      await expect(admin).toHaveURL('/login?next=admin');
+      await field(admin, 'Ім’я користувача').fill(appAdminAccount.username);
+      await admin.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
+      await button(admin, 'Увійти').click();
+      await expect(admin).toHaveURL('/admin');
+
+      const decide = (action: string) => admin.getByRole('button', { name: tr(action) + ': ' + username, exact: true });
+      const tab = (name: string) => admin.getByRole('button', { name: new RegExp('^' + tr(name)) });
+      // Other runs of this test leave decided accounts, so a row can be on a later page.
+      const find = async (action: string) => {
+        const more = button(admin, 'Показати більше');
+        await expect(decide(action).or(more).first()).toBeVisible();
+        while (!(await decide(action).isVisible())) await more.click();
+        return decide(action);
+      };
+      await (await find('Погодити')).click();
+      await expect(decide('Погодити')).toHaveCount(0);
+      await tab('Погоджені').click();
+      await (await find('Відкликати')).click();
+      await expect(decide('Відкликати')).toHaveCount(0);
+      await tab('Відхилені').click();
+      await (await find('Погодити')).click();
+      await expect(decide('Погодити')).toHaveCount(0);
+
+      await admin.getByRole('link', { name: 'Green Street' }).click();
+      await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
     } finally {
-      await admin.dispose();
+      await context.close();
     }
 
+    await page.goto('/admin');
+    await expect(page.getByText(tr('Ця сторінка доступна лише адміністратору застосунку.'))).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: tr('Адмінка'), exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: tr('Двори'), exact: true }).click();
     await expect(button(page, 'Створити двір')).toBeVisible();
   });

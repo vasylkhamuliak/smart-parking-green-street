@@ -72,7 +72,11 @@ export const schemas = {
     requestedAt: { anyOf: [instant, { type: 'null' }] },
     decidedAt: { anyOf: [instant, { type: 'null' }] },
   }),
-  AccessRequestPage: shape({ items: array(ref('AccessRequest')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
+  AccessRequestPage: shape({
+    items: array(ref('AccessRequest')),
+    nextAfter: { anyOf: [uuid, { type: 'null' }] },
+    pending: integer,
+  }),
   Decision: shape({ status: oneOf('APPROVED', 'REJECTED') }),
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
   Join: shape({ token, account: { anyOf: [ref('Credentials'), { type: 'null' }] } }),

@@ -103,6 +103,8 @@ export interface AccessRequest {
 export interface AccessRequestPage {
   items: AccessRequest[];
   nextAfter: string | null;
+  /** All waiting requests, whatever status the page lists. */
+  pending: number;
 }
 
 export interface YardPage {

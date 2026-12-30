@@ -128,6 +128,11 @@ function AccountMenu({
           <Link className="access-link" href="/" onClick={(event) => !canLeave() && event.preventDefault()}>
             {home('back')}
           </Link>
+          {account.appAdmin && (
+            <Link className="access-link" href="/admin" onClick={(event) => !canLeave() && event.preventDefault()}>
+              {t('adminLink')}
+            </Link>
+          )}
           {yardId && !link && (
             <button className="primary" disabled={issuing} onClick={() => void invite()}>
               {t('invite')}

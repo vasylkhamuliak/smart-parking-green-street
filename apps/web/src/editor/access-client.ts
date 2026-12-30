@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Account, ApiError } from '@spgs/shared';
 
-export async function post(path: string, body: object) {
+export async function post(path: string, body: object, method = 'POST') {
   const response = await fetch('/api/' + path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });

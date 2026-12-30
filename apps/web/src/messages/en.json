@@ -242,7 +242,8 @@
     "haveInvite": "I have an invitation",
     "noInvite": "Register without an invitation",
     "signedIn": "You are signed in as {username}.",
-    "approval_required": "You can create yards after an administrator approves your request."
+    "approval_required": "You can create yards after an administrator approves your request.",
+    "adminLink": "Admin"
   },
   "home": {
     "title": "A map for your shared yard",
@@ -265,5 +266,33 @@
     },
     "send": "Send a request",
     "demo": "Open the demo"
+  },
+  "admin": {
+    "title": "Requests to create yards",
+    "filter": "Request state",
+    "tab": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "REJECTED": "Declined"
+    },
+    "empty": {
+      "PENDING": "No new requests.",
+      "APPROVED": "No approved accounts yet.",
+      "REJECTED": "No declined requests."
+    },
+    "action": {
+      "APPROVED": "Approve",
+      "REJECTED": "Decline"
+    },
+    "withdraw": "Withdraw",
+    "done": {
+      "APPROVED": "{username}: approved.",
+      "REJECTED": "{username}: declined."
+    },
+    "requested": "Sent {date}",
+    "decided": "Decided {date}",
+    "more": "Show more",
+    "failed": "Could not load the requests. Try again.",
+    "unavailable": "This page is for application administrators only."
   }
 }

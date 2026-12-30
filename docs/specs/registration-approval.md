@@ -1,6 +1,6 @@
 # Registration and application approval
 
-Status: in progress
+Status: done
 Date: 2026-12-30
 
 ## Problem
@@ -48,7 +48,7 @@ sessions are unchanged. Accounts made by the operator command are approved.
 - [x] API tests: guest, unapproved and approved creation; administration refused to others; two-yard isolation,
       also from an application administrator; migration of existing accounts; pending limit
 - [x] Browser tests: registration, waiting state, decision and the home page in both languages
-- [ ] The administration page in both languages and themes, after the owner chooses a design
+- [x] The administration page in both languages and themes: `e2e/access.spec.ts`
 - [x] `make check`, `make test-api` and `make test-e2e` pass
 
 `make app-admin` itself has no automated test; the provisioning script it runs does.
@@ -59,10 +59,11 @@ Contacts, mail or notifications, password reset, account deletion, more than one
 
 ## Decisions
 
+- The owner chose a list with status tabs for `/admin`; the waiting tab shows how many requests wait.
 - Approval is a state on the account, not a separate request table: one account has one request and no history.
 - Residents are not approved by the migration, because nobody approved them explicitly.
 - Open registration shows whether a username is taken. The rate limit bounds guessing.
 
 ## Open questions
 
-The design of the administration page.
+None.
