@@ -73,13 +73,17 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
      confirmed open critical or high finding is not complete.
 - In Orca, keep the Mac awake throughout active work, including short multi-step tasks. At the start, use
   `orca terminal list --json` to look for a live `awake` terminal in this worktree and confirm its `awake` process and
-  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 2h` in a persistent
-  Orca terminal with `orca terminal create --command 'awake 2h' --title awake --json`. Record its handle and PID. Check
-  again before it expires and renew it if work continues. Only the coordinator does this in autonomous Orca work.
+  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 15` for a small
+  task or choose a longer duration with a margin for long work. Use a persistent Orca terminal, for example
+  `orca terminal create --command 'awake 15' --title awake --json`. Record its handle and PID. Check
+  again before every substantial step, especially a scan, build, long test or delegation: `pmset -g assertions` must
+  show a live `caffeinate` sleep assertion with enough time left for that step, or a renewal point before expiry.
+  Renew it first if needed. If the assertion cannot be verified, pause the long step and report the blocker. Only the
+  coordinator does this in autonomous Orca work.
   When work is done, paused, blocked or waiting for the user, stop the `awake` process used for this task and verify it
   stopped. If another task owns the process, leave it running. Never kill an unrelated `awake` process or terminal.
-  Outside Orca, use `nohup awake 2h >/dev/null 2>&1 & echo $!` for work longer than a few minutes, confirm the process
-  and sleep assertion, and stop only the PID you started. Continue without `awake` if the command is unavailable.
+  Outside Orca, use `nohup awake 15 >/dev/null 2>&1 & echo $!` for a small task or a longer duration for long work. Confirm the process
+  and sleep assertion, and stop only the PID you started. Pause long work if `awake` is unavailable or cannot be verified.
 
 ## Orca
 
