@@ -8,7 +8,15 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import type { AccessRequestPage, Account, ApiError, InvitationLink, StoredYard, YardPage } from '@spgs/shared';
+import type {
+  AccessRequestPage,
+  AdminUserPage,
+  Account,
+  ApiError,
+  InvitationLink,
+  StoredYard,
+  YardPage,
+} from '@spgs/shared';
 import pg from 'pg';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -635,6 +643,35 @@ describe('approval to create yards', () => {
       items.find((item) => item.id === account.id),
       { username: account.username, name: 'Вигадана Особа' },
     );
+  });
+
+  test('the summary and the list of users are for application administrators only', async () => {
+    const { cookie } = await register('fictional-curious');
+    for (const path of ['/admin/summary', '/admin/users']) {
+      for (const [who, status] of [
+        ['', 401],
+        [cookie, 403],
+        [adminCookie, 403],
+      ] as const) {
+        assert.equal((await send('GET', path, undefined, who)).status, status);
+      }
+    }
+    const { rows } = await db.query(
+      `SELECT count(*)::int AS accounts,
+        count(*) FILTER (WHERE yard_access = 'PENDING' AND NOT is_admin)::int AS pending,
+        count(*) FILTER (WHERE yard_access = 'APPROVED' AND NOT is_admin)::int AS approved,
+        count(*) FILTER (WHERE yard_access = 'REJECTED' AND NOT is_admin)::int AS rejected FROM users`,
+    );
+    const summary = await send('GET', '/admin/summary', undefined, appAdminCookie);
+    assert.deepEqual(await summary.json(), rows[0]);
+
+    const first = await send('GET', '/admin/users?limit=1', undefined, appAdminCookie);
+    const page = (await first.json()) as AdminUserPage;
+    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'id', 'name', 'username', 'yardAccess']);
+    const second = await send('GET', '/admin/users?limit=100&after=' + page.nextAfter, undefined, appAdminCookie);
+    const rest = (await second.json()) as AdminUserPage;
+    assert.equal(rest.items.length + 1, rows[0].accounts);
+    assert.equal((await send('GET', '/admin/users?status=PENDING', undefined, appAdminCookie)).status, 400);
   });
 
   test('a registration needs a readable name, an email and a long password', async () => {

@@ -139,6 +139,11 @@ test.describe('public pages', () => {
       await admin.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
       await button(admin, 'Увійти').click();
       await expect(admin).toHaveURL('/admin');
+      await expect(admin.getByRole('heading', { name: tr('Чекають на рішення') })).toBeVisible();
+      const section = (name: string) =>
+        admin.getByRole('navigation').getByRole('link', { name: new RegExp('^' + tr(name)) });
+      await section('Заявки').click();
+      await expect(admin).toHaveURL('/admin/requests');
 
       const decide = (action: string) =>
         admin.getByRole('button', { name: tr(action) + ': ' + person + ', ' + email, exact: true });
@@ -159,9 +164,20 @@ test.describe('public pages', () => {
       await (await find('Погодити')).click();
       await expect(decide('Погодити')).toHaveCount(0);
 
+      await section('Користувачі').click();
+      await expect(admin).toHaveURL('/admin/users');
+      // Accounts are ordered by ID, so the new one can be on any page.
+      const row = admin.getByRole('listitem').filter({ hasText: email });
+      const more = button(admin, 'Показати більше');
+      await expect(row.or(more).first()).toBeVisible();
+      while (!(await row.isVisible())) await more.click();
+      await expect(row).toContainText(tr('Створює двори'));
+
       await admin.getByRole('link', { name: 'Green Street' }).click();
-      await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
+      await expect(admin).toHaveURL('/');
+      await expect(admin.getByRole('img', { name: tr('План вигаданого Липового двору') })).toBeVisible();
       await button(admin, 'Обліковий запис').click();
+      await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
       await button(admin, 'Вийти').click();
       await expect(admin).toHaveURL('/');
       await expect(admin.getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();

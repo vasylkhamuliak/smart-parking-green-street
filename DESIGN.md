@@ -114,10 +114,21 @@ The home page shows the fictional demo yard as a small architectural model: the 
 a fixed height for buildings, trees and cars. The owner chose it from three directions on the same yard. The
 `--model-*` colors are only for this picture. Its blue cars are decoration and do not mean a state.
 
-A large heading (34 to 56 px, 800) and one sentence stand beside the model, with actions of 48 px and radius 12 px.
+A large heading (38 to 68 px, 800, broken after the comma) and one sentence stand beside the model, with actions of 48 px and radius 12 px.
 On narrow screens the order is heading, model, actions. The buildings rise once when the page opens, and stay still
 with `prefers-reduced-motion`. Sign-in, registration and the wait for approval share the model, the large heading and the 48 px controls. On phones a
 smaller model stands above the form. The editor and administration keep the quiet style above.
+
+Buildings have rows of windows, some of them lit at night, trees are rounded and cars have cabins. The model casts a
+soft shadow.
+
+## Pages outside a yard
+
+The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, language and either sign-in
+and registration or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
+and Sign out. Administration adds a section row with icons and an accent underline, a `--paper` background with cards
+(`--surface`, hairline border, radius 12 px, a titled head), and a footer with links. Overview shows the waiting
+requests as a stack of sheets, at most five, next to the exact number. Cards become one column under 860 px.
 
 ## Map symbols
 

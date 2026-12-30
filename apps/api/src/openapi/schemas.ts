@@ -86,6 +86,8 @@ export const schemas = {
     nextAfter: { anyOf: [uuid, { type: 'null' }] },
     pending: integer,
   }),
+  AdminSummary: shape({ pending: integer, approved: integer, rejected: integer, accounts: integer }),
+  AdminUserPage: shape({ items: array(ref('Account')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
   Decision: shape({ status: oneOf('APPROVED', 'REJECTED') }),
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
   Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),

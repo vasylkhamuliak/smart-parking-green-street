@@ -246,10 +246,12 @@
     "noInvite": "Register without an invitation",
     "signedIn": "You are signed in as {username}.",
     "approval_required": "You can create yards after an administrator approves your request.",
-    "adminLink": "Admin"
+    "adminLink": "Admin",
+    "roleAdmin": "Administrator",
+    "roleUser": "User"
   },
   "home": {
-    "title": "Your yard at a glance",
+    "title": "Your yard\nat a glance",
     "description": "Mark entrances, buildings and parking areas on your yard plan.",
     "plan": "Plan of the fictional Linden Yard",
     "back": "Back to home"
@@ -296,6 +298,30 @@
     "decided": "Decided {date}",
     "more": "Show more",
     "failed": "Could not load the requests. Try again.",
-    "unavailable": "This page is for application administrators only."
+    "unavailable": "This page is for application administrators only.",
+    "sections": "Administration sections",
+    "section": {
+      "overview": "Overview",
+      "requests": "Requests",
+      "users": "Users"
+    },
+    "waiting": "Waiting: {count}",
+    "waitingHint": "Requests for the right to create yards",
+    "all": "All requests",
+    "queue": "Awaiting a decision",
+    "state": "State",
+    "count": {
+      "accounts": "Accounts",
+      "approved": "May create yards",
+      "rejected": "Declined"
+    },
+    "access": {
+      "ADMIN": "Administrator",
+      "NONE": "No request",
+      "PENDING": "Waiting",
+      "APPROVED": "Creates yards",
+      "REJECTED": "Declined"
+    },
+    "usersFailed": "Could not load the users. Try again."
   }
 }

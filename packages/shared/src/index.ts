@@ -111,6 +111,20 @@ export interface AccessRequestPage {
   pending: number;
 }
 
+/** GET /admin/summary. Administrators are not counted as requests. */
+export interface AdminSummary {
+  pending: number;
+  approved: number;
+  rejected: number;
+  accounts: number;
+}
+
+/** GET /admin/users. */
+export interface AdminUserPage {
+  items: Account[];
+  nextAfter: string | null;
+}
+
 export interface YardPage {
   items: YardListItem[];
   nextAfter: string | null;

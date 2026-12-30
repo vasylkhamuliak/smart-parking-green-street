@@ -72,17 +72,28 @@ export function readYardPage(query: unknown): { limit: number; after?: string; r
   return { recent: recent === '1', limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
 }
 
+function readCursor(query: unknown, names: string[]) {
+  if (!isObject(query) || Object.keys(query).some((key) => !names.includes(key))) {
+    throw invalid('Invalid page query');
+  }
+  const { limit = '25', after } = query;
+  if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) throw invalid('Invalid page limit');
+  if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
+  return { query, limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
+}
+
 export function readAccessPage(query: unknown): {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   limit: number;
   after?: string;
 } {
-  if (!isObject(query) || Object.keys(query).some((key) => !['status', 'limit', 'after'].includes(key))) {
-    throw invalid('Invalid page query');
-  }
-  const { status = 'PENDING', limit = '25', after } = query;
+  const { query: fields, ...page } = readCursor(query, ['status', 'limit', 'after']);
+  const { status = 'PENDING' } = fields;
   if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');
-  if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) throw invalid('Invalid page limit');
-  if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
-  return { status, limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
+  return { status, ...page };
+}
+
+export function readUserPage(query: unknown): { limit: number; after?: string } {
+  const { query: _, ...page } = readCursor(query, ['limit', 'after']);
+  return page;
 }

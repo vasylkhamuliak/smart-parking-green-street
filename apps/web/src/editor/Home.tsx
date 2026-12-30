@@ -9,7 +9,7 @@ import { inviteFromHash, useAccount } from './access-client';
 export function Home() {
   const t = useTranslations();
   // Unknown or unreachable counts as a guest: the public links always work.
-  const { account } = useAccount();
+  const { account, unavailable } = useAccount();
   useEffect(() => {
     const invite = inviteFromHash(location.hash);
     if (invite) location.replace('/register#invite=' + invite);
@@ -17,7 +17,7 @@ export function Home() {
 
   return (
     <main>
-      <PublicHeader account={account} />
+      <PublicHeader account={account} guest={account !== undefined || unavailable} />
       <section className="start welcome">
         <div className="home">
           <div className="home-copy">
@@ -34,27 +34,6 @@ export function Home() {
                 {t('yards.title')}
               </Link>
             </div>
-            <nav className="actions" aria-label={t('access.account')}>
-              {account ? (
-                <>
-                  <p>{t('access.signedIn', { username: account.name })}</p>
-                  {account.appAdmin && (
-                    <Link className="public-action" href="/admin">
-                      {t('access.adminLink')}
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Link className="public-action" href="/login">
-                    {t('access.signIn')}
-                  </Link>
-                  <Link className="public-action" href="/register">
-                    {t('access.registerTitle')}
-                  </Link>
-                </>
-              )}
-            </nav>
           </div>
         </div>
       </section>

@@ -72,7 +72,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   const needsCredentials = !register || !account;
   return (
     <main>
-      <PublicHeader />
+      <PublicHeader account={account} />
       <Showcase>
         <div className="access-form">
           <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>

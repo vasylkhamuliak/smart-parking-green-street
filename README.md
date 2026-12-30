@@ -130,7 +130,8 @@ bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$passwor
 ```
 
 See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md),
-the [registration form spec](docs/specs/registration-form.md) and the
+the [registration form spec](docs/specs/registration-form.md),
+the [administration sections spec](docs/specs/admin-sections.md) and the
 [OpenAPI contract](docs/openapi.json).
 
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
