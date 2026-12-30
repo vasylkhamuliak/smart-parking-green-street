@@ -13,6 +13,7 @@ import {
   setSideLength,
   vehicleFootprint,
   type ObjectList,
+  type ParkingSpace,
   type Point,
   type Vehicle,
   type VehiclePosition,
@@ -38,9 +39,9 @@ export const kinds = {
 export type Kind = keyof typeof kinds;
 export const options = Object.keys(kinds) as Kind[];
 export const lists: ObjectList[] = ['entrances', 'barriers', 'obstacles', 'parkingZones'];
-export type Tool = 'select' | 'pan' | 'boundary' | Kind;
+export type Tool = 'select' | 'pan' | 'boundary' | 'spaces' | Kind;
 export interface Target {
-  list: ObjectList | 'vehicles' | 'boundary';
+  list: ObjectList | 'parkingSpaces' | 'vehicles' | 'boundary';
   id: string;
   vertex?: number;
   edge?: number;
@@ -49,7 +50,31 @@ export const boundary: Target = { list: 'boundary', id: '' };
 export const same = (a: Target, b: Target) => a.list === b.list && a.id === b.id;
 export const base = ({ list, id }: Target) => ({ list, id });
 export function findObject({ yard }: YardDocument, t: Target): YardObject | undefined {
-  return t.list === 'vehicles' || t.list === 'boundary' ? undefined : yard[t.list].find((o) => o.id === t.id);
+  if (t.list === 'vehicles' || t.list === 'boundary' || t.list === 'parkingSpaces') return undefined;
+  return yard[t.list].find((o) => o.id === t.id);
+}
+export function findSpace({ yard }: YardDocument, t: Target): ParkingSpace | undefined {
+  return t.list === 'parkingSpaces' ? yard.parkingSpaces?.find((s) => s.id === t.id) : undefined;
+}
+/** A plan without spaces has no list, so that the map offers virtual ones again. */
+function withSpaces(doc: YardDocument, spaces: ParkingSpace[]): YardDocument {
+  const yard = { ...doc.yard, parkingSpaces: spaces };
+  if (!spaces.length) delete (yard as Partial<typeof yard>).parkingSpaces;
+  return { ...doc, yard };
+}
+export function patchSpace(doc: YardDocument, t: Target, patch: Partial<ParkingSpace>): YardDocument {
+  const spaces = doc.yard.parkingSpaces ?? [];
+  return withSpaces(
+    doc,
+    spaces.map((s) => (s.id === t.id ? { ...s, ...patch } : s)),
+  );
+}
+export function addSpaces(doc: YardDocument, spaces: Omit<ParkingSpace, 'id'>[]): YardDocument {
+  return spaces.reduce(
+    (result, space) =>
+      withSpaces(result, [...(result.yard.parkingSpaces ?? []), { id: nextId(result.yard, 'space'), ...space }]),
+    doc,
+  );
 }
 export function vehicle({ snapshot }: YardDocument, t: Target) {
   if (t.list === 'vehicles' && snapshot)
@@ -60,6 +85,8 @@ export function vehicle({ snapshot }: YardDocument, t: Target) {
 }
 export function points(doc: YardDocument, t: Target): Point[] {
   if (t.list === 'boundary') return doc.yard.boundary.vertices;
+  const space = findSpace(doc, t);
+  if (space) return vehicleFootprint(space, space);
   const v = vehicle(doc, t);
   if (v?.position) return vehicleFootprint(v.car, v.position);
   const o = findObject(doc, t);
@@ -67,7 +94,7 @@ export function points(doc: YardDocument, t: Target): Point[] {
 }
 export function create(
   doc: YardDocument,
-  tool: Exclude<Tool, 'select' | 'pan'>,
+  tool: Exclude<Tool, 'select' | 'pan' | 'spaces'>,
   path: Point[],
 ): { doc: YardDocument; target: Target } {
   const { yard } = doc;
@@ -96,7 +123,7 @@ export function footprint(kind: Kind, p: Point) {
   return rectangle(p, kind === 'building' ? 8 : 4, kind === 'building' ? 6 : 3);
 }
 export function patchObject(doc: YardDocument, t: Target, patch: Partial<YardObject>): YardDocument {
-  if (t.list === 'boundary' || t.list === 'vehicles') return doc;
+  if (t.list === 'boundary' || t.list === 'vehicles' || t.list === 'parkingSpaces') return doc;
   return {
     ...doc,
     yard: { ...doc.yard, [t.list]: doc.yard[t.list].map((o) => (o.id === t.id ? { ...o, ...patch } : o)) },
@@ -136,6 +163,10 @@ export function translate(doc: YardDocument, t: Target, d: Point): YardDocument 
     const p = vehicle(doc, t)?.position;
     return p ? patchCar(doc, t, {}, { center: shift(p.center) }) : doc;
   }
+  if (t.list === 'parkingSpaces') {
+    const space = findSpace(doc, t);
+    return space ? patchSpace(doc, t, { center: shift(space.center) }) : doc;
+  }
   const yard = moveObject(doc.yard, t.list, t.id, d.x, d.y);
   if (t.list === 'entrances') {
     const before = doc.yard.entrances.find((o) => o.id === t.id)!;
@@ -174,6 +205,12 @@ export function remove(doc: YardDocument, t: Target): YardDocument {
         positions: s.positions.filter((p) => p.vehicleId !== t.id),
       },
     };
+  }
+  if (t.list === 'parkingSpaces') {
+    return withSpaces(
+      doc,
+      (doc.yard.parkingSpaces ?? []).filter((s) => s.id !== t.id),
+    );
   }
   if (t.vertex !== undefined) {
     if (t.list === 'boundary') {

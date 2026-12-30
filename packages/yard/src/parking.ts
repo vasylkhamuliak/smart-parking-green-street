@@ -4,11 +4,12 @@ import {
   DISTANCE_TOLERANCE_M,
   areaOutside,
   overlapArea,
+  polygonArea,
   polygonWithin,
   segmentLengthInside,
   vehicleFootprint,
 } from './geometry.ts';
-import type { Point, Polygon, VehiclePosition, Yard } from './model.ts';
+import type { ParkingSpace, Point, Polygon, VehiclePosition, Yard } from './model.ts';
 
 export const CAR_SIZES = {
   small: { length: 4, width: 1.7 },
@@ -55,19 +56,27 @@ function direction(polygon: Polygon): Point {
   return best;
 }
 
+type Size = Pick<ParkingSpace, 'length' | 'width'>;
+
+/** The car that must fit: of medium size, or smaller in a smaller space. */
+const carIn = ({ length, width }: Size): Size => ({
+  length: Math.min(length, CAR_SIZES.medium.length),
+  width: Math.min(width, CAR_SIZES.medium.width),
+});
+
 /** Rows of spaces in one allowed zone: across a deep strip, along a narrow one. */
-function zoneSpaces(yard: Yard, zone: Polygon, taken: Polygon[]): Placement[] {
+function zoneSpaces(yard: Yard, zone: Polygon, size: Size, taken: Polygon[]): Placement[] {
   const u = direction(zone);
   const v = { x: -u.y, y: u.x };
   const along = zone.map((p) => p.x * u.x + p.y * u.y);
   const across = zone.map((p) => p.x * v.x + p.y * v.y);
   const [from, to] = [Math.min(...along), Math.max(...along)];
   const [near, far] = [Math.min(...across), Math.max(...across)];
-  const deep = far - near >= SPACE.length - DISTANCE_TOLERANCE_M;
-  const size = deep ? { a: SPACE.width, d: SPACE.length } : { a: SPACE.length, d: SPACE.width };
+  const deep = far - near >= size.length - DISTANCE_TOLERANCE_M;
+  const step = deep ? { a: size.width, d: size.length } : { a: size.length, d: size.width };
   const count = (span: number, step: number) => Math.floor((span + DISTANCE_TOLERANCE_M) / step);
-  const columns = count(to - from, size.a);
-  const rows = count(far - near, size.d);
+  const columns = count(to - from, step.a);
+  const rows = count(far - near, step.d);
   // Degrees clockwise from "up" of the direction a parked car looks.
   const forward = deep ? v : u;
   const headingDeg = (Math.atan2(forward.x, -forward.y) * 180) / Math.PI;
@@ -75,15 +84,15 @@ function zoneSpaces(yard: Yard, zone: Polygon, taken: Polygon[]): Placement[] {
   // A zone can be huge; the cap keeps the loop and the map small.
   for (let row = 0; row < Math.min(rows, MAX_SPACES) && found.length < MAX_SPACES; row++) {
     for (let column = 0; column < Math.min(columns, MAX_SPACES) && found.length < MAX_SPACES; column++) {
-      const a = from + (column + 0.5) * size.a;
-      const d = near + (row + 0.5) * size.d;
+      const a = from + (column + 0.5) * step.a;
+      const d = near + (row + 0.5) * step.d;
       const center = { x: a * u.x + d * v.x, y: a * u.y + d * v.y };
       const space = { center, headingDeg };
       // Shrunk by a millimetre, so rounding does not push a space out of its own zone.
-      const shape = vehicleFootprint({ length: SPACE.length - 0.002, width: SPACE.width - 0.002 }, space);
+      const shape = vehicleFootprint({ length: size.length - 0.002, width: size.width - 0.002 }, space);
       if (!polygonWithin(shape, zone)) continue;
       // The space itself may touch a kerb or a wall; the car in it must not.
-      if (!fitsYard(yard, vehicleFootprint(CAR_SIZES.medium, space))) continue;
+      if (!fitsYard(yard, vehicleFootprint(carIn(size), space))) continue;
       if (taken.some((other) => carsOverlap(shape, other))) continue;
       taken.push(shape);
       found.push(space);
@@ -92,18 +101,46 @@ function zoneSpaces(yard: Yard, zone: Polygon, taken: Polygon[]): Placement[] {
   return found;
 }
 
-export function virtualSpaces(yard: Yard): Placement[] {
+/** Places for spaces of one size in the allowed zones, clear of forbidden zones and of what is taken. */
+export function zonePlaces(yard: Yard, size: Size, taken: Polygon[] = []): Placement[] {
   const forbidden = yard.parkingZones.filter((z) => z.kind === 'forbidden').map((z) => z.polygon);
-  const placed: Polygon[] = [];
+  const placed = [...taken];
   return yard.parkingZones
     .filter((z) => z.kind === 'allowed')
     .flatMap((zone) =>
-      zoneSpaces(yard, zone.polygon, placed).filter((space) => {
-        const shape = vehicleFootprint(CAR_SIZES.medium, space);
+      zoneSpaces(yard, zone.polygon, size, placed).filter((space) => {
+        const shape = vehicleFootprint(carIn(size), space);
         return !forbidden.some((area) => overlapArea(shape, area) > AREA_TOLERANCE_M2);
       }),
     )
     .slice(0, MAX_SPACES);
+}
+
+export const virtualSpaces = (yard: Yard): Placement[] => zonePlaces(yard, SPACE);
+
+/** A space of the map: stored in the plan, or virtual and without an ID. */
+export type MapSpace = Placement &
+  Partial<Pick<ParkingSpace, 'id' | 'label'>> &
+  Pick<ParkingSpace, 'kind' | 'length' | 'width'>;
+
+/** The spaces a plan offers. A plan without its own gets virtual ones from the allowed zones. */
+export function parkingSpaces(yard: Yard): MapSpace[] {
+  if (!yard.parkingSpaces?.length)
+    return virtualSpaces(yard).map((space) => ({ ...space, ...SPACE, kind: 'standard' }));
+  // A space smaller than a car of medium size is checked by its own size.
+  return yard.parkingSpaces.filter((space) => fitsYard(yard, vehicleFootprint(carIn(space), space)));
+}
+
+/** The space of the plan that a car covers most. A car between spaces stands in none. */
+export function spaceUnder(yard: Yard, car: Polygon): string | null {
+  let best: string | null = null;
+  let largest = SPACE_OVERLAP_M2;
+  for (const space of yard.parkingSpaces ?? []) {
+    const area = overlapArea(car, vehicleFootprint(space, space));
+    if (area > largest) [best, largest] = [space.id, area];
+  }
+  // Most of the car must be there, not only the largest part of a car that stands across several.
+  return largest > polygonArea(car) / 2 ? best : null;
 }
 
 /** A car as the map knows it. */

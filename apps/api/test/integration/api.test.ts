@@ -685,11 +685,17 @@ describe('approval to create yards', () => {
       { ...valid, email: 'fictional @example.test' },
       { ...valid, email: 'x'.repeat(250) + '@example.test' },
       { ...valid, password: 'short' },
+      { ...valid, password: '123456789' },
       { username: 'fictional-invalid', password },
     ]) {
       assert.equal((await send('POST', '/auth/register', wrong, '')).status, 400, JSON.stringify(wrong));
     }
     assert.equal((await db.query("SELECT 1 FROM users WHERE username LIKE 'fictional-invalid%'")).rowCount, 0);
+  });
+
+  test('ten characters are enough for a password', async () => {
+    const short = { ...registration('fictional-ten'), password: '1234567890' };
+    assert.equal((await send('POST', '/auth/register', short, '')).status, 201);
   });
 
   test('a taken email is refused and the queue is bounded', async () => {
@@ -805,6 +811,8 @@ describe('parking marks', () => {
     );
     return 'spgs_session=' + token;
   }
+
+  const placeOf = ({ x, y, headingDeg }: typeof first) => ({ center: { x, y }, headingDeg });
 
   async function answer(response: Response) {
     assertHeaders(response);
@@ -1012,5 +1020,19 @@ describe('parking marks', () => {
     assert.equal(now.layoutRevision, 2);
     assert.partialDeepStrictEqual(now.marks[0], { id: mark.id, fresh: false });
     assert.equal((await act(yard.id, mark.id, 'confirm', cookie)).status, 422);
+  });
+
+  test('a mark records the space of the plan that the car covers, and none between spaces', async () => {
+    const input = fixture('demo');
+    input.yard.parkingSpaces = [{ id: 'a', kind: 'electric', ...placeOf(first), length: 5, width: 2.5 }];
+    const yard = await create(input);
+    const cookie = await neighbour(yard.id);
+    assert.equal((await park(yard.id, cookie, first)).status, 200);
+    assert.equal((await park(yard.id, cookie, { ...first, x: 14.25 })).status, 200);
+    const { rows } = await db.query('SELECT x, space_id FROM parking_sessions ORDER BY x');
+    assert.deepEqual(rows, [
+      { x: first.x, space_id: 'a' },
+      { x: 14.25, space_id: null },
+    ]);
   });
 });

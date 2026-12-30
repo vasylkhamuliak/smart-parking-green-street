@@ -119,7 +119,7 @@ local database credentials.
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
 ### Local accounts
 
-Run `make up`, then create the first application administrator. It asks for a password of at least 12 characters.
+Run `make up`, then create the first application administrator. It asks for a password of at least 10 characters.
 
 ```bash
 make app-admin NAME=<username>

@@ -21,26 +21,44 @@ const points = array(point);
 const vehicle = shape({ ...labeled, length: number, width: number }, ['label']);
 const position = shape({ vehicleId: text, center: point, headingDeg: number });
 const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant };
-const password = { ...text, format: 'password', minLength: 12, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
+const password = { ...text, format: 'password', minLength: 10, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
 
 export const schemas = {
   Empty: { type: 'object', additionalProperties: false },
   Point: shape({ x: number, y: number }),
   Issue: shape({ code: text, path: text, message: text, severity: oneOf('warning', 'error') }),
-  Yard: shape({
-    schemaVersion: version,
-    id: uuid,
-    name: text,
-    boundary: shape({ vertices: points }),
-    entrances: array(shape({ ...labeled, kind: oneOf('entry', 'exit', 'both'), start: point, end: point }, ['label'])),
-    barriers: array(
-      shape({ ...labeled, kind: oneOf('fence', 'barrier'), path: points, thickness: number }, ['label', 'thickness']),
-    ),
-    obstacles: array(
-      shape({ ...labeled, kind: oneOf('building', 'tree', 'pole', 'other'), polygon: points }, ['label']),
-    ),
-    parkingZones: array(shape({ ...labeled, kind: oneOf('allowed', 'forbidden'), polygon: points }, ['label'])),
-  }),
+  Yard: shape(
+    {
+      schemaVersion: version,
+      id: uuid,
+      name: text,
+      boundary: shape({ vertices: points }),
+      entrances: array(
+        shape({ ...labeled, kind: oneOf('entry', 'exit', 'both'), start: point, end: point }, ['label']),
+      ),
+      barriers: array(
+        shape({ ...labeled, kind: oneOf('fence', 'barrier'), path: points, thickness: number }, ['label', 'thickness']),
+      ),
+      obstacles: array(
+        shape({ ...labeled, kind: oneOf('building', 'tree', 'pole', 'other'), polygon: points }, ['label']),
+      ),
+      parkingZones: array(shape({ ...labeled, kind: oneOf('allowed', 'forbidden'), polygon: points }, ['label'])),
+      parkingSpaces: array(
+        shape(
+          {
+            ...labeled,
+            kind: oneOf('standard', 'accessible', 'electric'),
+            center: point,
+            headingDeg: number,
+            length: number,
+            width: number,
+          },
+          ['label'],
+        ),
+      ),
+    },
+    ['parkingSpaces'],
+  ),
   Snapshot: shape({ schemaVersion: version, yardId: uuid, vehicles: array(vehicle), positions: array(position) }),
   Document: shape({ yard: ref('Yard'), snapshot: ref('Snapshot') }, ['snapshot']),
   CreateYard: shape({ document: ref('Document') }),

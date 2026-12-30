@@ -179,7 +179,8 @@
     "deleteObject": "Delete the object",
     "drawHint": "Place at least three points. Press the first point or Enter to close the outline.",
     "keyboardHint": "On a keyboard, move with the arrows and add points with Shift + Enter.",
-    "badValue": "The value was not changed. Check the input."
+    "badValue": "The value was not changed. Check the input.",
+    "space": "Parking space"
   },
   "issues": {
     "invalid_type": "Check the type and value of the field.",
@@ -207,7 +208,10 @@
     "vehicles_overlap": "Cars overlap each other.",
     "obstacle_outside_boundary": "An obstacle extends beyond the yard.",
     "barrier_outside_boundary": "A fence or a gate extends beyond the yard.",
-    "draft_size_mismatch": "The sizes in the file differ from the outline. The coordinates were kept."
+    "draft_size_mismatch": "The sizes in the file differ from the outline. The coordinates were kept.",
+    "space_outside_boundary": "The parking space leaves the boundary.",
+    "space_overlaps_obstacle": "The parking space covers an obstacle.",
+    "spaces_overlap": "Parking spaces overlap."
   },
   "demo": {
     "name": "Linden Yard",
@@ -380,6 +384,26 @@
     "limit_reached": "Too many active marks or cars. Remove some first.",
     "forbidden": "Only its author or the yard administrator can remove this mark.",
     "not_found": "The mark is gone.",
-    "internal": "That did not work. Try again."
+    "internal": "That did not work. Try again.",
+    "accessible": "accessible",
+    "electric": "with charging"
+  },
+  "spaces": {
+    "tool": "Parking spaces",
+    "start": "Tap where the row starts",
+    "end": "Now tap where it ends",
+    "angle": "Angle",
+    "parallel": "Parallel",
+    "kind": "Type",
+    "standard": "Standard",
+    "accessible": "Accessible",
+    "electric": "With charging",
+    "width": "Width",
+    "length": "Length",
+    "flip": "Other side",
+    "add": "{count, plural, one {Add # space} other {Add # spaces}}",
+    "none": "No spaces fit here",
+    "fill": "Fill the zones",
+    "inZones": "Spaces in the allowed zones"
   }
 }

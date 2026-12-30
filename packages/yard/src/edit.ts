@@ -66,7 +66,8 @@ export type YardObject = Entrance | Barrier | Obstacle | ParkingZone;
 /** First free id such as "tree-3". It is unique among all yard elements. */
 export function nextId(yard: Yard, prefix: string): string {
   const used = new Set([yard.id]);
-  for (const list of [yard.entrances, yard.barriers, yard.obstacles, yard.parkingZones]) {
+  const { entrances, barriers, obstacles, parkingZones, parkingSpaces = [] } = yard;
+  for (const list of [entrances, barriers, obstacles, parkingZones, parkingSpaces]) {
     for (const { id } of list) used.add(id);
   }
   let n = 1;

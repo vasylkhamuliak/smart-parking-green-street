@@ -4,6 +4,7 @@ import { boundsOf, sideLengths, vehicleFootprint, type Point, type YardDocument 
 import { Car, Opening, Ground, coords, hit } from './Symbols';
 import { Dimensions } from './Dimensions';
 import { boundary, points, same, type Target } from './objects';
+import { SpaceSign } from './SpaceSign';
 import { placeLabel, type Box } from './labels';
 import { distance, screen, step, type View } from './view';
 
@@ -128,6 +129,26 @@ export const Scene = memo(function Scene({ doc, target, view }: { doc: YardDocum
           );
         }),
       )}
+      {yard.parkingSpaces?.map((space) => {
+        const item = { list: 'parkingSpaces' as const, id: space.id },
+          active = same(item, target);
+        const c = pixel(space.center);
+        return (
+          <g key={space.id} className="plan-space" data-testid={'object-' + space.id} {...hit(item)}>
+            <polygon
+              points={coords(vehicleFootprint(space, space).map(pixel))}
+              stroke={active ? 'var(--accent)' : 'var(--line)'}
+              strokeWidth={active ? 2.5 : 1}
+              fill={active ? 'var(--tint)' : 'transparent'}
+            />
+            {space.kind !== 'standard' && (
+              <g transform={`translate(${c.x} ${c.y}) scale(${view.scale})`}>
+                <SpaceSign kind={space.kind} turn={0} />
+              </g>
+            )}
+          </g>
+        );
+      })}
       {yard.entrances.map((o) => (
         <Opening key={o.id} yard={yard} o={o} view={view} active={target.list === 'entrances' && target.id === o.id} />
       ))}
@@ -139,7 +160,7 @@ export const Scene = memo(function Scene({ doc, target, view }: { doc: YardDocum
         const text = o.label || (o.kind === 'tree' ? t('tree') : '');
         return text && <Caption key={o.id} path={o.polygon.map(pixel)} text={text} cars={boxes} />;
       })}
-      {target.list !== 'vehicles' && target.list !== 'entrances' && (
+      {target.list !== 'vehicles' && target.list !== 'entrances' && target.list !== 'parkingSpaces' && (
         <Handles
           target={{
             list: target.list,

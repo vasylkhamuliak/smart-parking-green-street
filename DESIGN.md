@@ -162,6 +162,9 @@ action of at least 44 px.
 | Virtual space | Dash-dotted outline, which can be hidden |
 | New car | `--tint` with an accent outline; dashed `--error` where it cannot stand |
 
+A space kept in the plan shows its kind with a sign: a wheelchair for accessible, a bolt for electric. In the editor a row
+is previewed with the `--accent` outline on `--tint` and two round handles; its settings float above the zoom buttons.
+
 Trees use `--model-leaf` and playgrounds `--model-sand`, so that a resident recognizes the yard of the home page.
 
 ## States

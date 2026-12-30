@@ -1599,13 +1599,17 @@ header:has(> .brand) {
 
 /* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
+  flex-wrap: nowrap;
   gap: 2px;
   padding-inline: 8px;
 }
-.parking header h1 {
-  min-width: 0;
+/* A long yard name is cut, so the buttons stay on one line. */
+.parking header > * {
+  flex-shrink: 0;
 }
 .parking header h1 {
+  flex-shrink: 1;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
   overflow: hidden;
@@ -1834,7 +1838,76 @@ header:has(> .brand) {
   font-weight: 620;
 }
 .yard-switch span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.bay-kind {
+  fill: var(--ink);
+}
+.bay-kind .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+.bay.taken .bay-kind,
+.bay.unmarked .bay-kind {
+  display: none;
+}
+
+/* The row tool: its settings stand above the zoom buttons, where the yard rarely reaches. */
+.row-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px;
+}
+.row-panel p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+.row-panel p:not(:has(button, span:not(:empty))) {
+  display: none;
+}
+.row-panel .field {
+  width: 84px;
+}
+.row-panel .field.wide {
+  width: 190px;
+}
+.row-preview polygon {
+  fill: var(--tint);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.row-preview line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.row-preview circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  cursor: move;
+  touch-action: none;
+}
+.plan-space .bay-kind {
+  opacity: 0.7;
 }

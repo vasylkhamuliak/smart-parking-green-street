@@ -12,6 +12,8 @@ builds the rest.
 ## Decisions
 
 - **Parking is free for all.** Spaces do not belong to people. Everyone parks where there is room.
+- **Occupancy also comes from photos and video.** Python recognizes which spaces are taken and where cars stand, and
+  analytics are counted per space. Spaces are therefore stored in the plan and keep their IDs.
 - **This is a learning project.** Possible users are neighbours, at no cost. A paid product is not planned.
 - **The yard editor comes first**, because every later feature needs a yard to work with.
 - **Stack:** TypeScript, NestJS, Next.js and Three.js, with recognition in a separate Python service.
@@ -26,8 +28,8 @@ builds the rest.
 ## What free parking implies
 
 - A car has no permanent space. The system stores a parking session: which car, where, since when and who reported it.
-- A car may stand outside the markings, for example in the middle of a driveway. A session therefore refers either to
-  a space or to a free position: `x`, `y` and heading.
+- A car may stand outside the markings, for example in the middle of a driveway. A session therefore keeps a position:
+  `x`, `y` and heading. When the car covers a space of the plan, the session names that space too.
 - Without cameras the map depends on people, and people forget to clear their marks. Every mark shows its age and
   eventually becomes "unknown" instead of staying "taken" forever.
 - "I parked" and "I left" must take one tap, or the map goes stale quickly.

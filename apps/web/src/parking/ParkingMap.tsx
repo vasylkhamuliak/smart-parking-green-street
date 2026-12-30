@@ -8,8 +8,8 @@ import {
   carsOverlap,
   fitsYard,
   spaceState,
+  parkingSpaces,
   vehicleFootprint,
-  virtualSpaces,
   type Placement,
 } from '@spgs/yard';
 import type { Account, AddCarRequest, ParkingMark, StoredYard, YardListItem, YardPage } from '@spgs/shared';
@@ -35,7 +35,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
   const [markings, showMarkings] = useState(true);
 
   const layout = yard?.document.yard;
-  const virtual = useMemo(() => (layout ? virtualSpaces(layout) : []), [layout]);
+  const places = useMemo(() => (layout ? parkingSpaces(layout) : []), [layout]);
   const now = state ? Date.parse(state.now) : 0;
   const age = useAge(now);
 
@@ -84,7 +84,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
     ...mark,
     name: t('car', { label: nameOf(mark), age: age(mark.confirmedAt) }),
   }));
-  const spaces = virtual.map((space) => ({ ...space, state: spaceState(space, state.marks) }));
+  const spaces = places.map((space) => ({ ...space, state: spaceState(space, state.marks) }));
   const free = spaces.filter((space) => space.state === 'free').length;
   const parkedCars = new Set(state.marks.map((mark) => mark.carId));
   // The car that is not in the yard yet comes first.

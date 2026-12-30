@@ -77,6 +77,21 @@ export interface ParkingZone {
   label?: string;
 }
 
+export const SPACE_KINDS = ['standard', 'accessible', 'electric'] as const;
+export type SpaceKind = (typeof SPACE_KINDS)[number];
+
+/** A place for one car. Its ID stays the same between versions of a plan, so that it can be counted. */
+export interface ParkingSpace {
+  id: string;
+  kind: SpaceKind;
+  center: Point;
+  /** The direction a car in it looks. */
+  headingDeg: number;
+  length: number;
+  width: number;
+  label?: string;
+}
+
 export interface Yard {
   schemaVersion: typeof SCHEMA_VERSION;
   id: string;
@@ -86,6 +101,8 @@ export interface Yard {
   barriers: Barrier[];
   obstacles: Obstacle[];
   parkingZones: ParkingZone[];
+  /** Absent in plans that only have zones. */
+  parkingSpaces?: ParkingSpace[];
 }
 
 export interface Vehicle {

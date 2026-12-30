@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
-import { CAR_SIZES, carsOverlap, fitsYard, isFresh, vehicleFootprint, type Yard } from '@spgs/yard';
+import { CAR_SIZES, carsOverlap, fitsYard, isFresh, spaceUnder, vehicleFootprint, type Yard } from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
 import { invalid, readCar, readPark } from '../envelope.ts';
@@ -145,6 +145,7 @@ export class Parking {
             x,
             y,
             headingDeg,
+            spaceId: spaceUnder(yard, shape),
             reportedById: userId,
             startedAt: at,
             confirmedAt: at,
