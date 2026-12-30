@@ -140,7 +140,6 @@ export function MarkDetails({
   return (
     <Dialog title={name} close={close}>
       <p>{mark.fresh ? age : `${age}. ${t('stale')}`}</p>
-      {mark.plate && <p className="plate">{mark.plate}</p>}
       {mark.phone && (
         <a className="outline-btn call" href={'tel:' + mark.phone.replace(/[^\d+]/g, '')}>
           <Phone />
