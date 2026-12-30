@@ -20,6 +20,8 @@
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.32",
     "@types/express": "5.0.6",
+    "knex": "3.3.0",
+    "pg": "8.23.1",
     "prisma": "7.10.1"
   },
   "scripts": {
@@ -28,7 +30,11 @@
     "dev": "node dev.mjs",
     "start": "node dist/src/main.js",
     "openapi": "npm run build && node dist/src/openapi/generate.js && prettier --write ../../docs/openapi.json",
-    "migrate": "prisma migrate deploy",
+    "migrate": "node migrate.ts latest",
+    "migrate:rollback": "node migrate.ts rollback",
+    "migrate:status": "node migrate.ts status",
+    "migrate:make": "node migrate.ts make",
+    "schema:check": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "node --test \"test/unit/**/*.test.ts\"",
     "test:integration": "node --test \"test/integration/**/*.test.ts\""

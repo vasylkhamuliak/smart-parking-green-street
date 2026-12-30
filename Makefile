@@ -68,7 +68,7 @@ validate-pilot:
 check:
 	@$(MAKE) -j5 typecheck test validate-yard lint format-check
 
-.PHONY: up down restart logs migrate
+.PHONY: up down restart logs migrate migrate-rollback migrate-status migration
 up:
 	$(COMPOSE) up --build --wait web
 	@echo "http://localhost:$$($(COMPOSE) port web 3080 | sed 's/.*://')"
@@ -84,6 +84,17 @@ logs:
 
 migrate:
 	$(COMPOSE) run --rm --build api npm run migrate
+
+# Undoes the last batch. `force=1` is needed to drop the first tables with their data.
+migrate-rollback:
+	$(COMPOSE) run --rm --build api npm run migrate:rollback -- $(if $(force),--force)
+
+migrate-status:
+	$(COMPOSE) run --rm --build api npm run migrate:status
+
+# make migration name=add_color_to_cars
+migration:
+	@npm run --silent migrate:make -w @spgs/api -- '$(name)'
 
 # The first application administrator. An existing account is promoted and keeps its password.
 .PHONY: app-admin
