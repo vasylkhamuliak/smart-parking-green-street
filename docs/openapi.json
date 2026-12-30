@@ -1962,6 +1962,222 @@
         }
       }
     },
+    "/admin/summary": {
+      "get": {
+        "operationId": "admin_summary",
+        "tags": ["admin"],
+        "summary": "Count requests and accounts as an application administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Count requests and accounts as an application administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "operationId": "admin_users",
+        "tags": ["admin"],
+        "summary": "List accounts as an application administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List accounts as an application administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HTTP 400",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/requests/{id}": {
       "put": {
         "operationId": "admin_decide",
@@ -2531,7 +2747,8 @@
         "properties": {
           "username": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$"
+            "maxLength": 254,
+            "description": "A username, or the email of a registered account"
           },
           "password": {
             "type": "string",
@@ -2544,6 +2761,30 @@
         "required": ["username", "password"],
         "additionalProperties": false
       },
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 12,
+            "maxLength": 128,
+            "description": "At most 128 UTF-8 bytes"
+          }
+        },
+        "required": ["name", "email", "password"],
+        "additionalProperties": false
+      },
       "Account": {
         "type": "object",
         "properties": {
@@ -2554,6 +2795,9 @@
           "username": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
           "yardAccess": {
             "type": "string",
             "enum": ["NONE", "PENDING", "APPROVED", "REJECTED"]
@@ -2562,7 +2806,7 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "username", "yardAccess", "appAdmin"],
+        "required": ["id", "username", "name", "yardAccess", "appAdmin"],
         "additionalProperties": false
       },
       "AccessRequest": {
@@ -2573,6 +2817,9 @@
             "format": "uuid"
           },
           "username": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "status": {
@@ -2602,7 +2849,7 @@
             ]
           }
         },
-        "required": ["id", "username", "status", "requestedAt", "decidedAt"],
+        "required": ["id", "username", "name", "status", "requestedAt", "decidedAt"],
         "additionalProperties": false
       },
       "AccessRequestPage": {
@@ -2630,6 +2877,49 @@
           }
         },
         "required": ["items", "nextAfter", "pending"],
+        "additionalProperties": false
+      },
+      "AdminSummary": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "integer"
+          },
+          "approved": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "accounts": {
+            "type": "integer"
+          }
+        },
+        "required": ["pending", "approved", "rejected", "accounts"],
+        "additionalProperties": false
+      },
+      "AdminUserPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          },
+          "nextAfter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["items", "nextAfter"],
         "additionalProperties": false
       },
       "Decision": {
@@ -2670,7 +2960,7 @@
           "account": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Credentials"
+                "$ref": "#/components/schemas/Registration"
               },
               {
                 "type": "null"

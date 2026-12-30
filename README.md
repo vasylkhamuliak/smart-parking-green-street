@@ -117,7 +117,8 @@ make app-admin NAME=<username>
 
 For an account that exists, leave the password empty: the account is promoted and keeps its password.
 
-Anyone who reaches the local application can register at `/register`. A new account can create yards only after an
+Anyone who reaches the local application can register at `/register` with a name, an email and a password.
+The email is not verified. A new account can create yards only after an
 application administrator approves it. The approval gives no access to other yards. A yard administrator opens
 **Account** in a saved yard to create a one-time invitation link and shares it privately within 24 hours.
 
@@ -128,7 +129,9 @@ bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$passwor
   docker compose exec -T api node dist/src/members/provision.js yard-admin <yard-uuid>'
 ```
 
-See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md) and the
+See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md),
+the [registration form spec](docs/specs/registration-form.md),
+the [administration sections spec](docs/specs/admin-sections.md) and the
 [OpenAPI contract](docs/openapi.json).
 
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.

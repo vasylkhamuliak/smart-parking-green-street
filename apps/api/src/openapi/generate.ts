@@ -52,6 +52,18 @@ const operations = {
       summary: 'Approve or reject a request as an application administrator',
       errors: [403, 404],
     },
+    summary: {
+      auth: true,
+      response: 'AdminSummary',
+      summary: 'Count requests and accounts as an application administrator',
+      errors: [403],
+    },
+    users: {
+      auth: true,
+      response: 'AdminUserPage',
+      summary: 'List accounts as an application administrator',
+      errors: [400, 403],
+    },
   },
   yards: {
     list: { auth: true, response: 'YardPage', summary: 'List yards in the current account', errors: [400] },
@@ -122,7 +134,7 @@ for (const [tag, controller] of Object.entries({
       });
     if (tag === 'admin' && operation === 'list')
       parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED'] } });
-    if (operation === 'list')
+    if (operation === 'list' || operation === 'users')
       parameters.push(
         { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
         { in: 'query', name: 'after', schema: uuid },

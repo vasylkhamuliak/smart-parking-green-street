@@ -85,7 +85,10 @@ export type YardAccess = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface Account {
   id: string;
+  /** The sign-in name: a username, or the email of a registered account. */
   username: string;
+  /** What the person is called. An account without a name has its username here. */
+  name: string;
   yardAccess: YardAccess;
   /** Decides access requests. It grants no access to any yard. */
   appAdmin: boolean;
@@ -95,6 +98,7 @@ export interface Account {
 export interface AccessRequest {
   id: string;
   username: string;
+  name: string;
   status: Exclude<YardAccess, 'NONE'>;
   requestedAt: string | null;
   decidedAt: string | null;
@@ -105,6 +109,20 @@ export interface AccessRequestPage {
   nextAfter: string | null;
   /** All waiting requests, whatever status the page lists. */
   pending: number;
+}
+
+/** GET /admin/summary. Administrators are not counted as requests. */
+export interface AdminSummary {
+  pending: number;
+  approved: number;
+  rejected: number;
+  accounts: number;
+}
+
+/** GET /admin/users. */
+export interface AdminUserPage {
+  items: Account[];
+  nextAfter: string | null;
 }
 
 export interface YardPage {

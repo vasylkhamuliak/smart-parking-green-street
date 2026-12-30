@@ -90,7 +90,7 @@
     "again": "Try again",
     "unauthorized": "Sign in again to save.",
     "forbidden": "Only a yard administrator can save this layout.",
-    "account_conflict": "This username is taken. Sign in or choose another one.",
+    "account_conflict": "This account already exists. Sign in.",
     "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
     "rate_limited": "Too many attempts. Try again in a minute.",
     "approval_required": "You can create yards after an administrator approves your request."
@@ -217,8 +217,11 @@
     "account": "Account",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "username": "Username",
-    "usernameHint": "Use 3–32 letters, digits, periods, underscores or hyphens.",
+    "login": "Email or username",
+    "name": "Name",
+    "email": "Email",
+    "repeatPassword": "Repeat the password",
+    "mismatch": "The passwords do not match.",
     "password": "Password",
     "register": "Create account and join",
     "join": "Join yard",
@@ -227,7 +230,7 @@
     "invite": "Create invitation",
     "inviteLink": "Invitation link (valid for 24 hours)",
     "unauthorized": "Sign-in failed or expired. Check your credentials.",
-    "account_conflict": "This username is taken. Sign in or choose another one.",
+    "account_conflict": "This account already exists. Sign in.",
     "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
     "rate_limited": "Too many attempts. Try again in a minute.",
     "forbidden": "Only a yard administrator can do this.",
@@ -243,10 +246,12 @@
     "noInvite": "Register without an invitation",
     "signedIn": "You are signed in as {username}.",
     "approval_required": "You can create yards after an administrator approves your request.",
-    "adminLink": "Admin"
+    "adminLink": "Admin",
+    "roleAdmin": "Administrator",
+    "roleUser": "User"
   },
   "home": {
-    "title": "A map for your shared yard",
+    "title": "Your yard\nat a glance",
     "description": "Mark entrances, buildings and parking areas on your yard plan.",
     "plan": "Plan of the fictional Linden Yard",
     "back": "Back to home"
@@ -293,6 +298,30 @@
     "decided": "Decided {date}",
     "more": "Show more",
     "failed": "Could not load the requests. Try again.",
-    "unavailable": "This page is for application administrators only."
+    "unavailable": "This page is for application administrators only.",
+    "sections": "Administration sections",
+    "section": {
+      "overview": "Overview",
+      "requests": "Requests",
+      "users": "Users"
+    },
+    "waiting": "Waiting: {count}",
+    "waitingHint": "Requests for the right to create yards",
+    "all": "All requests",
+    "queue": "Awaiting a decision",
+    "state": "State",
+    "count": {
+      "accounts": "Accounts",
+      "approved": "May create yards",
+      "rejected": "Declined"
+    },
+    "access": {
+      "ADMIN": "Administrator",
+      "NONE": "No request",
+      "PENDING": "Waiting",
+      "APPROVED": "Creates yards",
+      "REJECTED": "Declined"
+    },
+    "usersFailed": "Could not load the users. Try again."
   }
 }

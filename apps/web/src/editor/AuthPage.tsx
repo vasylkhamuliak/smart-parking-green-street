@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { failure, inviteFromHash, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
+import { Showcase } from './Showcase';
 
 function parseInvitation(link: FormDataEntryValue | null) {
   if (typeof link !== 'string') return '';
@@ -21,7 +22,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   const { account, unavailable, reload } = useAccount();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | null>(null);
+  const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | 'mismatch' | null>(null);
   const [pasting, setPasting] = useState(false);
   useEffect(() => setToken(inviteFromHash(location.hash)), []);
   const joining = register && (!!token || pasting);
@@ -30,12 +31,15 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
     event.preventDefault();
     if (busy) return;
     const fields = new FormData(event.currentTarget);
-    const credentials = {
-      username: String(fields.get('username')).trim().toLowerCase(),
-      password: String(fields.get('password')),
-    };
+    const value = (name: string) => String(fields.get(name) ?? '');
+    const password = value('password');
+    // A signed-in person joins without these fields.
+    const credentials = register
+      ? { name: value('name').trim(), email: value('email').trim().toLowerCase(), password }
+      : { username: value('username').trim().toLowerCase(), password };
     const invitation = token || parseInvitation(fields.get('invite'));
     if (joining && !invitation) return setError('badLink');
+    if (register && !account && value('repeat') !== password) return setError('mismatch');
     setBusy(true);
     setError(null);
     try {
@@ -68,14 +72,14 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   const needsCredentials = !register || !account;
   return (
     <main>
-      <PublicHeader />
-      <section className="start">
+      <PublicHeader account={account} />
+      <Showcase>
         <div className="access-form">
           <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>
           {register && (
             <p>
               {t(!account ? (joining ? 'registerHint' : 'requestHint') : joining ? 'joinAs' : 'signedIn', {
-                username: account?.username ?? '',
+                username: account?.name ?? '',
               })}
             </p>
           )}
@@ -100,19 +104,30 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
               )}
               {needsCredentials && (
                 <>
-                  <label className="field">
-                    {t('username')}
-                    <input
-                      name="username"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      required
-                      minLength={3}
-                      maxLength={32}
-                      pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}"
-                      title={t('usernameHint')}
-                    />
-                  </label>
+                  {register ? (
+                    <>
+                      <label className="field">
+                        {t('name')}
+                        <input name="name" autoComplete="name" required maxLength={60} />
+                      </label>
+                      <label className="field">
+                        {t('email')}
+                        <input
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          required
+                          maxLength={254}
+                          pattern=".+@.+\..+"
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <label className="field">
+                      {t('login')}
+                      <input name="username" autoComplete="username" autoCapitalize="none" required maxLength={254} />
+                    </label>
+                  )}
                   <label className="field">
                     {t('password')}
                     <input
@@ -124,6 +139,12 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
                       maxLength={128}
                     />
                   </label>
+                  {register && (
+                    <label className="field">
+                      {t('repeatPassword')}
+                      <input name="repeat" type="password" autoComplete="new-password" required maxLength={128} />
+                    </label>
+                  )}
                 </>
               )}
               <button className="primary" disabled={busy}>
@@ -151,7 +172,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
             </Link>
           )}
         </div>
-      </section>
+      </Showcase>
     </main>
   );
 }
