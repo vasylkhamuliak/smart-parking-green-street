@@ -21,6 +21,7 @@ const context = await browser.newContext({
 await context.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
+    style.nonce = document.querySelector('script[nonce]')?.nonce ?? '';
     style.textContent = `
       #video-caption { position: fixed; left: 494px; bottom: 18px; transform: translateX(-50%); z-index: 99; pointer-events: none;
         max-width: 600px; width: max-content; padding: 10px 18px; border-radius: 6px; background: #21262d; color: #fff; font: 500 19px/1.35 system-ui; text-align: center; }

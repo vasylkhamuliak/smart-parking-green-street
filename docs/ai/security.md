@@ -78,3 +78,16 @@ Local verification after the dependency changes: both npm audits report zero kno
 tree has no reported peer or missing-package problems; `make check`, 19 API tests and 69 browser tests pass. Local documentation
 links and roadmap script syntax pass. CI and container vulnerability checks were not rerun for this revision, and no package
 provenance or malware audit was performed. These results establish the tested behavior and known-advisory status only.
+
+## Stage 01 closeout
+
+Base `d21eff0`, implementation `e2dfbbe`. The scope covers yard membership and roles, local account access, invitation
+redemption, layout revision persistence, session references, request handling and the editor controls for these flows.
+
+The review checked the stage diff and existing application findings in the [threat model](../architecture/threat-model.md).
+The dependency graph and lockfiles are unchanged. The root npm audit reports zero known vulnerabilities.
+All 25 isolated PostgreSQL API tests and 77 browser tests pass. The request ID on a test stack response matches its
+structured completion log. The migration test uses a saved fictional yard at revision 5 with its existing snapshot.
+
+A separate model scan was skipped because the owner requested focused checks. The development database and production
+deployment were outside the verification scope. The [spec](../specs/stage-01-access.md) names the local verification.
