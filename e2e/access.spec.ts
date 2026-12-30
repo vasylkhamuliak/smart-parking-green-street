@@ -43,6 +43,8 @@ test('an invitation link opens a private yard and sign-out returns to the locali
     await button(guest, 'Створити обліковий запис і приєднатися').click();
     await expect(guest).toHaveURL('/yards/' + yard.id);
     await expect(button(guest, 'Двори')).toHaveText(yard.document.yard.name);
+    // A resident gets the map and no way to edit the plan.
+    await expect(guest.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
     await button(guest, 'Обліковий запис').click();
     await button(guest, 'Вийти').click();
     await expect(guest).toHaveURL('/');

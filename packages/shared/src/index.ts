@@ -56,6 +56,12 @@ export type ApiErrorCode =
    * the stored document with the one sent before reporting a conflict.
    */
   | 'revision_conflict'
+  /** 409: a fresh mark of another car already covers this place. */
+  | 'space_taken'
+  /** 422: the car would leave the boundary or cover an obstacle or a barrier. */
+  | 'does_not_fit'
+  /** 429: too many active marks or cars. */
+  | 'limit_reached'
   /** 413 */
   | 'payload_too_large'
   /** 422: the validator found errors. issues is set. */
@@ -140,4 +146,51 @@ export interface YardCar {
   label: string | null;
   length: number;
   width: number;
+}
+
+/** A car that stands in the yard now. It holds nothing about who reported it. */
+export interface ParkingMark {
+  id: string;
+  center: { x: number; y: number };
+  headingDeg: number;
+  length: number;
+  width: number;
+  /** The label the owner wrote. null for an unknown car. */
+  label: string | null;
+  /** Made by the signed-in account. */
+  own: boolean;
+  /** Set only on an own mark of a saved car. */
+  carId: string | null;
+  confirmedAt: string;
+  /** false after MARK_FRESH_MS, or when the mark no longer fits the current plan. */
+  fresh: boolean;
+  /** May end this mark. */
+  canEnd: boolean;
+  canConfirm: boolean;
+}
+
+/** GET /yards/:id/parking, and the answer of every change below it. */
+export interface ParkingState {
+  /** The clock of the server, for ages. */
+  now: string;
+  layoutRevision: number;
+  marks: ParkingMark[];
+  /** The cars of the signed-in account in this yard. */
+  cars: YardCar[];
+}
+
+/** POST /yards/:id/parking. A repeated id changes nothing. */
+export interface ParkRequest {
+  id: string;
+  /** null marks an unknown car. */
+  carId: string | null;
+  x: number;
+  y: number;
+  headingDeg: number;
+}
+
+/** POST /yards/:id/cars. */
+export interface AddCarRequest {
+  label: string;
+  size: 'small' | 'medium' | 'large';
 }

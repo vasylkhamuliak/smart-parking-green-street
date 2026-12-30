@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -14,6 +14,7 @@ import type {
   Account,
   ApiError,
   InvitationLink,
+  ParkingState,
   StoredYard,
   YardPage,
 } from '@spgs/shared';
@@ -785,4 +786,231 @@ test('authentication guesses are bounded independent of username', async () => {
   );
   assert.ok(attempts.some((response) => response.status === 429));
   assert.ok(attempts.every((response) => [401, 429].includes(response.status)));
+});
+
+describe('parking marks', () => {
+  /** Two places side by side in the demo yard, both clear of everything. */
+  const first = { x: 4.25, y: 3, headingDeg: 180 };
+  const second = { x: 6.75, y: 3, headingDeg: 180 };
+
+  /** A resident with a session, made directly: joining over HTTP spends the shared sign-in budget. */
+  async function neighbour(yardId: string) {
+    const id = randomUUID();
+    const token = randomBytes(32).toString('base64url');
+    await db.query('INSERT INTO users (id, username, password_hash) VALUES ($1, $2, $3)', [id, id, 'unused']);
+    await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [yardId, id]);
+    await db.query(
+      "INSERT INTO login_sessions (digest, user_id, expires_at) VALUES ($1, $2, now() + interval '1 day')",
+      [createHash('sha256').update(token).digest('hex'), id],
+    );
+    return 'spgs_session=' + token;
+  }
+
+  async function answer(response: Response) {
+    assertHeaders(response);
+    return { status: response.status, body: (await response.json()) as any };
+  }
+  const state = async (yardId: string, cookie = adminCookie) =>
+    (await answer(await send('GET', `/yards/${yardId}/parking`, undefined, cookie))).body as ParkingState;
+  const park = async (yardId: string, cookie: string, place = first, carId: string | null = null, id = randomUUID()) =>
+    answer(await send('POST', `/yards/${yardId}/parking`, { id, carId, ...place }, cookie));
+  const act = async (yardId: string, markId: string, action: 'leave' | 'confirm', cookie: string) =>
+    answer(await send('POST', `/yards/${yardId}/parking/${markId}/${action}`, {}, cookie));
+  const addCar = async (yardId: string, cookie: string, label: string) =>
+    answer(await send('POST', `/yards/${yardId}/cars`, { label, size: 'medium' }, cookie));
+  const age = (markId: string, hours: number) =>
+    db.query(`UPDATE parking_sessions SET confirmed_at = now() - make_interval(hours => $2) WHERE id = $1`, [
+      markId,
+      hours,
+    ]);
+  const activeRows = async () => (await db.query('SELECT 1 FROM parking_sessions WHERE ended_at IS NULL')).rowCount;
+
+  test('only members of the yard read and change its marks', async () => {
+    const yard = await create(fixture('demo'));
+    const other = await create(fixture('demo'));
+    const cookie = await neighbour(yard.id);
+    const made = await park(yard.id, cookie);
+    assert.equal(made.status, 200, JSON.stringify(made.body));
+    const markId = made.body.marks[0].id;
+    for (const [who, status] of [
+      ['', 401],
+      [cookie, 404],
+    ] as const) {
+      assert.equal((await send('GET', `/yards/${other.id}/parking`, undefined, who)).status, status);
+      assert.equal((await park(other.id, who)).status, status);
+      assert.equal((await act(other.id, markId, 'leave', who)).status, status);
+      assert.equal((await addCar(other.id, who, 'x')).status, status);
+    }
+    // A mark of another yard is not reachable through the caller's own yard.
+    const theirs = await neighbour(other.id);
+    assert.equal((await act(other.id, markId, 'leave', theirs)).status, 404);
+    assert.equal((await park(other.id, theirs, first, null, markId)).status, 400);
+    const foreign = await send(
+      'POST',
+      `/yards/${yard.id}/parking`,
+      { id: randomUUID(), carId: null, ...second },
+      cookie,
+      'http://other.test',
+    );
+    assert.equal(foreign.status, 403);
+    assert.equal(await activeRows(), 1);
+  });
+
+  test('of two cars sent to one place only one gets it, and a repeated request changes nothing', async () => {
+    const yard = await create(fixture('demo'));
+    const [a, b] = [await neighbour(yard.id), await neighbour(yard.id)];
+    for (let round = 0; round < 5; round++) {
+      const results = await Promise.all([park(yard.id, a), park(yard.id, b)]);
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+      assert.equal(results.find((r) => r.status === 409)!.body.error.code, 'space_taken');
+      assert.equal(await activeRows(), 1);
+      await db.query('UPDATE parking_sessions SET ended_at = now()');
+    }
+    const id = randomUUID();
+    assert.equal((await park(yard.id, a, first, null, id)).status, 200);
+    const again = await park(yard.id, a, second, null, id);
+    assert.equal(again.status, 200);
+    assert.deepEqual(again.body.marks[0].center, { x: first.x, y: first.y });
+    assert.equal(await activeRows(), 1);
+    assert.equal((await park(yard.id, b, first, null, id)).status, 400);
+  });
+
+  test('a fresh mark is for its maker and the yard administrator, an old one for everyone', async () => {
+    const yard = await create(fixture('demo'));
+    const [a, b] = [await neighbour(yard.id), await neighbour(yard.id)];
+    const made = await park(yard.id, a);
+    const mark = made.body.marks[0];
+    assert.partialDeepStrictEqual(mark, { own: true, fresh: true, canEnd: true, canConfirm: true, label: null });
+    const seen = (await state(yard.id, b)).marks[0]!;
+    assert.partialDeepStrictEqual(seen, { own: false, carId: null, canEnd: false, canConfirm: false });
+    assert.deepEqual(Object.keys(seen).sort(), [
+      'canConfirm',
+      'canEnd',
+      'carId',
+      'center',
+      'confirmedAt',
+      'fresh',
+      'headingDeg',
+      'id',
+      'label',
+      'length',
+      'own',
+      'width',
+    ]);
+    for (const action of ['leave', 'confirm'] as const) {
+      assert.equal((await act(yard.id, mark.id, action, b)).status, 403);
+    }
+    assert.partialDeepStrictEqual((await state(yard.id)).marks[0], { own: false, canEnd: true, canConfirm: true });
+
+    await age(mark.id, 11);
+    assert.equal((await state(yard.id, b)).marks[0]!.fresh, true);
+    await age(mark.id, 12);
+    assert.partialDeepStrictEqual((await state(yard.id, b)).marks[0], {
+      fresh: false,
+      canEnd: true,
+      canConfirm: false,
+    });
+    assert.equal((await act(yard.id, mark.id, 'confirm', b)).status, 403);
+    assert.equal((await act(yard.id, mark.id, 'confirm', a)).body.marks[0].fresh, true);
+
+    await age(mark.id, 12);
+    const over = await park(yard.id, b);
+    assert.equal(over.status, 200);
+    assert.equal(over.body.marks.length, 1);
+    assert.equal(over.body.marks[0].own, true);
+    // Leaving an ended mark again is harmless, confirming it is not possible.
+    assert.equal((await act(yard.id, mark.id, 'leave', a)).status, 200);
+    assert.equal((await act(yard.id, mark.id, 'confirm', a)).status, 404);
+    const next = over.body.marks[0].id;
+    assert.equal((await act(yard.id, next, 'leave', adminCookie)).body.marks.length, 0);
+  });
+
+  test('cars belong to their owner, move as one and leave no label behind', async () => {
+    const yard = await create(fixture('demo'));
+    const [a, b] = [await neighbour(yard.id), await neighbour(yard.id)];
+    const added = await addCar(yard.id, a, ' Синя вигадана ');
+    assert.equal(added.status, 200);
+    const car = added.body.cars[0];
+    assert.equal(car.label, 'Синя вигадана');
+    assert.equal((await addCar(yard.id, a, 'Синя вигадана')).body.cars.length, 1);
+    assert.deepEqual((await state(yard.id, b)).cars, []);
+
+    assert.equal((await park(yard.id, b, first, car.id)).status, 404);
+    const remove = (cookie: string) => send('DELETE', `/yards/${yard.id}/cars/${car.id}`, {}, cookie);
+    assert.equal((await remove(b)).status, 404);
+    assert.equal((await remove(adminCookie)).status, 404);
+
+    assert.equal((await park(yard.id, a, first, car.id)).status, 200);
+    const moved = await park(yard.id, a, second, car.id);
+    assert.equal(moved.body.marks.length, 1);
+    assert.partialDeepStrictEqual(moved.body.marks[0], { label: 'Синя вигадана', carId: car.id });
+    assert.equal((await state(yard.id, b)).marks[0]!.label, 'Синя вигадана');
+
+    assert.equal((await remove(a)).status, 200);
+    assert.deepEqual((await state(yard.id, a)).marks, []);
+    const { rows } = await db.query('SELECT car_id, ended_at FROM parking_sessions');
+    assert.ok(rows.length > 0 && rows.every((row) => row.car_id === null && row.ended_at !== null));
+  });
+
+  test('refuses places that do not fit, hostile input and more than the limits', async () => {
+    const yard = await create(fixture('demo'));
+    const cookie = await neighbour(yard.id);
+    for (const place of [
+      { x: -10, y: 3, headingDeg: 0 },
+      { x: 12, y: 12, headingDeg: 90 },
+    ]) {
+      const refused = await park(yard.id, cookie, place);
+      assert.equal(refused.status, 422);
+      assert.equal(refused.body.error.code, 'does_not_fit');
+    }
+    const valid = { id: randomUUID(), carId: null, ...first };
+    for (const wrong of [
+      { ...valid, id: 'nope' },
+      { ...valid, carId: 'nope' },
+      { ...valid, x: '4' },
+      { ...valid, y: 1e9 },
+      { ...valid, headingDeg: null },
+      { ...valid, extra: 1 },
+    ]) {
+      assert.equal((await send('POST', `/yards/${yard.id}/parking`, wrong, cookie)).status, 400, JSON.stringify(wrong));
+    }
+    for (const label of ['  ', 'x'.repeat(41), 'a\u0000b', 5]) {
+      const wrong = { label, size: 'medium' };
+      assert.equal((await send('POST', `/yards/${yard.id}/cars`, wrong, cookie)).status, 400, JSON.stringify(label));
+    }
+    const size = { label: 'x', size: 'huge' };
+    assert.equal((await send('POST', `/yards/${yard.id}/cars`, size, cookie)).status, 400);
+    assert.equal(await activeRows(), 0);
+
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await park(yard.id, cookie, { ...first, x: first.x + i * 2.5 })).status, 200);
+    }
+    const fourth = await park(yard.id, cookie, { ...first, x: first.x + 7.5 });
+    assert.equal(fourth.status, 429);
+    assert.equal(fourth.body.error.code, 'limit_reached');
+    for (let i = 0; i < 5; i++) assert.equal((await addCar(yard.id, cookie, 'car ' + i)).status, 200);
+    assert.equal((await addCar(yard.id, cookie, 'one more')).status, 429);
+  });
+
+  test('a mark that no longer fits the plan is unknown', async () => {
+    const yard = await create(fixture('demo'));
+    const cookie = await neighbour(yard.id);
+    const mark = (await park(yard.id, cookie)).body.marks[0];
+    const { document } = yard;
+    document.yard.obstacles.push({
+      id: 'new-building',
+      kind: 'building',
+      polygon: [
+        { x: 3, y: 1 },
+        { x: 6, y: 1 },
+        { x: 6, y: 5 },
+        { x: 3, y: 5 },
+      ],
+    });
+    assert.equal((await call('PUT', '/yards/' + yard.id, { revision: 1, document })).status, 200);
+    const now = await state(yard.id, cookie);
+    assert.equal(now.layoutRevision, 2);
+    assert.partialDeepStrictEqual(now.marks[0], { id: mark.id, fresh: false });
+    assert.equal((await act(yard.id, mark.id, 'confirm', cookie)).status, 422);
+  });
 });

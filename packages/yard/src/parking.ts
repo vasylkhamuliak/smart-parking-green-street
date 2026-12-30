@@ -1,0 +1,122 @@
+/** Rules of parking marks, shared by the map and the server. */
+import {
+  AREA_TOLERANCE_M2,
+  DISTANCE_TOLERANCE_M,
+  areaOutside,
+  overlapArea,
+  polygonWithin,
+  segmentLengthInside,
+  vehicleFootprint,
+} from './geometry.ts';
+import type { Point, Polygon, VehiclePosition, Yard } from './model.ts';
+
+export const CAR_SIZES = {
+  small: { length: 4, width: 1.7 },
+  medium: { length: 4.5, width: 1.8 },
+  large: { length: 5.2, width: 2 },
+} as const;
+export type CarSize = keyof typeof CAR_SIZES;
+
+/** A virtual space. It is computed from the allowed zones and never stored. */
+export const SPACE = { length: 5, width: 2.5 } as const;
+const MAX_SPACES = 500;
+
+export const MARK_FRESH_MS = 12 * 60 * 60 * 1000;
+
+/** A mark older than this says nothing about the space any more. */
+export const isFresh = (confirmedAt: number, now: number): boolean => now - confirmedAt < MARK_FRESH_MS;
+
+export type Placement = Pick<VehiclePosition, 'center' | 'headingDeg'>;
+
+/** True when the car stays inside the boundary and clear of obstacles and barriers. */
+export function fitsYard(yard: Yard, shape: Polygon): boolean {
+  if (areaOutside(shape, yard.boundary.vertices) > AREA_TOLERANCE_M2) return false;
+  if (yard.obstacles.some((o) => overlapArea(shape, o.polygon) > AREA_TOLERANCE_M2)) return false;
+  return !yard.barriers.some((b) =>
+    b.path.some((p, i) => i > 0 && segmentLengthInside(b.path[i - 1]!, p, shape) > DISTANCE_TOLERANCE_M),
+  );
+}
+
+/** Two cars cannot share ground. Both shapes must be convex. */
+export const carsOverlap = (a: Polygon, b: Polygon): boolean => overlapArea(a, b) > AREA_TOLERANCE_M2;
+
+/** The longest side gives a zone its direction. */
+function direction(polygon: Polygon): Point {
+  let best = { x: 1, y: 0 };
+  let longest = 0;
+  for (const [i, a] of polygon.entries()) {
+    const b = polygon[(i + 1) % polygon.length]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length > longest) {
+      longest = length;
+      best = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+    }
+  }
+  return best;
+}
+
+/** Rows of spaces in one allowed zone: across a deep strip, along a narrow one. */
+function zoneSpaces(yard: Yard, zone: Polygon, taken: Polygon[]): Placement[] {
+  const u = direction(zone);
+  const v = { x: -u.y, y: u.x };
+  const along = zone.map((p) => p.x * u.x + p.y * u.y);
+  const across = zone.map((p) => p.x * v.x + p.y * v.y);
+  const [from, to] = [Math.min(...along), Math.max(...along)];
+  const [near, far] = [Math.min(...across), Math.max(...across)];
+  const deep = far - near >= SPACE.length - DISTANCE_TOLERANCE_M;
+  const size = deep ? { a: SPACE.width, d: SPACE.length } : { a: SPACE.length, d: SPACE.width };
+  const count = (span: number, step: number) => Math.floor((span + DISTANCE_TOLERANCE_M) / step);
+  const columns = count(to - from, size.a);
+  const rows = count(far - near, size.d);
+  // Degrees clockwise from "up" of the direction a parked car looks.
+  const forward = deep ? v : u;
+  const headingDeg = (Math.atan2(forward.x, -forward.y) * 180) / Math.PI;
+  const found: Placement[] = [];
+  // A zone can be huge; the cap keeps the loop and the map small.
+  for (let row = 0; row < Math.min(rows, MAX_SPACES) && found.length < MAX_SPACES; row++) {
+    for (let column = 0; column < Math.min(columns, MAX_SPACES) && found.length < MAX_SPACES; column++) {
+      const a = from + (column + 0.5) * size.a;
+      const d = near + (row + 0.5) * size.d;
+      const center = { x: a * u.x + d * v.x, y: a * u.y + d * v.y };
+      const space = { center, headingDeg };
+      // Shrunk by a millimetre, so rounding does not push a space out of its own zone.
+      const shape = vehicleFootprint({ length: SPACE.length - 0.002, width: SPACE.width - 0.002 }, space);
+      if (!polygonWithin(shape, zone)) continue;
+      // The space itself may touch a kerb or a wall; the car in it must not.
+      if (!fitsYard(yard, vehicleFootprint(CAR_SIZES.medium, space))) continue;
+      if (taken.some((other) => carsOverlap(shape, other))) continue;
+      taken.push(shape);
+      found.push(space);
+    }
+  }
+  return found;
+}
+
+export function virtualSpaces(yard: Yard): Placement[] {
+  const forbidden = yard.parkingZones.filter((z) => z.kind === 'forbidden').map((z) => z.polygon);
+  const placed: Polygon[] = [];
+  return yard.parkingZones
+    .filter((z) => z.kind === 'allowed')
+    .flatMap((zone) =>
+      zoneSpaces(yard, zone.polygon, placed).filter((space) => {
+        const shape = vehicleFootprint(CAR_SIZES.medium, space);
+        return !forbidden.some((area) => overlapArea(shape, area) > AREA_TOLERANCE_M2);
+      }),
+    )
+    .slice(0, MAX_SPACES);
+}
+
+/** A car as the map knows it. */
+export type StandingCar = Placement & { length: number; width: number; fresh: boolean };
+
+export type SpaceState = 'free' | 'taken' | 'unknown';
+
+/** Less than this is a wheel over the line, not a car in the space. */
+const SPACE_OVERLAP_M2 = 0.5;
+
+export function spaceState(space: Placement, cars: StandingCar[]): SpaceState {
+  const shape = vehicleFootprint(CAR_SIZES.medium, space);
+  const covering = cars.filter((car) => overlapArea(shape, vehicleFootprint(car, car)) > SPACE_OVERLAP_M2);
+  if (!covering.length) return 'free';
+  return covering.some((car) => car.fresh) ? 'taken' : 'unknown';
+}

@@ -45,6 +45,8 @@ Map only:
 | `--shell` | `#3a454e` | `#0e1114` | Car outline |
 | `--glass` | `#758593` | `#56636f` | Car windows |
 | `--heading` | `#283135` | `#14181c` | Direction mark on a car |
+| `--free` | `#1b7440` | `#5fd08c` | Outline and dot of a free space, at least 3:1 on the ground |
+| `--free-fill` | `#d7f0e0` | `#1f4330` | Fill of a free space |
 
 Home model only:
 
@@ -145,6 +147,22 @@ requests as a stack of sheets, at most five, next to the exact number. Cards bec
 Labels stand in the middle of a shape. If a car is there, the label moves to a free edge or corner of the same shape. If
 cars take the whole shape, the label stays above them on a white plate. A label that does not fit is hidden, and the name
 stays available in the object list. The rule is in [labels.ts](apps/web/src/editor/labels.ts).
+
+## Parking map
+
+The owner chose the plain plan (K1) from three directions: the whole yard on the screen, turned when that makes it
+larger, with a panel below. The panel holds the number of free spaces, a legend, the person's own marks and one main
+action of at least 44 px.
+
+| State | Drawing |
+| --- | --- |
+| Free space | `--free` outline and dot on `--free-fill` |
+| Taken | Car body with a window toward the front; an own car is `--accent` |
+| Unknown | Dashed car on `--mass` without a window, with a question mark |
+| Virtual space | Dash-dotted outline, which can be hidden |
+| New car | `--tint` with an accent outline; dashed `--error` where it cannot stand |
+
+Trees use `--model-leaf` and playgrounds `--model-sand`, so that a resident recognizes the yard of the home page.
 
 ## States
 

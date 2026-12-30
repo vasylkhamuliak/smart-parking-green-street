@@ -173,7 +173,7 @@ test.describe('a write succeeds but its response is lost', () => {
     const matching = list.filter((item) => item.name === name);
     expect(matching).toHaveLength(1);
     expect(matching[0]!.revision).toBe(1);
-    await expect(page).toHaveURL('/yards/' + matching[0]!.id);
+    await expect(page).toHaveURL(`/yards/${matching[0]!.id}/edit`);
   });
 
   test('retry after a lost PUT saves newer edits without asking to overwrite', async ({ page, request }) => {

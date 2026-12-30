@@ -1,0 +1,317 @@
+'use client';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { ChevronDown, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
+import {
+  CAR_SIZES,
+  carsOverlap,
+  fitsYard,
+  spaceState,
+  vehicleFootprint,
+  virtualSpaces,
+  type Placement,
+} from '@spgs/yard';
+import type { Account, AddCarRequest, ParkingMark, StoredYard, YardListItem, YardPage } from '@spgs/shared';
+import { LanguageSwitch } from '../i18n/Language';
+import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { AccountButton } from '../editor/AccountButton';
+import { Dialog } from '../editor/Dialogs';
+import { ParkingPlan } from './ParkingPlan';
+import { ChooseCar, MarkDetails, YardList, useAge } from './sheets';
+import { useParking, type ParkingError } from './use-parking';
+
+/** A new mark keeps its id until it is stored, so a repeated tap cannot park twice. */
+type Draft = Placement & { id: string };
+type Sheet = { kind: 'park'; draft: Draft } | { kind: 'mark'; id: string } | { kind: 'list' } | null;
+
+export function ParkingMap({ yardId, account }: { yardId: string; account: Account }) {
+  const t = useTranslations('parking');
+  const locale = useLocale();
+  const { yard, state, failure, busy, reload, change } = useParking(yardId);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [placing, setPlacing] = useState<{ draft: Draft | null } | null>(null);
+  const [error, setError] = useState<ParkingError | null>(null);
+  const [markings, showMarkings] = useState(true);
+
+  const layout = yard?.document.yard;
+  const virtual = useMemo(() => (layout ? virtualSpaces(layout) : []), [layout]);
+  const now = state ? Date.parse(state.now) : 0;
+  const age = useAge(now);
+
+  const open = (next: Sheet) => {
+    setError(null);
+    setSheet(next);
+  };
+  const close = () => open(null);
+  /** Runs one change, and leaves the sheet open with the reason when it is refused. */
+  async function run(path: string, body: object, done: () => void, method?: string) {
+    setError(null);
+    const refused = await change(path, body, method);
+    if (refused) setError(refused);
+    else done();
+  }
+  const park = (draft: Draft, carId: string | null) =>
+    void run(
+      'parking',
+      { id: draft.id, carId, x: draft.center.x, y: draft.center.y, headingDeg: draft.headingDeg },
+      () => {
+        setPlacing(null);
+        close();
+      },
+    );
+  const addCar = (car: AddCarRequest) => run('cars', car, () => {});
+  const draftAt = (place: Placement): Draft => ({ ...place, id: crypto.randomUUID() });
+
+  if (!yard || !state || !layout)
+    return (
+      <Frame account={account}>
+        <section className="start">
+          {failure ? (
+            <div>
+              <p role="alert">{t(failure === 'notFound' ? 'notFound' : 'loadFailed')}</p>
+              <button onClick={() => void reload()}>{t('retry')}</button>
+            </div>
+          ) : (
+            <p role="status">{t('loading')}</p>
+          )}
+        </section>
+      </Frame>
+    );
+
+  const nameOf = (mark: ParkingMark) => mark.label ?? t('unknownCar');
+  const marks = state.marks.map((mark) => ({
+    ...mark,
+    name: t('car', { label: nameOf(mark), age: age(mark.confirmedAt) }),
+  }));
+  const spaces = virtual.map((space) => ({ ...space, state: spaceState(space, state.marks) }));
+  const free = spaces.filter((space) => space.state === 'free').length;
+  const parkedCars = new Set(state.marks.map((mark) => mark.carId));
+  // The car that is not in the yard yet comes first.
+  const cars = [...state.cars].sort((a, b) => Number(parkedCars.has(a.id)) - Number(parkedCars.has(b.id)));
+  const own = marks.filter((mark) => mark.own);
+
+  const draft = placing?.draft;
+  const size = cars.find((car) => !parkedCars.has(car.id)) ?? CAR_SIZES.medium;
+  const shape = draft && vehicleFootprint(size, draft);
+  const blocked =
+    !!shape &&
+    (!fitsYard(layout, shape) ||
+      state.marks.some((mark) => mark.fresh && !mark.own && carsOverlap(shape, vehicleFootprint(mark, mark))));
+  const move = (next: Partial<Placement>) =>
+    setPlacing((current) =>
+      current?.draft ? { draft: { ...current.draft, ...next, id: crypto.randomUUID() } } : current,
+    );
+
+  const chosen = sheet?.kind === 'mark' ? marks.find((mark) => mark.id === sheet.id) : undefined;
+
+  return (
+    <Frame account={account} yard={yard}>
+      {failure && (
+        <p className="parking-offline" role="alert">
+          {t('offline', { time: new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
+        </p>
+      )}
+      <ParkingPlan
+        yard={layout}
+        spaces={spaces}
+        showSpaces={markings}
+        marks={marks}
+        ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
+        placing={!!placing}
+        pick={(target) => {
+          if ('mark' in target) open({ kind: 'mark', id: target.mark });
+          else if ('space' in target) {
+            const { center, headingDeg } = spaces[target.space]!;
+            setPlacing(null);
+            open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
+          } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
+        }}
+        nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
+      />
+      <section className="parking-panel">
+        {placing ? (
+          <>
+            <p role="status">{blocked ? t('blocked') : t('place')}</p>
+            <div className="row">
+              <button
+                className="outline-btn"
+                aria-label={t('turnLeft')}
+                disabled={!draft}
+                onClick={() => draft && move({ headingDeg: (draft.headingDeg - 15) % 360 })}
+              >
+                <RotateCcw />
+              </button>
+              <button
+                className="outline-btn"
+                aria-label={t('turnRight')}
+                disabled={!draft}
+                onClick={() => draft && move({ headingDeg: (draft.headingDeg + 15) % 360 })}
+              >
+                <RotateCw />
+              </button>
+              <div className="spacer" />
+              <button onClick={() => setPlacing(null)}>{t('cancel')}</button>
+              <button
+                className="primary"
+                disabled={!draft || blocked}
+                onClick={() => draft && open({ kind: 'park', draft })}
+              >
+                {t('parkHere')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="parking-summary">
+              {spaces.length ? (
+                <p>
+                  <strong>{free}</strong> {t('freeCount', { free, total: spaces.length })}
+                </p>
+              ) : (
+                <p>{t('noSpaces')}</p>
+              )}
+              <ul className="legend">
+                {(['free', 'taken', 'unknown'] as const).map((item) => (
+                  <li key={item} className={item}>
+                    {t(item)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {own.map((mark) => (
+              <div key={mark.id} className="parking-own">
+                <button onClick={() => open({ kind: 'mark', id: mark.id })}>
+                  <span>{t('mine', { label: mark.label ?? t('unknownCar') })}</span>
+                  <small>{mark.fresh ? age(mark.confirmedAt) : t('stale')}</small>
+                </button>
+                <button
+                  className="outline-btn"
+                  disabled={busy}
+                  onClick={() => void run(`parking/${mark.id}/leave`, {}, () => {})}
+                >
+                  {t('leave')}
+                </button>
+              </div>
+            ))}
+            {error && !sheet && <p role="alert">{t(error)}</p>}
+            <div className="row">
+              {spaces.length > 0 && (
+                <button aria-pressed={markings} onClick={() => showMarkings(!markings)}>
+                  {t('spaces')}
+                </button>
+              )}
+              <button onClick={() => open({ kind: 'list' })}>
+                <List />
+                {t('list')}
+              </button>
+              <div className="spacer" />
+              <button
+                className="primary park"
+                onClick={() => {
+                  setError(null);
+                  setPlacing({ draft: null });
+                }}
+              >
+                {t('park')}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+      {sheet?.kind === 'park' && (
+        <ChooseCar
+          cars={cars.filter((car) => car.label !== null)}
+          busy={busy}
+          error={error}
+          close={close}
+          park={(carId) => park(sheet.draft, carId)}
+          add={addCar}
+        />
+      )}
+      {chosen && (
+        <MarkDetails
+          mark={chosen}
+          name={nameOf(chosen)}
+          age={age(chosen.confirmedAt)}
+          busy={busy}
+          error={error}
+          close={close}
+          act={(action) => void run(`parking/${chosen.id}/${action}`, {}, close)}
+        />
+      )}
+      {sheet?.kind === 'list' && (
+        <YardList
+          marks={marks.map((mark) => ({
+            id: mark.id,
+            name: nameOf(mark),
+            age: age(mark.confirmedAt),
+            fresh: mark.fresh,
+          }))}
+          cars={state.cars}
+          busy={busy}
+          error={error}
+          close={close}
+          open={(id) => open({ kind: 'mark', id })}
+          add={addCar}
+          remove={(carId) => void run('cars/' + carId, {}, () => {}, 'DELETE')}
+        />
+      )}
+    </Frame>
+  );
+}
+
+/** The name of the yard, which opens the other yards of the account. */
+function YardSwitch({ yard }: { yard: StoredYard }) {
+  const t = useTranslations('yards');
+  const [items, setItems] = useState<YardListItem[] | null>(null);
+  async function open() {
+    const response = await fetch('/api/yards?limit=100', { cache: 'no-store' }).catch(() => null);
+    if (response?.ok) setItems(((await response.json()) as YardPage).items);
+  }
+  return (
+    <>
+      <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => void open()}>
+        <span>{yard.document.yard.name}</span>
+        <ChevronDown />
+      </button>
+      {items && (
+        <Dialog title={t('title')} close={() => setItems(null)}>
+          <ul className="mark-list">
+            {items.map((item) => (
+              <li key={item.id}>
+                <Link className="access-link" href={'/yards/' + item.id} onClick={() => setItems(null)}>
+                  {item.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function Frame({ account, yard, children }: { account: Account; yard?: StoredYard; children: React.ReactNode }) {
+  const t = useTranslations('parking');
+  return (
+    <main className="parking">
+      <header>
+        <Link className="brand" href="/" aria-label={'Green Street'}>
+          <Layers />
+        </Link>
+        <h1>{yard && <YardSwitch yard={yard} />}</h1>
+        <div className="spacer" />
+        {yard?.role === 'ADMIN' && (
+          <Link className="access-link" href={`/yards/${yard.id}/edit`} aria-label={t('edit')} title={t('edit')}>
+            <Pencil className="lucide" />
+          </Link>
+        )}
+        <ThemeSwitch />
+        <LanguageSwitch />
+        <AccountButton account={account} />
+      </header>
+      {children}
+    </main>
+  );
+}
