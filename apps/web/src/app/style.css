@@ -243,9 +243,58 @@ header > strong {
   background: currentColor;
   border-radius: 50%;
 }
-.language {
+.languages {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) + 3px);
+}
+.languages button {
+  min-height: calc(var(--tap) - 6px);
   font-size: 13px;
   color: var(--muted);
+}
+.languages button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.languages .lucide {
+  display: none;
+}
+@media (max-width: 1050px) {
+  header:has(.save) .languages {
+    padding: 0;
+    border: 0;
+  }
+  header:has(.save) .languages button[aria-pressed='true'],
+  header:has(.save) .languages span {
+    display: none;
+  }
+  header:has(.save) .languages .lucide {
+    display: block;
+  }
+  header:has(.save) .languages button {
+    min-width: var(--tap);
+    min-height: var(--tap);
+    justify-content: center;
+  }
+}
+@media (max-width: 370px) {
+  header:has(.save) .languages button {
+    min-width: 36px;
+  }
+}
+/* A narrow header has no room for two full targets; they stay as tall and a little narrower. */
+@media (max-width: 440px) {
+  .languages {
+    padding: 1px;
+    gap: 0;
+  }
+  header .languages button {
+    min-width: 30px;
+    padding: 0;
+  }
 }
 .theme {
   color: var(--muted);

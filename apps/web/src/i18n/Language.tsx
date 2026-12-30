@@ -1,6 +1,7 @@
 'use client';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { NextIntlClientProvider, useLocale } from 'next-intl';
+import { Languages } from 'lucide-react';
+import { NextIntlClientProvider, useLocale, useTranslations } from 'next-intl';
 import { LOCALE_COOKIE, type Locale } from './locale';
 import { catalogs } from './messages';
 
@@ -30,13 +31,29 @@ export function Language({ initial, children }: { initial: Locale; children: Rea
 // Each name is written in its own language, so it is the same in both message files and stays out of them.
 const names = { uk: ['УКР', 'Українська'], en: ['EN', 'English'] } as const;
 
+/**
+ * Both languages with the current one marked, so the switch cannot be read the other way round. A narrow editor header
+ * shows only an icon that changes the language.
+ */
 export function LanguageSwitch() {
   const choose = use(Choose);
-  const other = useLocale() === 'uk' ? 'en' : 'uk';
-  const [short, name] = names[other];
+  const current = useLocale();
+  const t = useTranslations('app');
   return (
-    <button className="language" lang={other} aria-label={name} title={name} onClick={() => choose(other)}>
-      {short}
-    </button>
+    <div className="languages" role="group" aria-label={t('language')}>
+      {Object.entries(names).map(([locale, [short, name]]) => (
+        <button
+          key={locale}
+          lang={locale}
+          aria-label={name}
+          title={name}
+          aria-pressed={locale === current}
+          onClick={() => choose(locale as Locale)}
+        >
+          <Languages />
+          <span>{short}</span>
+        </button>
+      ))}
+    </div>
   );
 }
