@@ -3,17 +3,14 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import preview from '@spgs/yard/demo.json';
-import { boundsOf, parseYardDocument, vehicleFootprint } from '@spgs/yard';
+import { parseYardDocument } from '@spgs/yard';
 import { PublicHeader } from './PublicHeader';
-import { coords } from './Symbols';
+import { YardModel } from './YardModel';
 import { inviteFromHash, useAccount } from './access-client';
 
 const parsed = parseYardDocument(preview);
 if (!parsed.ok) throw new Error('Invalid demo yard');
 const { yard, snapshot } = parsed.document;
-const { minX, minY, width, depth } = boundsOf(yard.boundary.vertices);
-const cars = new Map(snapshot?.vehicles.map((vehicle) => [vehicle.id, vehicle]));
-
 export function Home() {
   const t = useTranslations();
   // Unknown or unreachable counts as a guest: the public links always work.
@@ -31,6 +28,9 @@ export function Home() {
           <div className="home-copy">
             <h1>{t('home.title')}</h1>
             <p>{t('home.description')}</p>
+          </div>
+          <YardModel yard={yard} {...(snapshot && { snapshot })} label={t('home.plan')} />
+          <div className="home-actions">
             <div className="actions">
               <Link className="public-action primary" href="/demo">
                 {t('start.demo')}
@@ -61,26 +61,6 @@ export function Home() {
               )}
             </nav>
           </div>
-          <svg
-            className="home-plan"
-            viewBox={`${minX - 2} ${minY - 2} ${width + 4} ${depth + 4}`}
-            role="img"
-            aria-label={t('home.plan')}
-          >
-            <polygon className="home-outline" points={coords(yard.boundary.vertices)} />
-            {yard.parkingZones.map((zone) => (
-              <polygon key={zone.id} className="home-zone" points={coords(zone.polygon)} />
-            ))}
-            {yard.obstacles.map((obstacle) => (
-              <polygon key={obstacle.id} className="home-obstacle" points={coords(obstacle.polygon)} />
-            ))}
-            {snapshot?.positions.map((position) => {
-              const car = cars.get(position.vehicleId);
-              return (
-                car && <polygon key={car.id} className="home-car" points={coords(vehicleFootprint(car, position))} />
-              );
-            })}
-          </svg>
         </div>
       </section>
     </main>

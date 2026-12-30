@@ -5,7 +5,7 @@ import { barColors, pickTheme, surfaces, themes } from '../src/theme/theme';
 
 const root = join(import.meta.dirname, '../src');
 const css = readFileSync(join(root, 'app/style.css'), 'utf8');
-const pairs = [...css.matchAll(/^ {2}--(\w+): light-dark\((#\w+), (#\w+)\);$/gm)];
+const pairs = [...css.matchAll(/^ {2}--([\w-]+): light-dark\((#\w+), (#\w+)\);$/gm)];
 const tokens = {
   light: Object.fromEntries(pairs.map(([, name, light]) => [name, light!])),
   dark: Object.fromEntries(pairs.map(([, name, , dark]) => [name, dark!])),
@@ -63,9 +63,9 @@ test('fixed colors exist only in the tokens', () => {
 test('every used token exists', () => {
   const sources = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.(tsx?|css)$/.test(name));
   const used = sources.flatMap((name) =>
-    [...readFileSync(join(root, name), 'utf8').matchAll(/var\(--(\w+)/g)].map((match) => match[1]!),
+    [...readFileSync(join(root, name), 'utf8').matchAll(/var\(--([\w-]+)/g)].map((match) => match[1]!),
   );
-  const known = new Set([...css.matchAll(/^ {2,4}--(\w+):/gm)].map((match) => match[1]!));
+  const known = new Set([...css.matchAll(/^ {2,4}--([\w-]+):/gm)].map((match) => match[1]!));
   expect([...new Set(used)].filter((name) => !known.has(name))).toEqual([]);
 });
 

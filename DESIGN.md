@@ -46,6 +46,28 @@ Map only:
 | `--glass` | `#758593` | `#56636f` | Car windows |
 | `--heading` | `#283135` | `#14181c` | Direction mark on a car |
 
+Home model only:
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--model-ground` | `#d5dee4` | `#2b333b` |
+| `--model-base` | `#9fb0bd` | `#0c1013` |
+| `--model-top` | `#fbfcfd` | `#6b7784` |
+| `--model-lit` | `#c9d3db` | `#4c5662` |
+| `--model-shade` | `#aab8c4` | `#3c444e` |
+| `--model-car` | `#ffffff` | `#dde2e8` |
+| `--model-car-lit` | `#b9c4ce` | `#9aa3ad` |
+| `--model-car-shade` | `#98a7b5` | `#7d8792` |
+| `--model-visitor` | `#2456e6` | `#6c9cf0` |
+| `--model-visitor-lit` | `#1a43b8` | `#4a78c8` |
+| `--model-visitor-shade` | `#143797` | `#3a62a6` |
+| `--model-leaf` | `#6fae7a` | `#5b9a69` |
+| `--model-leaf-lit` | `#4c8a5a` | `#3f744d` |
+| `--model-leaf-shade` | `#3f764d` | `#335f3f` |
+| `--model-sand` | `#e2c9a0` | `#9a845f` |
+| `--model-sand-lit` | `#c4a878` | `#786747` |
+| `--model-sand-shade` | `#ab9062` | `#63553a` |
+
 Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
 residents' map in stage 02. Do not reuse the accent for them.
 
@@ -88,9 +110,13 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 
 ## Public home
 
-The home page pairs a small plan of the fictional demo yard with the action to open it in the editor. It uses the
-same map colors as the editor. On narrow screens the text and actions stack above the plan. Sign-in and registration
-use the existing field and button styles on separate pages.
+The home page shows the fictional demo yard as a small architectural model: the plan turned 30 degrees, with solids of
+a fixed height for buildings, trees and cars. The owner chose it from three directions on the same yard. The
+`--model-*` colors are only for this picture. Its blue cars are decoration and do not mean a state.
+
+A large heading (34 to 56 px, 800) and one sentence stand beside the model, with actions of 48 px and radius 12 px.
+On narrow screens the order is heading, model, actions. The buildings rise once when the page opens, and stay still
+with `prefers-reduced-motion`. The editor, administration, sign-in and registration keep the quiet style above.
 
 ## Map symbols
 
@@ -116,5 +142,5 @@ stays available in the object list. The rule is in [labels.ts](apps/web/src/edit
 - Pressed: 72% opacity. Disabled: 40% opacity.
 - Errors stay visible until fixed. Unsaved changes have a dot and text, and on phones the text moves above the scale.
 
-There are no decorative animations. Any future motion must respect `prefers-reduced-motion`.
+The only decorative animation is on the home page. Any motion must respect `prefers-reduced-motion`.
 Icons come from Lucide with a 1.75 stroke. An icon without text has an `aria-label`.

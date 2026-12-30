@@ -23,6 +23,23 @@
   --heading: light-dark(#283135, #14181c);
   --scrim: light-dark(#1018214d, #00000080);
   --shadow: light-dark(#1a24300c, #00000040);
+  --model-ground: light-dark(#d5dee4, #2b333b);
+  --model-base: light-dark(#9fb0bd, #0c1013);
+  --model-top: light-dark(#fbfcfd, #6b7784);
+  --model-lit: light-dark(#c9d3db, #4c5662);
+  --model-shade: light-dark(#aab8c4, #3c444e);
+  --model-car: light-dark(#ffffff, #dde2e8);
+  --model-car-lit: light-dark(#b9c4ce, #9aa3ad);
+  --model-car-shade: light-dark(#98a7b5, #7d8792);
+  --model-visitor: light-dark(#2456e6, #6c9cf0);
+  --model-visitor-lit: light-dark(#1a43b8, #4a78c8);
+  --model-visitor-shade: light-dark(#143797, #3a62a6);
+  --model-leaf: light-dark(#6fae7a, #5b9a69);
+  --model-leaf-lit: light-dark(#4c8a5a, #3f744d);
+  --model-leaf-shade: light-dark(#3f764d, #335f3f);
+  --model-sand: light-dark(#e2c9a0, #9a845f);
+  --model-sand-lit: light-dark(#c4a878, #786747);
+  --model-sand-shade: light-dark(#ab9062, #63553a);
   --radius: 6px;
   --panel: 292px;
   --tap: 34px;
@@ -674,48 +691,141 @@ dialog::backdrop,
 }
 .home {
   display: grid;
-  align-items: center;
-  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
-  gap: 22px;
-  width: min(100%, 960px);
+  grid-template:
+    'copy model' 1fr
+    'actions model' 1fr / minmax(280px, 2fr) minmax(0, 3fr);
+  column-gap: 32px;
+  row-gap: 20px;
+  width: min(100%, 1120px);
+  margin: auto;
 }
 .home-copy {
-  display: grid;
-  gap: 14px;
+  grid-area: copy;
+  align-self: end;
 }
-.home-copy h1,
+.home-copy h1 {
+  margin: 0 0 12px;
+  text-align: left;
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
 .home-copy p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+.home-actions {
+  grid-area: actions;
+  align-self: start;
+  display: grid;
+  gap: 10px;
+}
+.home-actions .public-action {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.home-actions .actions > * {
+  flex: 1;
+}
+.home-actions p {
   margin: 0;
 }
 .home-plan {
+  grid-area: model;
+  align-self: center;
   width: 100%;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 9px;
+  max-height: 70dvh;
 }
 .home-plan polygon {
-  vector-effect: non-scaling-stroke;
-  stroke: var(--line);
+  stroke-linejoin: round;
 }
-.home-outline {
-  fill: var(--ground);
+.model-base {
+  fill: var(--model-base);
 }
-.home-zone {
+.model-ground {
+  fill: var(--model-ground);
+}
+.model-zone {
   fill: none;
-  stroke-dasharray: 3 3;
+  stroke: var(--line);
+  stroke-width: 0.25;
+  stroke-dasharray: 1 0.7;
 }
-.home-obstacle {
-  fill: var(--soft);
+.model-zone.forbidden {
+  stroke: var(--error);
 }
-.home-car {
-  fill: var(--glass);
+.model-building .model-top,
+.model-pole .model-top {
+  fill: var(--model-top);
+}
+.model-building .model-lit,
+.model-pole .model-lit {
+  fill: var(--model-lit);
+}
+.model-building .model-shade,
+.model-pole .model-shade {
+  fill: var(--model-shade);
+}
+.model-car .model-top {
+  fill: var(--model-car);
+}
+.model-car .model-lit {
+  fill: var(--model-car-lit);
+}
+.model-car .model-shade {
+  fill: var(--model-car-shade);
+}
+.model-visitor .model-top {
+  fill: var(--model-visitor);
+}
+.model-visitor .model-lit {
+  fill: var(--model-visitor-lit);
+}
+.model-visitor .model-shade {
+  fill: var(--model-visitor-shade);
+}
+.model-tree .model-top {
+  fill: var(--model-leaf);
+}
+.model-tree .model-lit {
+  fill: var(--model-leaf-lit);
+}
+.model-tree .model-shade {
+  fill: var(--model-leaf-shade);
+}
+.model-other .model-top {
+  fill: var(--model-sand);
+}
+.model-other .model-lit {
+  fill: var(--model-sand-lit);
+}
+.model-other .model-shade {
+  fill: var(--model-sand-shade);
+}
+/* The buildings rise once when the page opens. */
+.model-building {
+  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
 }
 @media (max-width: 760px) {
   .home {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: 'copy' 'model' 'actions' / minmax(0, 1fr);
+    margin: 0;
   }
-  .home-copy h1 {
-    text-align: left;
+  .home-plan {
+    justify-self: center;
+    width: calc(100% + 24px);
+    max-height: 46dvh;
   }
 }
 .access-form {
