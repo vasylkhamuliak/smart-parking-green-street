@@ -125,3 +125,25 @@ test('an unknown yard is refused without a map', async ({ page, allowedErrors })
   await expect(page.locator('.start [role=alert]')).toHaveText(tr('Такого двору немає або у вас немає доступу.'));
   await expect(field(page, 'Назва двору')).toHaveCount(0);
 });
+
+test('the spaces of the plan are shown with their kinds @phone', async ({ page, request }) => {
+  const document = parkingYard();
+  const place = (id: string, x: number, kind: 'standard' | 'accessible' | 'electric') => ({
+    id,
+    kind,
+    center: { x, y: 3 },
+    headingDeg: 180,
+    length: 5,
+    width: 2.5,
+  });
+  document.yard.parkingSpaces = [
+    place('a', 4.25, 'standard'),
+    place('b', 6.75, 'accessible'),
+    place('c', 9.25, 'electric'),
+  ];
+  const yard = await createViaApi(request, document);
+  await page.goto('/yards/' + yard.id);
+  await expect(summary(page)).toHaveText('3');
+  await expect(spaces(page)).toHaveCount(3);
+  await expect(plan(page).locator('.bay-kind')).toHaveCount(2);
+});

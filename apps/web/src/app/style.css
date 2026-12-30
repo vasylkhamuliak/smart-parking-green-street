@@ -1838,3 +1838,17 @@ header:has(> .brand) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.bay-kind {
+  fill: var(--ink);
+}
+.bay-kind .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+.bay.taken .bay-kind,
+.bay.unmarked .bay-kind {
+  display: none;
+}

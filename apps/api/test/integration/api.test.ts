@@ -806,6 +806,8 @@ describe('parking marks', () => {
     return 'spgs_session=' + token;
   }
 
+  const placeOf = ({ x, y, headingDeg }: typeof first) => ({ center: { x, y }, headingDeg });
+
   async function answer(response: Response) {
     assertHeaders(response);
     return { status: response.status, body: (await response.json()) as any };
@@ -1012,5 +1014,19 @@ describe('parking marks', () => {
     assert.equal(now.layoutRevision, 2);
     assert.partialDeepStrictEqual(now.marks[0], { id: mark.id, fresh: false });
     assert.equal((await act(yard.id, mark.id, 'confirm', cookie)).status, 422);
+  });
+
+  test('a mark records the space of the plan that the car covers, and none between spaces', async () => {
+    const input = fixture('demo');
+    input.yard.parkingSpaces = [{ id: 'a', kind: 'electric', ...placeOf(first), length: 5, width: 2.5 }];
+    const yard = await create(input);
+    const cookie = await neighbour(yard.id);
+    assert.equal((await park(yard.id, cookie, first)).status, 200);
+    assert.equal((await park(yard.id, cookie, { ...first, x: 14.25 })).status, 200);
+    const { rows } = await db.query('SELECT x, space_id FROM parking_sessions ORDER BY x');
+    assert.deepEqual(rows, [
+      { x: first.x, space_id: 'a' },
+      { x: 14.25, space_id: null },
+    ]);
   });
 });

@@ -14,7 +14,7 @@ import {
   sideLengths,
   vehicleFootprint,
 } from './geometry.ts';
-import { BARRIER_KINDS, ENTRANCE_KINDS, OBSTACLE_KINDS, SCHEMA_VERSION, ZONE_KINDS } from './model.ts';
+import { BARRIER_KINDS, ENTRANCE_KINDS, OBSTACLE_KINDS, SCHEMA_VERSION, SPACE_KINDS, ZONE_KINDS } from './model.ts';
 import type { Point, Polygon, Vehicle, VehiclePosition, YardDocument } from './model.ts';
 
 export type ErrorCode =
@@ -45,6 +45,9 @@ export type WarningCode =
   | 'vehicles_overlap'
   | 'obstacle_outside_boundary'
   | 'barrier_outside_boundary'
+  | 'space_outside_boundary'
+  | 'space_overlaps_obstacle'
+  | 'spaces_overlap'
   | 'draft_size_mismatch';
 
 export interface Issue {
@@ -283,7 +286,7 @@ class Validator {
   private yard(value: unknown) {
     if (value === undefined) return undefined;
     const keys = ['schemaVersion', 'id', 'name', 'boundary', 'entrances', 'barriers', 'obstacles', 'parkingZones'];
-    const fields = this.object(value, 'yard', keys);
+    const fields = this.object(value, 'yard', keys, ['parkingSpaces']);
     if (!fields) return undefined;
     this.version(fields.schemaVersion, 'yard.schemaVersion');
     const id = this.uniqueId(fields.id, 'yard.id', this.yardIds);
@@ -342,6 +345,8 @@ class Validator {
       }
     }
 
+    const spaces = this.spaces(fields.parkingSpaces, boundary, obstacles);
+
     return {
       id,
       boundary,
@@ -356,8 +361,40 @@ class Validator {
         barriers: barriers?.map((b) => b && { id: b.id, kind: b.kind, path: b.points, ...b.extra }),
         obstacles: obstacles?.map((o) => o && { id: o.id, kind: o.kind, polygon: o.points, ...o.label }),
         parkingZones: zones?.map((z) => z && { id: z.id, kind: z.kind, polygon: z.points, ...z.label }),
+        ...(spaces && { parkingSpaces: spaces }),
       },
     };
+  }
+
+  private spaces(value: unknown, boundary: Polygon | undefined, obstacles: (Shape | undefined)[] | undefined) {
+    const placed: { id: string; shape: Polygon }[] = [];
+    return this.list(value, 'yard.parkingSpaces', (item, path) => {
+      const required = ['id', 'kind', 'center', 'headingDeg', 'length', 'width'];
+      const fields = this.object(item, path, required, ['label']);
+      if (!fields) return undefined;
+      const id = this.uniqueId(fields.id, `${path}.id`, this.yardIds);
+      const kind = this.kind(fields.kind, `${path}.kind`, SPACE_KINDS);
+      const center = this.point(fields.center, `${path}.center`);
+      const headingDeg = this.number(fields.headingDeg, `${path}.headingDeg`);
+      const length = this.size(fields.length, `${path}.length`);
+      const width = this.size(fields.width, `${path}.width`);
+      const label = this.label(fields, path);
+      // Pair checks are the slowest part, and nothing more would be reported.
+      if (center && headingDeg !== undefined && length && width && this.warnings.length < WARNING_LIMIT) {
+        // Shrunk by a millimetre, so that neighbours with a common side do not overlap by rounding.
+        const shape = vehicleFootprint({ length: length - 0.002, width: width - 0.002 }, { center, headingDeg });
+        const name = `space "${id}"`;
+        if (boundary && areaOutside(shape, boundary) > AREA_TOLERANCE_M2) {
+          this.warn('space_outside_boundary', path, `${name} leaves the boundary`);
+        }
+        const covered = obstacles?.find((o) => o?.points && overlapArea(shape, o.points) > AREA_TOLERANCE_M2);
+        if (covered) this.warn('space_overlaps_obstacle', path, `${name} covers ${covered.path}`);
+        const other = placed.find((space) => overlapArea(shape, space.shape) > AREA_TOLERANCE_M2);
+        if (other) this.warn('spaces_overlap', path, `${name} overlaps space "${other.id}"`);
+        placed.push({ id: String(id), shape });
+      }
+      return { id, kind, center, headingDeg, length, width, ...label };
+    });
   }
 
   private snapshot(value: unknown, yard: ReturnType<Validator['yard']>) {

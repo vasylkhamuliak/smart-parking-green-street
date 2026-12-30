@@ -4,11 +4,12 @@ import {
   DISTANCE_TOLERANCE_M,
   areaOutside,
   overlapArea,
+  polygonArea,
   polygonWithin,
   segmentLengthInside,
   vehicleFootprint,
 } from './geometry.ts';
-import type { Point, Polygon, VehiclePosition, Yard } from './model.ts';
+import type { ParkingSpace, Point, Polygon, VehiclePosition, Yard } from './model.ts';
 
 export const CAR_SIZES = {
   small: { length: 4, width: 1.7 },
@@ -104,6 +105,30 @@ export function virtualSpaces(yard: Yard): Placement[] {
       }),
     )
     .slice(0, MAX_SPACES);
+}
+
+/** A space of the map: stored in the plan, or virtual and without an ID. */
+export type MapSpace = Placement &
+  Partial<Pick<ParkingSpace, 'id' | 'label'>> &
+  Pick<ParkingSpace, 'kind' | 'length' | 'width'>;
+
+/** The spaces a plan offers. A plan without its own gets virtual ones from the allowed zones. */
+export function parkingSpaces(yard: Yard): MapSpace[] {
+  if (!yard.parkingSpaces?.length)
+    return virtualSpaces(yard).map((space) => ({ ...space, ...SPACE, kind: 'standard' }));
+  return yard.parkingSpaces.filter((space) => fitsYard(yard, vehicleFootprint(CAR_SIZES.medium, space)));
+}
+
+/** The space of the plan that a car covers most. A car between spaces stands in none. */
+export function spaceUnder(yard: Yard, car: Polygon): string | null {
+  let best: string | null = null;
+  let largest = SPACE_OVERLAP_M2;
+  for (const space of yard.parkingSpaces ?? []) {
+    const area = overlapArea(car, vehicleFootprint(space, space));
+    if (area > largest) [best, largest] = [space.id, area];
+  }
+  // Most of the car must be there, not only the largest part of a car that stands across several.
+  return largest > polygonArea(car) / 2 ? best : null;
 }
 
 /** A car as the map knows it. */

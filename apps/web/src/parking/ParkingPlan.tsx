@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { SPACE, boundsOf, type Placement, type Point, type SpaceState, type Yard } from '@spgs/yard';
+import { boundsOf, type MapSpace, type Placement, type Point, type SpaceState, type Yard } from '@spgs/yard';
 import type { ParkingMark } from '@spgs/shared';
 import { coords } from '../editor/Symbols';
 
 export type Ghost = Placement & { length: number; width: number; blocked: boolean };
-export type Space = Placement & { state: SpaceState };
+export type Space = MapSpace & { state: SpaceState };
 
 interface Props {
   yard: Yard;
@@ -28,6 +28,22 @@ const pressed = (action: () => void) => (event: KeyboardEvent) => {
   event.preventDefault();
   action();
 };
+
+/** An upright sign: a bolt for charging, a wheel and a rider for accessible places. */
+function Kind({ kind, turn }: { kind: 'accessible' | 'electric'; turn: number }) {
+  return (
+    <g className="bay-kind" transform={`rotate(${turn})`}>
+      {kind === 'electric' ? (
+        <path d="M0.2 -0.9 L-0.55 0.15 H-0.05 L-0.2 0.9 L0.55 -0.15 H0.05 Z" />
+      ) : (
+        <>
+          <circle cx={-0.05} cy={-0.7} r={0.22} />
+          <path className="line" d="M-0.05 -0.35 V0.2 H0.4 L0.65 0.75 M-0.3 0 A0.55 0.55 0 1 0 0.35 0.65" />
+        </>
+      )}
+    </g>
+  );
+}
 
 function Body({ length, width }: { length: number; width: number }) {
   return (
@@ -102,13 +118,16 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
           const choose = () => pick({ space: i });
           return (
             <g
-              key={i}
+              key={space.id ?? i}
               className={'bay ' + space.state + (showSpaces ? '' : ' unmarked')}
               transform={at(space)}
               {...(open && {
                 role: 'button',
                 tabIndex: 0,
-                'aria-label': t('space', { number: i + 1, state: t(space.state) }),
+                'aria-label': [
+                  t('space', { number: space.label ?? i + 1, state: t(space.state) }),
+                  ...(space.kind === 'standard' ? [] : [t(space.kind)]),
+                ].join(', '),
                 onClick: (event: MouseEvent) => {
                   event.stopPropagation();
                   choose();
@@ -117,13 +136,14 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
               })}
             >
               <rect
-                x={-SPACE.width / 2 + 0.1}
-                y={-SPACE.length / 2}
-                width={SPACE.width - 0.2}
-                height={SPACE.length}
+                x={-space.width / 2 + 0.1}
+                y={-space.length / 2}
+                width={space.width - 0.2}
+                height={space.length}
                 rx={0.3}
               />
-              {open && <circle r={0.45} />}
+              {space.kind !== 'standard' && <Kind kind={space.kind} turn={-space.headingDeg - (turned ? 90 : 0)} />}
+              {open && space.kind === 'standard' && <circle r={0.45} />}
             </g>
           );
         })}
