@@ -37,6 +37,7 @@ describe.each(themes)('the %s theme', (theme) => {
     // Lines and symbols that carry meaning.
     ['line', ['ground', 'mass'], 3],
     ['accent', ['paper', 'ground', 'mass'], 3],
+    ['free', ['ground', 'free-fill'], 3],
     ['heading', ['paint'], 3],
   ] as const)('%s is readable on %j', (front, backs, minimum) => {
     for (const back of backs)

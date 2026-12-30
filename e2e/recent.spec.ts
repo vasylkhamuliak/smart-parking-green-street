@@ -25,7 +25,7 @@ test('the start page opens the most recently saved yard, and the list opens anot
 
   await yardName(page).click();
   const list = page.getByRole('dialog', { name: tr('Двори') });
-  const selectYard = list.getByRole('button', { name: newer.document.yard.name });
+  const selectYard = list.getByRole('link', { name: newer.document.yard.name });
   await selectYard.click();
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
   await expect(page).toHaveURL('/yards/' + newer.id);

@@ -43,6 +43,8 @@
   --model-window: light-dark(#8ea5b8, #2a333c);
   --model-lamp: light-dark(#8ea5b8, #ffcf83);
   --model-trunk: light-dark(#6d5b4e, #53473f);
+  --free: light-dark(#1b7440, #5fd08c);
+  --free-fill: light-dark(#d7f0e0, #1f4330);
   --radius: 6px;
   --panel: 292px;
   --tap: 34px;
@@ -1593,4 +1595,246 @@ header:has(> .brand) {
   .people .actions button {
     flex: 1;
   }
+}
+
+/* The parking map: the plan takes the screen, the panel below holds the actions. */
+.parking header {
+  gap: 2px;
+  padding-inline: 8px;
+}
+.parking header h1 {
+  min-width: 0;
+}
+.parking header h1 {
+  margin: 0;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parking header .account-button span {
+  display: none;
+}
+.parking-offline {
+  padding: 6px 14px;
+  background: var(--soft);
+}
+.parking-plan {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  padding: 8px;
+  background: var(--paper);
+  touch-action: manipulation;
+}
+.parking-plan * {
+  stroke-linejoin: round;
+}
+.yard-ground {
+  fill: var(--ground);
+  stroke: var(--line);
+  stroke-width: 0.2;
+}
+.yard-entrance {
+  stroke: var(--paper);
+  stroke-width: 0.5;
+}
+.yard-forbidden {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 0.2;
+  stroke-dasharray: 1 0.6;
+}
+.yard-obstacle {
+  fill: var(--mass);
+  stroke: var(--line);
+  stroke-width: 0.12;
+}
+.yard-obstacle.tree {
+  fill: var(--model-leaf);
+}
+.yard-obstacle.other {
+  fill: var(--model-sand);
+}
+.yard-barrier {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.3;
+}
+.yard-barrier.fence {
+  stroke-dasharray: 0.3 0.3;
+}
+.bay rect {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.1;
+  stroke-dasharray: 0.7 0.25 0.15 0.25;
+}
+.bay.free rect {
+  fill: var(--free-fill);
+  stroke: var(--free);
+  stroke-width: 0.2;
+  stroke-dasharray: none;
+}
+.bay.free circle {
+  fill: var(--free);
+}
+.bay.unmarked rect {
+  fill: transparent;
+  stroke: none;
+}
+.bay.unmarked circle {
+  display: none;
+}
+.parked .body,
+.ghost .body {
+  fill: var(--model-car);
+  stroke: var(--line);
+  stroke-width: 0.15;
+}
+.parked.own .body {
+  fill: var(--accent);
+}
+.parked .glass,
+.ghost .glass {
+  fill: var(--glass);
+}
+.parked.stale .body {
+  fill: var(--mass);
+  stroke-dasharray: 0.5 0.3;
+}
+.parked.stale .glass {
+  display: none;
+}
+.parked text {
+  font-size: 2px;
+  font-weight: 700;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.ghost .body {
+  fill: var(--tint);
+  stroke: var(--accent);
+  stroke-width: 0.3;
+}
+.ghost.blocked .body {
+  stroke: var(--error);
+  stroke-dasharray: 0.6 0.3;
+}
+.parking-plan [role='button'] {
+  cursor: pointer;
+}
+.parking-plan [role='button']:focus-visible {
+  outline: none;
+}
+.parking-plan [role='button']:focus-visible rect:first-child {
+  stroke: var(--accent);
+  stroke-width: 0.4;
+  stroke-dasharray: none;
+}
+.parking-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+}
+.parking-panel button {
+  min-height: 44px;
+}
+.parking-panel .park {
+  flex: 1;
+  max-width: 260px;
+}
+/* A quieter color of buttons in a row must not take the text of the main action. */
+.parking-panel .row button.primary {
+  color: var(--on);
+}
+.parking-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+.parking-summary strong {
+  font-size: 28px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.legend,
+.mark-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -3px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--model-car);
+}
+.legend li.free::before {
+  border: 2px solid var(--free);
+  background: var(--free-fill);
+}
+.legend li.unknown::before {
+  border-style: dashed;
+  background: var(--mass);
+}
+.parking-own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.parking-own > button:first-child,
+.mark-list li > button {
+  flex: 1;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.parking-own small,
+.mark-list small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.mark-list li {
+  border-bottom: 1px solid var(--rule);
+}
+.add-car {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yard-switch {
+  max-width: 100%;
+  padding: 0 4px;
+  font-weight: 620;
+}
+.yard-switch span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

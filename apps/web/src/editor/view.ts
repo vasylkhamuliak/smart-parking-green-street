@@ -2,7 +2,7 @@ import { boundsOf, type Point } from '@spgs/yard';
 import type { Locale } from '../i18n/locale';
 
 export function address(id?: string) {
-  history.replaceState(null, '', (id ? '/yards/' + encodeURIComponent(id) : '/yards') + location.search);
+  history.replaceState(null, '', (id ? '/yards/' + encodeURIComponent(id) + '/edit' : '/yards') + location.search);
 }
 export type View = Point & { scale: number };
 export interface Size {

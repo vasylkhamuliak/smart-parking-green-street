@@ -129,7 +129,7 @@ export const status = (page: Page, name: string) => page.getByRole('status', { n
 export const yardName = (page: Page) => button(page, 'Двори');
 
 export async function open(page: Page, record: StoredYard) {
-  await page.goto('/yards/' + record.id);
+  await page.goto(`/yards/${record.id}/edit`);
   await expect(yardName(page)).toHaveText(record.document.yard.name);
   await expect(page.getByTestId('edge-0')).toBeAttached();
 }
@@ -144,8 +144,8 @@ export async function fill(page: Page, label: string, value: string | number) {
 export async function save(page: Page): Promise<string> {
   await button(page, 'Зберегти').click();
   await expect(status(page, 'Збережено')).toBeVisible();
-  await expect(page).toHaveURL(/\/yards\/[^/?]+/);
-  return new URL(page.url()).pathname.split('/').pop()!;
+  await expect(page).toHaveURL(/\/yards\/[^/?]+\/edit/);
+  return new URL(page.url()).pathname.split('/').at(-2)!;
 }
 
 export async function centre(locator: Locator): Promise<Point> {

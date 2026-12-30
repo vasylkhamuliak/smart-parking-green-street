@@ -49,6 +49,9 @@ graph LR
 | A huge or deeply nested request | A limit of 1 MB, and the validator does not recurse into unknown data | `api.test.ts` |
 | Two people save at the same time | A conditional revision update and insertion of the next layout run atomically | `api.test.ts` |
 | A resident swaps yard or car IDs | Membership and role guards authorize yard routes. Composite keys scope car reads and parking session relations | `api.test.ts` |
+| A resident ends or moves a neighbour's car | Only the maker and a yard administrator change a fresh mark. Cars are read and removed by their owner | `api.test.ts` |
+| Marks tell who is away or fill the map | Members see car labels only, no names, reporters or history. A member holds 3 fresh marks and 5 cars, a yard 200 marks | `api.test.ts` |
+| Two cars are marked on one place | Each change locks the yard row and checks the outlines in the same transaction | `api.test.ts` |
 | Session fixation, replay after sign-out or guessed invitations | Opaque random tokens are stored as digests. Sign-in revokes the previous cookie session. Redemption claims one unexpired invite in a transaction | `api.test.ts` |
 | Anyone registers and creates yards | A new account waits for an application administrator. The API checks the approval on every creation | `api.test.ts` |
 | An ordinary account or yard administrator decides requests | Administration routes need the application role, which only the operator command grants. It gives no yard access | `api.test.ts` |

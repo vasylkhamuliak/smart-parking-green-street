@@ -105,3 +105,18 @@ export function virtualSpaces(yard: Yard): Placement[] {
     )
     .slice(0, MAX_SPACES);
 }
+
+/** A car as the map knows it. */
+export type StandingCar = Placement & { length: number; width: number; fresh: boolean };
+
+export type SpaceState = 'free' | 'taken' | 'unknown';
+
+/** Less than this is a wheel over the line, not a car in the space. */
+const SPACE_OVERLAP_M2 = 0.5;
+
+export function spaceState(space: Placement, cars: StandingCar[]): SpaceState {
+  const shape = vehicleFootprint(CAR_SIZES.medium, space);
+  const covering = cars.filter((car) => overlapArea(shape, vehicleFootprint(car, car)) > SPACE_OVERLAP_M2);
+  if (!covering.length) return 'free';
+  return covering.some((car) => car.fresh) ? 'taken' : 'unknown';
+}

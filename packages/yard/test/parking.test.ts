@@ -9,6 +9,7 @@ import {
   createYard,
   fitsYard,
   isFresh,
+  spaceState,
   vehicleFootprint,
   virtualSpaces,
   type Yard,
@@ -90,4 +91,13 @@ test('the demo yard has spaces that all fit and do not overlap', () => {
     assert.equal(fitsYard(demo, shape), true);
     assert.ok(shapes.slice(i + 1).every((other) => !carsOverlap(shape, other)));
   }
+});
+
+test('a space is taken, unknown or free by the cars over it', () => {
+  const space = { center: { x: 5, y: 5 }, headingDeg: 0 };
+  const standing = { ...space, ...CAR_SIZES.medium, fresh: true };
+  assert.equal(spaceState(space, []), 'free');
+  assert.equal(spaceState(space, [standing]), 'taken');
+  assert.equal(spaceState(space, [{ ...standing, fresh: false }]), 'unknown');
+  assert.equal(spaceState(space, [{ ...standing, center: { x: 7.5, y: 5 } }]), 'free');
 });

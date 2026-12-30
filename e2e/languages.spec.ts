@@ -33,7 +33,7 @@ for (const [browser, language] of [
       const record = await createViaApi(request, invented('Двір'));
       const other = language === 'uk' ? 'en' : 'uk';
       const html = page.locator('html');
-      await page.goto('/yards/' + record.id);
+      await page.goto(`/yards/${record.id}/edit`);
       await expect(html).toHaveAttribute('lang', language);
       await expect(page).toHaveTitle(catalogs[language].app.title);
       await expect(status(page, catalogs[language].status.saved)).toBeAttached();
@@ -69,7 +69,7 @@ test('switching keeps unsaved edits, history, selection and the address after th
   await button(page, uk.header.save).click();
   await expect(status(page, uk.status.saved)).toBeVisible();
   const address = page.url();
-  const id = address.split('/').pop()!;
+  const id = address.split('/').at(-2)!;
 
   const name = unique('Моя назва');
   await fill(page, uk.inspector.yardName, name);

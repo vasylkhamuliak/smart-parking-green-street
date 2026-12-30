@@ -20,7 +20,18 @@ switching the language and the demo yard.
 
 ## Status
 
-The first module, the Parking Layout Editor, works:
+The residents' map works: who stands where, which spaces are free, and “I parked” in two taps.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/parking-dark.png">
+  <img alt="The parking map of a fictional yard on a phone: free spaces, standing cars and the own car" src="docs/assets/parking.png" width="360">
+</picture>
+
+- virtual spaces computed from the allowed zones, and free placement with a heading;
+- two cars can never be marked on one place, and a mark older than 12 hours is shown as unknown;
+- neighbours see the car name its owner wrote, never a person or a history.
+
+The Parking Layout Editor:
 
 - draw any yard boundary, with exact coordinates and side lengths, a grid, undo and redo;
 - add entrances, fences, barriers, obstacles, and allowed and forbidden parking zones;
@@ -30,8 +41,7 @@ The first module, the Parking Layout Editor, works:
 - the interface works in Ukrainian and English, and switching keeps unsaved edits;
 - a light and a dark theme follow the system setting or the user's choice.
 
-Planned: accounts, the residents' map with parking sessions, statistics in Python, a 3D view and
-photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
+Planned: statistics in Python, live updates, a 3D view and photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
 Every stage applies [secure coding and focused checks](docs/ai/security.md); separate model scans are optional and limited to stage changes. See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
@@ -149,7 +159,7 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make test-all` | API and browser tests at the same time |
 | `make test-api` | API integration tests with a throwaway database, in Docker |
 | `make test-e2e` | Browser tests against a throwaway stack on a free port; parallel runs share nothing. Run `npx playwright install chromium` once |
-| `make screenshot`, `make video` | Update the screenshot and the video above with fictional yards from the test stack |
+| `make screenshot`, `make video` | Update the screenshots and the video above with fictional yards from the test stack |
 | `make codegraph`, `make reindex` | Sync or fully rebuild the local code index in `.codegraph/` |
 | `make docker-check` | Types, unit and integration tests in containers |
 | `make validate-pilot` | Validate the local private draft, if present |

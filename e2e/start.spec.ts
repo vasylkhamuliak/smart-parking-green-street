@@ -59,7 +59,7 @@ test('the demo leaves a stored yard unchanged and closes without a question', as
   await button(page, 'Відкрити демо').click();
   await expect(yardName(page)).toHaveText(tr('Липовий двір'));
   await expect(page).toHaveURL('/yards');
-  await page.goto('/yards/' + record.id);
+  await page.goto(`/yards/${record.id}/edit`);
   await expect(yardName(page)).toHaveText(record.document.yard.name);
   expect(questions).toEqual([]);
   expect(await stored(request, record.id)).toEqual(record);
