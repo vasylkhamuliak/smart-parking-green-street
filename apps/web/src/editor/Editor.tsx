@@ -20,6 +20,7 @@ import { Inspector } from './Inspector';
 import { Toolbar } from './Toolbar';
 import { locate } from './issues';
 import { base, boundary, remove, translate, type Target } from './objects';
+import { translateDemo } from './demo';
 import { dirty, forServer, initial, reducer } from './state';
 import type { Source } from './Workspace';
 import { address } from './view';
@@ -61,7 +62,13 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
       : validation.errors;
   const notices = [...blocking, ...validation.warnings, ...(revision ? [] : source.warnings)];
   const unsaved = dirty(state);
-  const untouched = !!source.demo && doc === source.doc && !revision && !state.uncertain.length;
+  const untouched = !!source.demo && doc === state.origin && !revision && !state.uncertain.length;
+  const demoText = useTranslations('demo');
+  // Until it is saved, the fictional demo speaks the language of the interface. Saved names belong to the yard.
+  const translating = !!source.demo && !revision;
+  useEffect(() => {
+    if (translating) send({ type: 'translate', translate: (value) => translateDemo(value, demoText) });
+  }, [translating, demoText]);
   useLayoutEffect(() => {
     changed.current = unsaved && !untouched;
   }, [changed, unsaved, untouched]);
@@ -220,7 +227,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
         {accountMenu(revision && !readOnly ? state.id : '')}
         {!!notices.length && (
           <button
-            className={'notices ' + (blocking.length ? 'danger' : '')}
+            className="notices danger"
             data-testid="notices"
             aria-label={t(countKey, { count: notices.length })}
             onClick={() => show(true)}
@@ -276,7 +283,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
               const target = locate(doc, issue);
               return (
                 <button key={i} onClick={() => jump(target)}>
-                  <TriangleAlert className={issue.severity === 'error' ? 'danger' : ''} />
+                  <TriangleAlert className="danger" />
                   <span>
                     {t(`issues.${issue.code}`)}{' '}
                     {target.vertex !== undefined

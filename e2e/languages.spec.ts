@@ -250,3 +250,17 @@ for (const width of [390, 320])
         await fits('failed save');
       });
     });
+
+test('the unsaved demo follows the language, and its untouched copy closes without a question', async ({ page }) => {
+  await page.goto('/demo');
+  const name = page.locator('.yard-name');
+  await expect(name).toHaveText('Липовий двір');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(name).toHaveText('Linden Yard');
+  await expect(page.getByRole('application')).toContainText('Building 2');
+  await expect(page.getByRole('application')).not.toContainText(/[а-яіїєґ]/i);
+  await page.getByRole('button', { name: 'Українська' }).click();
+  await expect(name).toHaveText('Липовий двір');
+  await name.click();
+  await expect(page).toHaveURL('/');
+});

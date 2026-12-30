@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -85,6 +86,7 @@ function AccountMenu({
   clearError: () => void;
 }) {
   const t = useTranslations('access');
+  const home = useTranslations('home');
   const [open, show] = useState(false);
   const [link, setLink] = useState('');
   const [issuing, setIssuing] = useState(false);
@@ -119,6 +121,9 @@ function AccountMenu({
           }}
         >
           <p>{account.username}</p>
+          <Link className="access-link" href="/" onClick={(event) => !canLeave() && event.preventDefault()}>
+            {home('back')}
+          </Link>
           {yardId && !link && (
             <button className="primary" disabled={issuing} onClick={() => void invite()}>
               {t('invite')}
