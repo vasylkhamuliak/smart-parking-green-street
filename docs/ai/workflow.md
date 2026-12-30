@@ -9,8 +9,7 @@ reference. Involve Codex through Orca workers.
 1. Check the working directory, git status, AGENTS.md and the local skills.
    Work with the current uncommitted files. Create a worktree only when needed and make sure
    it has the required materials. Preserve other people's changes.
-2. Run `make ai-status` before the start, every major stage and delegation. Quota is checked at stage
-   boundaries only. Nothing monitors it in the background or interrupts requests.
+2. Run `make ai-status` before the start, every major stage and delegation. Nothing monitors the quota in the background or interrupts requests.
    Check the short, weekly and any model-specific windows of both providers.
    The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
 3. Claude implements the core code and fixes. Involve Codex for ideas when needed,
