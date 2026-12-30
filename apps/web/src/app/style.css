@@ -1927,9 +1927,79 @@ header:has(> .brand) {
   accent-color: var(--accent);
 }
 .plate {
-  display: block;
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.car-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.facts {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buttons > button {
+  flex: 1;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mark-list li > button.entry {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  text-align: left;
+}
+.entry .lucide,
+.entry .plate {
+  flex: none;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+.entry > span:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .call {
   display: inline-flex;

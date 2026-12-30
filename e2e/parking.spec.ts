@@ -269,7 +269,7 @@ test('unnamed parked cars have distinct locations and keyboard focus stays scree
   const labels = await page.locator('.parking-own span').allTextContents();
   expect(new Set(labels).size).toBe(2);
   await button(page, 'Список').click();
-  const listed = page.locator('dialog .mark-list').first().locator('span');
+  const listed = page.locator('dialog .mark-list').first().locator('.entry > span:first-child > span');
   await expect(listed).toHaveText(labels);
 });
 
@@ -301,6 +301,7 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   await page.goto('/yards/' + yard.id);
   await button(page, 'Список').click();
   const sheet = page.getByRole('dialog', { name: tr('Список') });
+  await sheet.getByRole('button', { name: tr('Додати авто') }).click();
   await sheet.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Біла вигадана');
   await sheet.getByLabel(tr('Номер авто (необов’язково)')).fill('<>');
   await sheet.getByRole('button', { name: tr('Додати авто') }).click();
@@ -309,16 +310,40 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   await sheet.getByRole('button', { name: tr('Додати авто') }).click();
   await expect(sheet.getByText('ТЕСТ 001')).toBeVisible();
 
+  // The number belongs to the account, so an earlier run may have saved one already.
+  await sheet.getByRole('button', { name: new RegExp(`${tr('Додати телефон')}|${tr('Змінити телефон')}`) }).click();
   await sheet.getByLabel(tr('Мій телефон (необов’язково)')).fill('+38 000 000 00 00');
   await sheet.getByLabel(tr('Показувати мій номер сусідам цього двору')).check();
   await sheet.getByRole('button', { name: tr('Зберегти телефон') }).click();
-  await expect(sheet.getByRole('button', { name: tr('Зберегти телефон') })).toBeDisabled();
+  await expect(sheet.getByText(tr('Сусіди бачать'))).toBeVisible();
 
   // The neighbour joins by invitation and calls from the details of the parked car.
   await button(page, 'Закрити').click();
   await spaces(page).first().click();
   await button(page, 'Біла вигадана').click();
   await expect(cars(page)).toHaveCount(1);
+
+  // The owner changes the car and the phone switch from the details of the parked car.
+  await page.locator('.parked').click();
+  const own = page.getByRole('dialog');
+  await own.getByRole('button', { name: tr('Змінити мої дані') }).click();
+  await own.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Срібна вигадана');
+  await own.getByRole('button', { name: tr('Зберегти'), exact: true }).click();
+  await expect(own).toContainText('+38 000 000 00 00');
+  await expect(page.getByRole('dialog', { name: 'Срібна вигадана' })).toBeVisible();
+  await button(page, 'Закрити').click();
+
+  // And renames it back from the list.
+  await button(page, 'Список').click();
+  await sheet
+    .getByRole('button', { name: /Срібна вигадана/ })
+    .last()
+    .click();
+  await sheet.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Біла вигадана');
+  await sheet.getByRole('button', { name: tr('Зберегти'), exact: true }).click();
+  await expect(sheet.getByRole('button', { name: /Біла вигадана/ }).first()).toBeVisible();
+  await button(page, 'Закрити').click();
+
   const headers = { Origin: new URL(baseURL!).origin };
   const issued = await request.post(`/api/yards/${yard.id}/invitations`, { headers, data: {} });
   const { token } = (await issued.json()) as { token: string };

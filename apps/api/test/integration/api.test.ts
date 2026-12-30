@@ -835,6 +835,16 @@ describe('parking marks', () => {
     assert.equal((await seen()).plate, 'AB 12-CD');
     assert.equal((await put('cars/' + car.id, { plate: null }, owner)).status, 200);
     assert.equal((await seen()).plate, null);
+
+    // The owner renames and resizes the parked car. Nobody else can.
+    assert.equal((await put('cars/' + car.id, { label: 'Mine now' }, viewer)).status, 404);
+    for (const body of [{}, { label: ' ' }, { label: 'x'.repeat(41) }, { size: 'huge' }, { ownerId: car.id }]) {
+      assert.equal((await put('cars/' + car.id, body, owner)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await seen()).label, 'Blue');
+    assert.equal((await put('cars/' + car.id, { label: ' Green ', size: 'large' }, owner)).status, 200);
+    const { label, length, width } = await seen();
+    assert.deepEqual({ label, length, width }, { label: 'Green', length: 5.2, width: 2 });
   });
 
   test('of two cars sent to one place only one gets it, and a repeated request changes nothing', async () => {

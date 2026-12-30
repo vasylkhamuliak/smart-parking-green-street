@@ -82,7 +82,17 @@ export const schemas = {
     width: number,
   }),
   Contact: shape({ phone: { anyOf: [text, { type: 'null' }] }, share: { type: 'boolean' } }),
-  PlateChange: shape({ plate: { anyOf: [text, { type: 'null' }] } }),
+  CarChange: {
+    ...shape(
+      {
+        label: { ...text, minLength: 1, maxLength: 40 },
+        size: oneOf('small', 'medium', 'large'),
+        plate: { anyOf: [text, { type: 'null' }] },
+      },
+      ['label', 'size', 'plate'],
+    ),
+    minProperties: 1,
+  },
   ParkingMark: shape({
     id: uuid,
     center: point,

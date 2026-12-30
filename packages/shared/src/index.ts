@@ -207,3 +207,6 @@ export interface AddCarRequest {
   size: 'small' | 'medium' | 'large';
   plate?: string | null;
 }
+
+/** PUT /yards/:id/cars/:carId. Only the sent fields change. */
+export type ChangeCarRequest = Partial<AddCarRequest>;

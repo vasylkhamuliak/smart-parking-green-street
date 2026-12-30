@@ -3,7 +3,7 @@ import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
 import { CAR_SIZES, carsOverlap, fitsYard, isFresh, spaceUnder, vehicleFootprint, type Yard } from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
-import { invalid, readCar, readContact, readPark, readPlateChange } from '../envelope.ts';
+import { invalid, readCar, readContact, readPark, readCarChange } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
@@ -240,13 +240,13 @@ export class Parking {
     );
   }
 
-  changePlate(yardId: string, caller: Caller, carId: string, body: unknown): Promise<ParkingState> {
-    const { plate } = readPlateChange(body);
+  changeCar(yardId: string, caller: Caller, carId: string, body: unknown): Promise<ParkingState> {
+    const { size, ...named } = readCarChange(body);
     return this.change(
       yardId,
       async (tx) => {
         const own = { yardId, id: carId, ownerId: caller.userId };
-        const { count } = await tx.car.updateMany({ where: own, data: { plate } });
+        const { count } = await tx.car.updateMany({ where: own, data: { ...named, ...(size && CAR_SIZES[size]) } });
         if (!count) throw notFound();
       },
       caller,

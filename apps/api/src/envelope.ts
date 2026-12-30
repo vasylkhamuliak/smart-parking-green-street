@@ -1,7 +1,7 @@
 /** Checks of request envelopes. The document itself is checked by @spgs/yard. */
 import { isDeepStrictEqual } from 'node:util';
-import type { AddCarRequest, Contact, ParkRequest } from '@spgs/shared';
-import { CAR_SIZES, COORDINATE_LIMIT_M, parseYardDocument } from '@spgs/yard';
+import type { AddCarRequest, ChangeCarRequest, Contact, ParkRequest } from '@spgs/shared';
+import { CAR_SIZES, type CarSize, COORDINATE_LIMIT_M, parseYardDocument } from '@spgs/yard';
 import type { Issue, YardDocument } from '@spgs/yard';
 import { RequestError } from './errors.ts';
 
@@ -130,19 +130,35 @@ const readPlate = (value: unknown) =>
 const readPhone = (value: unknown) =>
   optionalText(value, (text) => PHONE.test(text) && /^\D*(\d\D*){7,15}$/.test(text), 'Invalid phone number');
 
+function readLabel(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim() : '';
+  // Control characters and lone surrogates cannot be shown or stored.
+  if (!text || [...text].length > CAR_LABEL_LIMIT || /[\p{Cc}\p{Cs}]/u.test(text)) throw invalid('Invalid label');
+  return text;
+}
+
+function readSize(value: unknown): CarSize {
+  if (typeof value !== 'string' || !Object.hasOwn(CAR_SIZES, value)) throw invalid('Invalid size');
+  return value as CarSize;
+}
+
 export function readCar(body: unknown): AddCarRequest {
   const keys = isObject(body) && 'plate' in body ? ['label', 'size', 'plate'] : ['label', 'size'];
   const { label, size, plate } = exactBody(body, keys);
-  const text = typeof label === 'string' ? label.trim() : '';
-  // Control characters and lone surrogates cannot be shown or stored.
-  if (!text || [...text].length > CAR_LABEL_LIMIT || /[\p{Cc}\p{Cs}]/u.test(text)) throw invalid('Invalid label');
-  if (typeof size !== 'string' || !Object.hasOwn(CAR_SIZES, size)) throw invalid('Invalid size');
-  return { label: text, size: size as AddCarRequest['size'], plate: readPlate(plate) };
+  return { label: readLabel(label), size: readSize(size), plate: readPlate(plate) };
 }
 
-export const readPlateChange = (body: unknown): { plate: string | null } => ({
-  plate: readPlate(exactBody(body, ['plate']).plate),
-});
+/** Only the sent fields change. An unknown field or an empty body is refused. */
+export function readCarChange(body: unknown): ChangeCarRequest {
+  const keys = ['label', 'size', 'plate'].filter((key) => isObject(body) && key in body);
+  const { label, size, plate } = exactBody(body, keys);
+  if (!keys.length) throw invalid('Nothing to change');
+  return {
+    ...(label !== undefined && { label: readLabel(label) }),
+    ...(size !== undefined && { size: readSize(size) }),
+    ...(plate !== undefined && { plate: readPlate(plate) }),
+  };
+}
 
 export function readContact(body: unknown): Contact {
   const { phone, share } = exactBody(body, ['phone', 'share']);

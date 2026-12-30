@@ -19,8 +19,15 @@ plate and a phone number.
 4. Turning the switch off or clearing the number removes it from the next response. A stale mark and an unknown car
    never show a number.
 5. A wrong plate or number is refused with a message next to the field, and the typed text stays.
+6. A person changes the name, plate and size of an own car in the list, or in the details of their parked car,
+   where the own phone and switch are changed too. Forms stay closed until asked for.
+7. The details of a car show its space, when it was confirmed, and what neighbours see of its phone. For another
+   person's car without a shared number they say that the owner did not share it.
 
 ## Data and access
+
+`PUT /yards/:id/cars/:carId` takes any of `label`, `size` and `plate`, checked as when a car is added. A new size of a
+parked car keeps its place; the mark turns stale if the car no longer fits the plan.
 
 A new Knex migration adds `cars.plate`, `users.phone` and `memberships.share_phone` (false), and `schema.prisma` follows.
 A person reads and writes only their own phone, switch and cars. The server decides whether a number goes into a
@@ -32,6 +39,7 @@ name both new fields.
 - [x] Plate and phone rules, and refusal of wrong values (API tests)
 - [x] Another member gets the number only with the switch on and a fresh mark; other yards never (API tests)
 - [x] Add, show, hide and call on a phone and a desktop, both themes (browser tests)
+- [x] Rename and resize by the owner only (API test); edit from the card and from the list (browser tests)
 - [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope

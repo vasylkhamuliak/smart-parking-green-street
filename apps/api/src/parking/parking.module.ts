@@ -57,13 +57,13 @@ export class ParkingController {
   }
 
   @Put('cars/:carId')
-  changePlate(
+  changeCar(
     @Param('id') id: string,
     @Param('carId') carId: string,
     @Body() body: unknown,
     @Req() request: YardRequest,
   ): Promise<ParkingState> {
-    return this.parking.changePlate(readId(id), callerOf(request), readId(carId), body);
+    return this.parking.changeCar(readId(id), callerOf(request), readId(carId), body);
   }
 
   @Put('contact')

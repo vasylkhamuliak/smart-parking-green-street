@@ -83,15 +83,17 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
       </Frame>
     );
 
+  const spaceOf = (mark: ParkingMark) => {
+    const index = coveredSpaceIndex(places, vehicleFootprint(mark, mark));
+    return index >= 0 ? String(places[index]?.label || index + 1) : null;
+  };
+  const titleOf = (mark: ParkingMark) => {
+    if (mark.label) return mark.label;
+    const number = spaceOf(mark);
+    return number ? t('unknownAtSpace', { number }) : t('unknownAtPoint', { x: mark.center.x, y: mark.center.y });
+  };
   const nameOf = (mark: ParkingMark) => {
-    let label = mark.label;
-    if (!label) {
-      const index = coveredSpaceIndex(places, vehicleFootprint(mark, mark));
-      label =
-        index >= 0
-          ? t('unknownAtSpace', { number: places[index]?.label || index + 1 })
-          : t('unknownAtPoint', { x: mark.center.x, y: mark.center.y });
-    }
+    let label = titleOf(mark);
     if (mark.plate) label = `${label}, ${mark.plate}`;
     return mark.own ? t('mine', { label }) : label;
   };
@@ -247,9 +249,15 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
       )}
       {chosen && (
         <MarkDetails
+          key={chosen.id}
           mark={chosen}
-          name={nameOf(chosen)}
+          title={titleOf(chosen)}
+          space={spaceOf(chosen)}
           age={age(chosen.confirmedAt)}
+          car={state.cars.find((car) => car.id === chosen.carId)}
+          contact={state.contact}
+          changeCar={(body) => run(`cars/${chosen.carId}`, body, () => {}, 'PUT')}
+          saveContact={(body) => run('contact', body, () => {}, 'PUT')}
           busy={busy}
           error={error}
           close={close}
@@ -258,19 +266,27 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
       )}
       {sheet?.kind === 'list' && (
         <YardList
-          marks={marks.map((mark) => ({
-            id: mark.id,
-            name: nameOf(mark),
-            age: age(mark.confirmedAt),
-            fresh: mark.fresh,
-          }))}
-          cars={state.cars}
+          marks={state.marks.map((mark) => {
+            const number = mark.label ? spaceOf(mark) : null;
+            const when = mark.fresh ? age(mark.confirmedAt) : `${age(mark.confirmedAt)}, ${t('unknown')}`;
+            return {
+              id: mark.id,
+              name: mark.own ? t('mine', { label: titleOf(mark) }) : titleOf(mark),
+              plate: mark.plate,
+              detail: number ? `${t('spotShort', { number })}, ${when}` : when,
+            };
+          })}
+          cars={state.cars.map((car) => {
+            const mark = state.marks.find((item) => item.carId === car.id);
+            const number = mark && spaceOf(mark);
+            return { ...car, status: number ? t('atSpot', { number }) : t(mark ? 'inYard' : 'away') };
+          })}
           busy={busy}
           error={error}
           close={close}
           open={(id) => open({ kind: 'mark', id })}
           add={addCar}
-          changePlate={(carId, plate) => run('cars/' + carId, { plate }, () => {}, 'PUT')}
+          changeCar={(carId, body) => run(`cars/${carId}`, body, () => {}, 'PUT')}
           contact={state.contact}
           saveContact={(contact) => run('contact', contact, () => {}, 'PUT')}
           remove={(carId) => void run('cars/' + carId, {}, () => {}, 'DELETE')}

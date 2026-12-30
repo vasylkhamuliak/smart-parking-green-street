@@ -84,11 +84,11 @@ const operations = {
       errors: [404, 409, 422],
     },
     addCar: { auth: true, body: 'AddCar', response: 'ParkingState', summary: 'Add an own car', errors: [404, 429] },
-    changePlate: {
+    changeCar: {
       auth: true,
-      body: 'PlateChange',
+      body: 'CarChange',
       response: 'ParkingState',
-      summary: 'Change the plate of an own car',
+      summary: 'Change the name, size or plate of an own car',
       errors: [404],
     },
     contact: {
