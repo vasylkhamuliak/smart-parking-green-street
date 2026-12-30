@@ -9,7 +9,7 @@ reference. Involve Codex through Orca workers.
 1. Check the working directory, git status, AGENTS.md and the local skills.
    Work with the current uncommitted files. Create a worktree only when needed and make sure
    it has the required materials. Preserve other people's changes.
-2. Run `make ai-status` before the start and before every major stage. Quota is checked at stage
+2. Run `make ai-status` before the start, every major stage and delegation. Quota is checked at stage
    boundaries only. Nothing monitors it in the background or interrupts requests.
    Check the short, weekly and any model-specific windows of both providers.
    The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
@@ -44,7 +44,8 @@ reference. Involve Codex through Orca workers.
 4. The user can merge the PR or authorize the merge explicitly.
 5. Before changing `master`, verify the approval for this branch and SHA, the diff against the latest base and green CI.
    Ask again if anything changed. Silence, a timer, an earlier plan or passing checks are not approval.
-6. After a merge, fetch and verify that `origin/master` contains the exact head SHA. Fast-forward local `master`, then delete the
+6. After a merge, or on resume, fetch and verify inclusion in `origin/master` by ancestry or by the merged PR with the exact reviewed
+   head SHA. Work only in a clean, idle worktree. Fast-forward local `master`, then delete the
    task branch locally and on the remote if neither copy has extra work and no PR or worktree needs it.
    Never force deletion. Report skipped cleanup and the reason.
 

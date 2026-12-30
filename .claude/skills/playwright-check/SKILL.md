@@ -1,6 +1,6 @@
 ---
 name: playwright-check
-description: Token-saving browser checks, DOM first. Use at the end of a stage with major frontend changes, when asked to check the UI in a browser, or when writing Playwright tests. Skip after small edits.
+description: Token-saving browser checks, DOM first. Use at the end of a stage with major or important frontend changes, when asked to check the UI in a browser, or when writing Playwright tests. Skip after small edits.
 ---
 
 # Playwright check

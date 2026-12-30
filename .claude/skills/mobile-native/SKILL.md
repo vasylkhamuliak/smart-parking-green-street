@@ -1,6 +1,6 @@
 ---
 name: mobile-native
-description: "Fix what makes a web app feel wrong on a phone: sticky hover, tap delay, 100vh, input zoom, safe areas, overscroll. Use for mobile layouts, bottom sheets and touch interactions, or when it works in Chrome but not on a phone."
+description: "Fix what makes a web app feel wrong on a phone: sticky hover, tap delay, 100vh, input zoom, safe areas, overscroll. Use for mobile layouts, PWAs, bottom sheets, carousels, full-screen layouts and touch interactions, or when it works in Chrome but not on a phone."
 ---
 
 # Feeling Native On Mobile

@@ -1,6 +1,6 @@
 ---
 name: apple-design
-description: Apple-style fluid motion and gestures for the web. Use for gesture-driven UI, springs, drag, swipe or sheet interactions, interruptible transitions, or translucent materials.
+description: Apple-style fluid motion and gestures for the web. Use for gesture-driven UI, springs, drag, swipe or sheet interactions, interruptible transitions, translucent materials, reduced motion or Apple-style typography.
 ---
 
 # Apple Design
