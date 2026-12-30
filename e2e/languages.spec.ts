@@ -266,3 +266,16 @@ test('the unsaved demo follows the language, and its untouched copy closes witho
   await name.click();
   await expect(page).toHaveURL('/');
 });
+
+test('the switch marks the language, or on a narrow screen offers the other one @phone', async ({ page }) => {
+  await page.goto('/');
+  const html = page.locator('html');
+  const english = page.getByRole('button', { name: 'English' });
+  const ukrainian = page.getByRole('button', { name: 'Українська' });
+  await english.click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  if (page.viewportSize()!.width > 860) await expect(english).toHaveAttribute('aria-pressed', 'true');
+  else await expect(english).toBeHidden();
+  await ukrainian.click();
+  await expect(html).toHaveAttribute('lang', 'uk');
+});

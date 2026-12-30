@@ -9,7 +9,8 @@
     "loading": "Завантаження…",
     "retry": "Спробувати ще раз",
     "close": "Закрити",
-    "discard": "Є незбережені зміни. Відкинути їх і продовжити?"
+    "discard": "Є незбережені зміни. Відкинути їх і продовжити?",
+    "language": "Мова"
   },
   "units": {
     "m": "{value} м",
@@ -346,6 +347,8 @@
     "spaces": "Місця",
     "space": "Місце {number}: {state}",
     "car": "{label}, {age}",
+    "unknownAtSpace": "Невідоме авто, місце {number}",
+    "unknownAtPoint": "Невідоме авто, X {x, number}, Y {y, number}",
     "unknownCar": "Невідоме авто",
     "myCar": "Моє авто",
     "mine": "Ви: {label}",

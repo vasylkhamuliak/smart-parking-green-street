@@ -70,3 +70,15 @@ test('the allowed zones give spaces of the chosen size and kind, without the tak
   const full = { ...plan, parkingSpaces: found.map((space, i) => ({ id: 's' + i, ...space })) };
   assert.equal(suggestSpaces(full, { kind: 'standard', width: 2.5, length: 5 }).length, 0);
 });
+
+test('zone fill excludes an obstacle just inside the bay but outside the car', () => {
+  const plan = yard({
+    parkingZones: [{ id: 'a', kind: 'allowed', polygon: rect(0, 0, 10, 5) }],
+    obstacles: [{ id: 'post', kind: 'building', polygon: rect(0, 1, 0.2, 1) }],
+  });
+  const found = suggestSpaces(plan, options);
+  const result = saved(plan, found);
+  assert.ok(result.ok);
+  assert.deepEqual(result.warnings, []);
+  assert.equal(found.length, 3);
+});

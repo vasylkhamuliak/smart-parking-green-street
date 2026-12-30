@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Admin } from './Admin';
 import { Requests, type Status } from './Requests';
@@ -8,7 +8,14 @@ const tabs: Status[] = ['PENDING', 'APPROVED', 'REJECTED'];
 
 export function AdminRequests() {
   const t = useTranslations('admin');
-  const [tab, setTab] = useState<Status>('PENDING');
+  const params = useSearchParams();
+  const tab = tabs.find((status) => status === params.get('status')) ?? 'PENDING';
+  function setTab(status: Status) {
+    const url = new URL(location.href);
+    if (status === 'PENDING') url.searchParams.delete('status');
+    else url.searchParams.set('status', status);
+    history.replaceState(null, '', url);
+  }
   return (
     <Admin section="requests" title={t('title')}>
       {(summary, refresh) => (

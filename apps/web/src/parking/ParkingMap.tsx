@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ChevronDown, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
 import {
   CAR_SIZES,
+  boundsOf,
+  coveredSpaceIndex,
   carsOverlap,
   fitsYard,
   spaceState,
@@ -12,11 +14,11 @@ import {
   vehicleFootprint,
   type Placement,
 } from '@spgs/yard';
-import type { Account, AddCarRequest, ParkingMark, StoredYard, YardListItem, YardPage } from '@spgs/shared';
+import type { Account, AddCarRequest, ParkingMark, StoredYard } from '@spgs/shared';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from '../editor/AccountButton';
-import { Dialog } from '../editor/Dialogs';
+import { Dialog, useYardPages } from '../editor/Dialogs';
 import { ParkingPlan } from './ParkingPlan';
 import { ChooseCar, MarkDetails, YardList, useAge } from './sheets';
 import { useParking, type ParkingError } from './use-parking';
@@ -50,6 +52,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
     const refused = await change(path, body, method);
     if (refused) setError(refused);
     else done();
+    return !refused;
   }
   const park = (draft: Draft, carId: string | null) =>
     void run(
@@ -79,7 +82,17 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
       </Frame>
     );
 
-  const nameOf = (mark: ParkingMark) => mark.label ?? t('unknownCar');
+  const nameOf = (mark: ParkingMark) => {
+    let label = mark.label;
+    if (!label) {
+      const index = coveredSpaceIndex(places, vehicleFootprint(mark, mark));
+      label =
+        index >= 0
+          ? t('unknownAtSpace', { number: places[index]?.label || index + 1 })
+          : t('unknownAtPoint', { x: mark.center.x, y: mark.center.y });
+    }
+    return mark.own ? t('mine', { label }) : label;
+  };
   const marks = state.marks.map((mark) => ({
     ...mark,
     name: t('car', { label: nameOf(mark), age: age(mark.confirmedAt) }),
@@ -123,7 +136,6 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
           if ('mark' in target) open({ kind: 'mark', id: target.mark });
           else if ('space' in target) {
             const { center, headingDeg } = spaces[target.space]!;
-            setPlacing(null);
             open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
           } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
         }}
@@ -182,7 +194,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
             {own.map((mark) => (
               <div key={mark.id} className="parking-own">
                 <button onClick={() => open({ kind: 'mark', id: mark.id })}>
-                  <span>{t('mine', { label: mark.label ?? t('unknownCar') })}</span>
+                  <span>{nameOf(mark)}</span>
                   <small>{mark.fresh ? age(mark.confirmedAt) : t('stale')}</small>
                 </button>
                 <button
@@ -208,9 +220,11 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
               <div className="spacer" />
               <button
                 className="primary park"
-                onClick={() => {
+                onClick={(event) => {
                   setError(null);
-                  setPlacing({ draft: null });
+                  const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
+                  const center = { x: minX + width / 2, y: minY + depth / 2 };
+                  setPlacing({ draft: event.detail === 0 ? draftAt({ center, headingDeg: 0 }) : null });
                 }}
               >
                 {t('park')}
@@ -264,31 +278,40 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
 /** The name of the yard, which opens the other yards of the account. */
 function YardSwitch({ yard }: { yard: StoredYard }) {
   const t = useTranslations('yards');
-  const [items, setItems] = useState<YardListItem[] | null>(null);
-  async function open() {
-    const response = await fetch('/api/yards?limit=100', { cache: 'no-store' }).catch(() => null);
-    if (response?.ok) setItems(((await response.json()) as YardPage).items);
-  }
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => void open()}>
+      <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => setOpen(true)}>
         <span>{yard.document.yard.name}</span>
         <ChevronDown />
       </button>
-      {items && (
-        <Dialog title={t('title')} close={() => setItems(null)}>
-          <ul className="mark-list">
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link className="access-link" href={'/yards/' + item.id} onClick={() => setItems(null)}>
-                  {item.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Dialog>
-      )}
+      {open && <YardPicker close={() => setOpen(false)} />}
     </>
+  );
+}
+
+function YardPicker({ close }: { close: () => void }) {
+  const t = useTranslations();
+  const { yards, error, after, pending, load } = useYardPages();
+  return (
+    <Dialog title={t('yards.title')} close={close}>
+      <ul className="mark-list">
+        {yards?.map((item) => (
+          <li key={item.id}>
+            <Link className="access-link" href={'/yards/' + item.id} onClick={close}>
+              {item.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {pending && <p role="status">{t('app.loading')}</p>}
+      {error && <p role="alert">{t('yards.failed')}</p>}
+      {(error || after) && (
+        <button disabled={pending} onClick={load}>
+          {error ? t('app.retry') : t('yards.more')}
+        </button>
+      )}
+    </Dialog>
   );
 }
 

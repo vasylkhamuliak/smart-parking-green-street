@@ -133,14 +133,20 @@ export function parkingSpaces(yard: Yard): MapSpace[] {
 
 /** The space of the plan that a car covers most. A car between spaces stands in none. */
 export function spaceUnder(yard: Yard, car: Polygon): string | null {
-  let best: string | null = null;
+  const spaces = yard.parkingSpaces ?? [];
+  return spaces[coveredSpaceIndex(spaces, car)]?.id ?? null;
+}
+
+/** Same matching rule for stored spaces and the numbered virtual ones on the map. */
+export function coveredSpaceIndex(spaces: MapSpace[], car: Polygon): number {
+  let best = -1;
   let largest = SPACE_OVERLAP_M2;
-  for (const space of yard.parkingSpaces ?? []) {
+  for (const [index, space] of spaces.entries()) {
     const area = overlapArea(car, vehicleFootprint(space, space));
-    if (area > largest) [best, largest] = [space.id, area];
+    if (area > largest) [best, largest] = [index, area];
   }
   // Most of the car must be there, not only the largest part of a car that stands across several.
-  return largest > polygonArea(car) / 2 ? best : null;
+  return largest > polygonArea(car) / 2 ? best : -1;
 }
 
 /** A car as the map knows it. */

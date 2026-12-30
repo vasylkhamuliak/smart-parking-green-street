@@ -66,13 +66,23 @@ const round = (value: number, per: number) => Math.round(value * per) / per;
 
 /** Spaces of one size and kind that the allowed zones still have room for. */
 export function suggestSpaces(yard: Yard, { kind, width, length }: Omit<RowOptions, 'angle' | 'flip'>): RowSpace[] {
-  return zonePlaces(yard, { width, length }, (yard.parkingSpaces ?? []).map(shapeOf)).map(({ center, headingDeg }) => ({
-    kind,
-    center: { x: round(center.x, 1000), y: round(center.y, 1000) },
-    headingDeg: round(headingDeg, 10),
-    length,
-    width,
-  }));
+  const taken = (yard.parkingSpaces ?? []).map(shapeOf);
+  const found: RowSpace[] = [];
+  for (const { center, headingDeg } of zonePlaces(yard, { width, length }, taken)) {
+    const space = {
+      kind,
+      center: { x: round(center.x, 1000), y: round(center.y, 1000) },
+      headingDeg: round(headingDeg, 10),
+      length,
+      width,
+    };
+    // Virtual places only need room for the car. Validate the entire rounded bay before saving it.
+    const shape = shapeOf(space);
+    if (!fitsYard(yard, shape) || taken.some((other) => carsOverlap(shape, other))) continue;
+    taken.push(shape);
+    found.push(space);
+  }
+  return found;
 }
 
 export function rowSpaces(yard: Yard, start: Point, end: Point, options: RowOptions): RowSpace[] {

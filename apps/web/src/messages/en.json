@@ -9,7 +9,8 @@
     "loading": "Loading…",
     "retry": "Try again",
     "close": "Close",
-    "discard": "There are unsaved changes. Discard them and continue?"
+    "discard": "There are unsaved changes. Discard them and continue?",
+    "language": "Language"
   },
   "units": {
     "m": "{value} m",
@@ -346,6 +347,8 @@
     "spaces": "Spaces",
     "space": "Space {number}: {state}",
     "car": "{label}, {age}",
+    "unknownAtSpace": "Unknown car, space {number}",
+    "unknownAtPoint": "Unknown car at X {x, number}, Y {y, number}",
     "unknownCar": "Unknown car",
     "myCar": "My car",
     "mine": "You: {label}",

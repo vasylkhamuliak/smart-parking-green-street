@@ -11,7 +11,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
-import { Check, ChevronDown, CloudOff, FolderOpen, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { Check, ChevronDown, CloudOff, Layers, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
@@ -28,7 +28,8 @@ import { address } from './view';
 interface Props {
   source: Source;
   guest?: boolean;
-  accountMenu: (yardId: string) => ReactNode;
+  /** Renders the shared controls with what leads to other pages around them. */
+  accountMenu: (yardId: string, controls: ReactNode) => ReactNode;
   busy: boolean;
   changed: RefObject<boolean>;
   open: (id: string) => void;
@@ -200,7 +201,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           onClick={() => open(revision ? state.id : '')}
           disabled={!!saving}
         >
-          <FolderOpen />
+          <Layers />
           <span>{doc.yard.name}</span>
           <ChevronDown />
         </button>
@@ -222,9 +223,6 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           <Redo2 />
         </button>
         <div className="spacer" />
-        <ThemeSwitch />
-        <LanguageSwitch />
-        {accountMenu(revision && !readOnly ? state.id : '')}
         {!!notices.length && (
           <button
             className="notices danger"
@@ -254,6 +252,13 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
             <Save />
             <span>{t('header.save')}</span>
           </button>
+        )}
+        {accountMenu(
+          revision && !readOnly ? state.id : '',
+          <>
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </>,
         )}
       </header>
       {failure && (

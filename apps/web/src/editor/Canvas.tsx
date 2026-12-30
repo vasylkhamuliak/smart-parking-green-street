@@ -38,7 +38,10 @@ export function Canvas({ state, send, ref, cancel }: Props) {
   const [polygon, setPolygon] = useState(false);
   const { tool, drawing, doc } = state;
   const outline = doc.yard.boundary.vertices;
-  const initial = useRef(outline);
+  const currentOutline = useRef(outline);
+  useLayoutEffect(() => {
+    currentOutline.current = outline;
+  }, [outline]);
   const snap = magnet ? step(view.scale, 4) : 0;
   const scale = step(view.scale, 40);
   const row = tool === 'spaces';
@@ -93,11 +96,12 @@ export function Canvas({ state, send, ref, cancel }: Props) {
       const path = points(doc, target);
       const p = path[target.vertex ?? target.edge ?? -1];
       if (path.length) {
-        const next = fit(path, size.current);
-        const at = p ?? world(next, center(size.current));
+        const available = { ...size.current };
+        if (window.matchMedia('(max-width:760px)').matches) available.height *= 0.62;
+        const next = fit(path, available);
+        const c = center(available);
+        const at = p ?? world(next, c);
         const scale = p ? Math.max(next.scale, view.scale) : next.scale;
-        const c = center(size.current);
-        if (window.matchMedia('(max-width:760px)').matches) c.y *= 0.62;
         update({ x: c.x - at.x * scale, y: c.y - at.y * scale, scale });
       }
       svg.current?.focus();
@@ -109,13 +113,13 @@ export function Canvas({ state, send, ref, cancel }: Props) {
       const { width, height } = node.getBoundingClientRect();
       const prev = size.current;
       size.current = { width, height };
-      if (!prev.width) update(fit(initial.current, size.current));
+      if (!prev.width || row) update(fit(currentOutline.current, size.current));
       else update(zoom(live.current, center(prev), 1, center(size.current)));
     }
     const observer = new ResizeObserver(resize);
     observer.observe(node);
+    if (!size.current.width && !currentOutline.current.length) node.focus();
     resize();
-    if (!initial.current.length) node.focus();
     function wheel(e: WheelEvent) {
       e.preventDefault();
       const r = node.getBoundingClientRect();
@@ -129,7 +133,7 @@ export function Canvas({ state, send, ref, cancel }: Props) {
       observer.disconnect();
       node.removeEventListener('wheel', wheel);
     };
-  }, []);
+  }, [row]);
   useEffect(() => {
     setCursor(null);
     setPolygon(false);

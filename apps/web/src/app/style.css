@@ -199,8 +199,11 @@ header,
   align-items: center;
   gap: 4px;
 }
+/* One header for every screen: the same height and inset, with theme, language and account at the right end. */
 header {
-  padding: 9px 16px;
+  gap: 8px;
+  min-height: 61px;
+  padding: 8px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
@@ -208,13 +211,26 @@ header {
 header > strong {
   margin-right: auto;
 }
+/* The yard name gives way; the controls keep their size. */
+header > :not(.yard-name, h1, .spacer, .header-links) {
+  flex-shrink: 0;
+}
+.brand,
+.yard-name {
+  font-size: 16px;
+  font-weight: 620;
+}
 .yard-name {
   max-width: min(35vw, 480px);
   min-width: 0;
-  font-weight: 600;
+  padding: 0;
   justify-content: flex-start;
   gap: 10px;
-  font-size: 15px;
+}
+.yard-name svg:first-child {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
 }
 .yard-name span,
 .mobile span {
@@ -243,9 +259,62 @@ header > strong {
   background: currentColor;
   border-radius: 50%;
 }
-.language {
+.languages {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) + 3px);
+}
+.languages button {
+  min-height: calc(var(--tap) - 6px);
   font-size: 13px;
   color: var(--muted);
+}
+.languages button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.languages .lucide {
+  display: none;
+}
+/* A narrow header has no room for two targets: one button with an icon changes the language. */
+@media (max-width: 860px) {
+  header .languages {
+    padding: 0;
+    border: 0;
+  }
+  header .languages button[aria-pressed='true'],
+  header .languages span {
+    display: none;
+  }
+  header .languages .lucide {
+    display: block;
+  }
+  header .languages button {
+    min-width: var(--tap);
+    min-height: var(--tap);
+    justify-content: center;
+  }
+}
+@media (max-width: 370px) {
+  header .languages button {
+    min-width: 36px;
+  }
+}
+/* Words differ in length between languages, so what holds them keeps one width. */
+.languages button {
+  min-width: 44px;
+}
+@media (min-width: 861px) {
+  .status {
+    width: 11rem;
+    justify-content: flex-end;
+  }
+  button.save {
+    min-width: 132px;
+    justify-content: center;
+  }
 }
 .theme {
   color: var(--muted);
@@ -1030,6 +1099,7 @@ form button.primary {
 }
 @media (max-width: 760px) {
   header {
+    min-height: 53px;
     padding: 4px;
     gap: 0;
   }
@@ -1251,17 +1321,16 @@ form button.primary {
 /* The header and frame of the pages outside a yard. */
 header:has(> .brand) {
   flex-wrap: wrap;
-  gap: 8px;
-  padding-inline: max(16px, calc((100% - 1104px) / 2));
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
-  font-size: 17px;
 }
 .brand svg {
+  width: 20px;
+  height: 20px;
   color: var(--accent);
 }
 .header-links {
@@ -1269,22 +1338,25 @@ header:has(> .brand) {
   gap: 4px;
 }
 .account-button {
-  gap: 10px;
+  flex: none;
+  gap: 4px;
+  min-width: 44px;
   min-height: 44px;
-  text-align: left;
+  padding: 0 4px;
+  justify-content: center;
 }
-.account-button span {
-  display: flex;
-  flex-direction: column;
-  max-width: 24ch;
-  overflow: hidden;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+.account-button > svg {
+  width: 14px;
 }
-.account-button small {
-  color: var(--muted);
-  font-weight: 400;
+.account-button.pending {
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+}
+@media (max-width: 560px) {
+  .account-button.pending > svg {
+    display: none;
+  }
 }
 .avatar {
   display: grid;
@@ -1311,6 +1383,20 @@ header:has(> .brand) {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 12px 32px var(--shadow);
+}
+.parking .menu {
+  right: 8px;
+}
+@supports (top: anchor(bottom)) {
+  .account-button {
+    anchor-name: --account;
+  }
+  .menu,
+  .parking .menu {
+    position-anchor: --account;
+    top: calc(anchor(bottom) + 4px);
+    right: anchor(right);
+  }
 }
 .menu:popover-open {
   display: flex;
@@ -1574,7 +1660,6 @@ header:has(> .brand) {
     order: 1;
     width: 100%;
   }
-  .account-button span,
   .account-button > svg,
   .sections svg {
     display: none;
@@ -1600,8 +1685,6 @@ header:has(> .brand) {
 /* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
   flex-wrap: nowrap;
-  gap: 2px;
-  padding-inline: 8px;
 }
 /* A long yard name is cut, so the buttons stay on one line. */
 .parking header > * {
@@ -1615,9 +1698,6 @@ header:has(> .brand) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.parking header .account-button span {
-  display: none;
 }
 .parking-offline {
   padding: 6px 14px;
@@ -1728,12 +1808,15 @@ header:has(> .brand) {
 .parking-plan [role='button'] {
   cursor: pointer;
 }
-.parking-plan [role='button']:focus-visible {
+/* Chromium also paints its scaled SVG outline on pointer focus after a dialog closes. */
+.parking-plan [role='button']:focus {
   outline: none;
 }
-.parking-plan [role='button']:focus-visible rect:first-child {
+.parking-plan [role='button']:focus-visible:not(.ghost) rect:first-child,
+.parking-plan .ghost:focus-visible .glass {
   stroke: var(--accent);
-  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2px;
   stroke-dasharray: none;
 }
 .parking-panel {
@@ -1832,9 +1915,15 @@ header:has(> .brand) {
   gap: 8px;
 }
 
+.parking dialog {
+  white-space: normal;
+}
+.parking .mark-list .access-link {
+  max-width: 100%;
+}
 .yard-switch {
   max-width: 100%;
-  padding: 0 4px;
+  padding: 0 2px;
   font-weight: 620;
 }
 .yard-switch span {
@@ -1858,13 +1947,21 @@ header:has(> .brand) {
   display: none;
 }
 
-/* The row tool: its settings stand above the zoom buttons, where the yard rarely reaches. */
+/* Reserve space for the settings so every suggested bay remains visible. */
+.map:has(.row-panel) {
+  display: flex;
+  flex-direction: column;
+}
+.map:has(.row-panel) .canvas {
+  position: static;
+  flex: 1;
+  min-height: 0;
+}
 .row-panel {
-  position: absolute;
-  left: 50%;
-  bottom: 58px;
-  transform: translateX(-50%);
-  z-index: 2;
+  margin: 0 auto 58px;
+  max-height: 48dvh;
+  overflow: auto;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1874,17 +1971,18 @@ header:has(> .brand) {
   max-width: calc(100% - 24px);
   padding: 8px 10px;
 }
+/* Keep the map still as the row hint changes between the first and second tap. */
 .row-panel p {
   display: flex;
-  flex-wrap: wrap;
+  min-height: max(2lh, var(--tap));
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
   text-align: center;
 }
-.row-panel p:not(:has(button, span:not(:empty))) {
-  display: none;
+.row-panel p button {
+  flex: none;
 }
 .row-panel .field {
   width: 84px;
@@ -1910,4 +2008,35 @@ header:has(> .brand) {
 }
 .plan-space .bay-kind {
   opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .work:has(.expanded) .row-panel {
+    display: none;
+  }
+}
+
+.parking-shortcut {
+  display: none;
+}
+@media (max-width: 440px) {
+  header:has(.notices) .parking-link {
+    display: none;
+  }
+  header:has(.notices) .parking-shortcut {
+    display: inline-flex;
+  }
+}
+.parking .dialog-body,
+.parking-own {
+  overflow-wrap: anywhere;
+}
+.parking .dialog-body h2,
+.parking .mark-list span,
+.parking-own span {
+  min-width: 0;
+  max-width: 100%;
+}
+.parking-own > button:last-child {
+  flex: none;
 }

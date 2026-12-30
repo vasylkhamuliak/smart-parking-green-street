@@ -147,3 +147,144 @@ test('the spaces of the plan are shown with their kinds @phone', async ({ page, 
   await expect(spaces(page)).toHaveCount(3);
   await expect(plan(page).locator('.bay-kind')).toHaveCount(2);
 });
+
+test('keyboard placement starts without any marked bays @phone', async ({ page, request }) => {
+  const document = parkingYard();
+  document.yard.parkingZones = [];
+  const yard = await createViaApi(request, document);
+  await page.goto('/yards/' + yard.id);
+  await button(page, 'Я припаркувався').press('Enter');
+  const ghost = plan(page).locator('.ghost');
+  await expect(ghost).toBeFocused();
+  const before = await ghost.getAttribute('transform');
+  await page.keyboard.press('ArrowRight');
+  await expect(ghost).not.toHaveAttribute('transform', before!);
+});
+
+test('yard switch retries, wraps long names and continues from the cursor @phone', async ({
+  page,
+  request,
+  allowedErrors,
+}) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await expect(summary(page)).toBeVisible();
+  allowedErrors.push(/503/);
+  let failed = false;
+  const name = 'Вигаданий двір товариства співвласників Північно-Західного кварталу біля озера';
+  await page.route('**/api/yards{,?*}', (route) => {
+    if (!failed) {
+      failed = true;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    const more = new URL(route.request().url()).searchParams.get('after') === 'next';
+    return route.fulfill({
+      json: { items: [{ id: more ? 'second' : 'first', name: more ? 'Сад' : name }], nextAfter: more ? null : 'next' },
+    });
+  });
+  await button(page, 'Двори').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await button(page, 'Спробувати ще раз').click();
+  await button(page, 'Показати більше дворів').click();
+  await expect(dialog.getByRole('link')).toHaveText([name, 'Сад']);
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test('car labels survive refusal and fit in the chooser and departure row @phone', async ({
+  page,
+  request,
+  allowedErrors,
+}) => {
+  allowedErrors.push(/503/);
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await spaces(page).first().click();
+  const dialog = page.getByRole('dialog');
+  await button(page, 'Додати авто').click();
+  const label = 'ЕлектромобільПівнічноЗахідногоКварталу';
+  const input = dialog.locator('input');
+  await input.fill(label);
+  await page.route('**/cars', (route) => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  await button(page, 'Додати авто').click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(input).toHaveValue(label);
+  await button(page, 'Додати авто').click();
+  const car = button(page, label);
+  await expect(car).toBeVisible();
+  expect(await car.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await car.click();
+  const mine = page.locator('.parking-own button').first();
+  await expect(mine).toContainText(label);
+  expect(await mine.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await mine.click();
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test('hidden spaces let a pointer place a car and cancelling a bay keeps the draft @phone', async ({
+  page,
+  request,
+}) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await button(page, 'Місця').click();
+  await button(page, 'Я припаркувався').click();
+  const box = (await plan(page).locator('.bay').first().boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(plan(page).locator('.ghost')).toBeVisible();
+  await button(page, 'Не зараз').click();
+  await button(page, 'Місця').click();
+  await button(page, 'Я припаркувався').press('Enter');
+  await spaces(page).first().press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(plan(page).locator('.ghost')).toBeVisible();
+});
+
+test('unnamed parked cars have distinct locations and keyboard focus stays screen-sized @phone', async ({
+  page,
+  request,
+}) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  const first = spaces(page).first();
+  await first.click();
+  await button(page, 'Закрити').click();
+  await expect(first).toHaveCSS('outline-style', 'none');
+  await first.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(first).toBeFocused();
+  await expect(first.locator('rect')).toHaveCSS('vector-effect', 'non-scaling-stroke');
+  await expect(first.locator('rect')).toHaveCSS('stroke-width', '2px');
+  for (let i = 0; i < 2; i++) {
+    await first.press('Enter');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: tr('Я припаркувався') })
+      .click();
+    await expect(cars(page)).toHaveCount(i + 1);
+  }
+  const labels = await page.locator('.parking-own span').allTextContents();
+  expect(new Set(labels).size).toBe(2);
+  await button(page, 'Список').click();
+  const listed = page.locator('dialog .mark-list').first().locator('span');
+  await expect(listed).toHaveText(labels);
+});
+
+test('account popover follows its button on the wide map and public header @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  for (const url of ['/yards/' + yard.id, '/', '/login', '/register']) {
+    await page.goto(url);
+    const opener = button(page, 'Обліковий запис');
+    await opener.click();
+    const menu = page.locator('.menu');
+    await expect(menu).toBeVisible();
+    const box = (await opener.boundingBox())!;
+    const popup = (await menu.boundingBox())!;
+    expect(Math.abs(popup.x + popup.width - box.x - box.width)).toBeLessThanOrEqual(8);
+    expect(Math.abs(popup.y - box.y - box.height)).toBeLessThanOrEqual(10);
+    await page.keyboard.press('Escape');
+  }
+});

@@ -19,7 +19,7 @@ export default function Demo() {
         source={{ doc, demo: true, revision: 0, warnings: [] }}
         busy={false}
         changed={changed}
-        accountMenu={() => null}
+        accountMenu={(_, controls) => controls}
         open={home}
         reload={home}
         cancelNew={home}
