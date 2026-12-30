@@ -35,7 +35,12 @@ services:
   migrate:
     <<: *dev
     profiles: ['tools']
-    command: ['npm', 'run', 'migrate']
+    command:
+      [
+        'sh',
+        '-ec',
+        'npm run migrate && npm run build && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-admin',
+      ]
 
   integration:
     <<: *dev

@@ -1,6 +1,6 @@
 # Threat model
 
-Reviewed: 2026-12-30, stage 00.6. Update it at the end of every stage with new data, roles and entry points.
+Reviewed: 2026-12-30, stage 01. Update it at the end of every stage with new data, roles and entry points.
 
 ## What is protected
 
@@ -11,14 +11,14 @@ Reviewed: 2026-12-30, stage 00.6. Update it at the end of every stage with new d
 | Correctness of the plan | A silent change could send a driver into a closed exit |
 | The repository and the owner's accounts | A leaked secret or a malicious dependency reaches everything else |
 
-Today the database holds plans and cars without owners, plates or contacts. The real yard lives outside Git in `private-yard/`.
+The database holds plans, local accounts, yard memberships, cars and parking session records. It contains no license plate or contact fields. The real yard lives outside Git in `private-yard/`.
 
 ## Who could attack
 
 - A web page open in the same browser as the application.
 - The author of a JSON plan that somebody imports.
 - The author of a dependency, a base image or a GitHub Action.
-- From stage 01, a user of another yard or a resident with fewer rights. From stage 09, anyone on the internet.
+- A user of another yard or a resident with fewer rights. From stage 09, anyone on the internet.
 
 ## Entry points and trust boundaries
 
@@ -43,11 +43,13 @@ graph LR
 | --- | --- | --- |
 | A script in a yard name or an imported plan | React escapes text. A content security policy allows only our scripts | `e2e/security.spec.ts` |
 | Another site shows the application in a frame | `frame-ancestors 'none'` and `X-Frame-Options` | `e2e/security.spec.ts` |
-| Another site sends a change through the browser | The API accepts only `application/json` and allows no other origin | `apps/api/test/integration/api.test.ts` |
+| Another site sends a change through the browser | Writes require JSON and an explicitly allowed Origin. The session cookie is host-only and SameSite=Strict | `apps/api/test/integration/api.test.ts` |
 | SQL in a name | Prisma sends parameters. The code builds no SQL text | `api.test.ts` |
 | Unexpected fields, prototype keys, wrong geometry | Exact envelopes and one validator for both sides | `api.test.ts`, `packages/yard/test` |
 | A huge or deeply nested request | A limit of 1 MB, and the validator does not recurse into unknown data | `api.test.ts` |
-| Two people save at the same time | A revision check in one statement | `api.test.ts` |
+| Two people save at the same time | A conditional revision update and insertion of the next layout run atomically | `api.test.ts` |
+| A resident swaps yard or car IDs | Membership and role guards authorize yard routes. Composite keys scope car reads and parking session relations | `api.test.ts` |
+| Session fixation, replay after sign-out or guessed invitations | Opaque random tokens are stored as digests. Sign-in revokes the previous cookie session. Redemption claims one unexpired invite in a transaction | `api.test.ts` |
 | Internal details in an error | One filter returns codes only. Logs have the error name, not the document | `api.test.ts` |
 | A vulnerable dependency or image | `npm audit`, CodeQL and an image scan in CI, on every change and weekly | `.github/workflows/security.yml` |
 | Real data in Git or a test | `private-yard/` is ignored by Git and Docker. Tests run only on a marked test stack | `.dockerignore`, `e2e/test-stack.ts` |
@@ -56,9 +58,7 @@ graph LR
 
 | Gap | Why it is acceptable now | Closed in |
 | --- | --- | --- |
-| No accounts: everyone who reaches the port may read and change every yard | The port is open only on this computer | 01 |
-| A site that points its own domain at `127.0.0.1` could act as the application (DNS rebinding) | It needs a targeted attack on this computer. Sessions bound to the real host close it | 01 |
-| No limit on the number of requests and yards | One local user | 01, 09 |
+| Public deployment needs a shared abuse budget and retention policy for expired access records | The local API limits authentication attempts per process and enforces expiration on every lookup | 09 |
 | No HTTPS, and a default database password | Nothing leaves the computer. A server needs its own secrets | 09 |
 | The base image has Debian packages with problems that Debian has not fixed | There is no newer package to install. CI reports them once a fix exists | Reviewed at every stage |
 
@@ -95,4 +95,4 @@ This is a bounded closeout, not evidence of complete repository coverage. No new
 No confirmed critical or high finding is open in these supplied results. Unknown coverage remains unknown. Follow
 [secure coding and focused checks](../ai/security.md) for future stages rather than scheduling another full scan.
 
-**Do not open the port to a network or a tunnel before stage 01 is complete.**
+**Keep the local stack on loopback. Public deployment needs HTTPS and its own secrets.**

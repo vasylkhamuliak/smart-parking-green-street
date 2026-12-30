@@ -16,9 +16,9 @@ export interface ParsedDocument {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const invalid = (message: string): RequestError => new RequestError(400, 'invalid_request', message);
+export const invalid = (message: string): RequestError => new RequestError(400, 'invalid_request', message);
 
-function exactBody(body: unknown, keys: string[]): Record<string, unknown> {
+export function exactBody(body: unknown, keys: string[]): Record<string, unknown> {
   if (isObject(body) && isDeepStrictEqual(Object.keys(body).sort(), [...keys].sort())) return body;
   throw invalid(`Body must be a JSON object with exactly: ${keys.join(', ')}`);
 }
@@ -34,12 +34,12 @@ export function readId(raw: string): string {
   return raw.toLowerCase();
 }
 
-/** The client chooses the id, so a repeated request cannot create a second yard. */
+/** The document UUID is an account-scoped creation key. */
 export function readCreate(body: unknown): ParsedDocument {
   const { document } = exactBody(body, ['document']);
   if (isObject(document) && isObject(document.yard) && typeof document.yard.id === 'string') {
     const { id } = document.yard;
-    // The stored document must equal the column, and PostgreSQL returns lower case.
+    // Use the same canonical UUID spelling for documents and creation keys.
     if (readId(id) !== id) throw invalid('document.yard.id must be a lower case UUID');
   }
   return parseDocument(document);
@@ -59,4 +59,15 @@ export function readUpdate(body: unknown, id: string): ParsedDocument & { revisi
     throw invalid('document.yard.id must equal the id in the URL');
   }
   return { revision, ...parseDocument(document) };
+}
+
+export function readYardPage(query: unknown): { limit: number; after?: string; recent: boolean } {
+  if (!isObject(query) || Object.keys(query).some((key) => key !== 'limit' && key !== 'after' && key !== 'recent')) {
+    throw invalid('Invalid page query');
+  }
+  const { limit = '25', after, recent } = query;
+  if (recent !== undefined && (recent !== '1' || after !== undefined)) throw invalid('Invalid recent query');
+  if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) throw invalid('Invalid page limit');
+  if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
+  return { recent: recent === '1', limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
 }

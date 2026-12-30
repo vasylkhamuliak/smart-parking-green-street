@@ -1,7 +1,7 @@
 // Takes the README screenshots in both themes from the throwaway test stack. The yard is fictional.
 // Run it with `make screenshot`.
 import { chromium } from '@playwright/test';
-import { requireTestStack } from '../e2e/test-stack.ts';
+import { requireTestStack, testAccount } from '../e2e/test-stack.ts';
 
 const base = 'http://127.0.0.1:3090';
 await requireTestStack(base);
@@ -13,7 +13,12 @@ await Promise.all(
   ].map(async ([colorScheme, file]) => {
     const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, locale: 'en-GB', colorScheme });
     // An empty list shows the start screen, whatever the stack holds. The demo itself is never stored.
-    await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
+    const signedIn = await page.request.post(base + '/api/auth/sign-in', {
+      headers: { Origin: base },
+      data: testAccount,
+    });
+    if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
+    await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
     await page.goto(base);
     await page.getByRole('button', { name: 'Open the demo' }).click();
     await page.getByTestId('vehicle-car-8').click();

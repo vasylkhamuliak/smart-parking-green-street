@@ -2,20 +2,29 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Database } from './database.ts';
+import { DatabaseModule } from './database.ts';
 import { HealthController } from './health.controller.ts';
-import { ApiErrorFilter, errorMiddleware, notFoundMiddleware, securityHeaders } from './http.ts';
-import { YardsController } from './yards.controller.ts';
-import { YardsService } from './yards.service.ts';
+import {
+  ApiErrorFilter,
+  errorMiddleware,
+  notFoundMiddleware,
+  securityHeaders,
+  requestLog,
+  protectWrites,
+} from './http.ts';
+import { YardsModule } from './yards.module.ts';
+import { MembersModule } from './members/members.module.ts';
 
-@Module({ controllers: [HealthController, YardsController], providers: [Database, YardsService] })
+@Module({ imports: [DatabaseModule, YardsModule, MembersModule], controllers: [HealthController] })
 class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
+  app.use(requestLog);
   app.use(securityHeaders);
+  app.use(protectWrites);
   app.useBodyParser('json', { limit: '1mb' });
   app.use(errorMiddleware);
   app.useGlobalFilters(new ApiErrorFilter());

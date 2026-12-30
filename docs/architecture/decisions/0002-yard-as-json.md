@@ -1,6 +1,6 @@
 # 0002: Store a yard as JSONB documents
 
-Status: accepted for the editor, to be revised for parking sessions
+Status: superseded by [0007](0007-layout-revisions.md) for layout storage and live parking sessions
 
 ## Context
 

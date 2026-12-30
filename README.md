@@ -107,6 +107,24 @@ local database credentials.
 | `make migrate` | Apply database migrations by hand |
 
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
+### Local accounts
+
+Run `make up`, then provision an account from the same local Compose project. This Bash command reads the
+password with terminal echo disabled. Use a password of at least 12 characters.
+
+```bash
+bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$password" |
+  docker compose exec -T api node dist/src/members/provision.js yard-admin'
+```
+
+For an existing installation, supply the UUIDs of the saved yards after `yard-admin` when provisioning.
+The migration retains their existing IDs, plans and snapshots. Provisioning assigns the administrator
+role only to the listed yards. Sign in at the local address printed by `make up`. Open **Account** from a saved
+yard as its administrator to create a one-time invitation link. Share it privately within 24 hours.
+The recipient can create a local account or use an existing one.
+
+See the [access spec](docs/specs/stage-01-access.md) and [OpenAPI contract](docs/openapi.json).
+
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
 Otherwise the running container lacks the new packages and shows `Module not found`.
 

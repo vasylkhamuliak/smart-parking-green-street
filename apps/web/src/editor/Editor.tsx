@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
@@ -17,17 +26,19 @@ import { address } from './view';
 
 interface Props {
   source: Source;
+  accountMenu: (yardId: string) => ReactNode;
   busy: boolean;
   changed: RefObject<boolean>;
   open: (id: string) => void;
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
+  const readOnly = source.role === 'RESIDENT';
   const drawingTool = tool !== 'select' && tool !== 'pan';
   const canvas = useRef<Controls>(null);
   const active = useRef(false);
@@ -66,6 +77,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
   }
   async function save(version = revision, copy = false) {
     if (
+      readOnly ||
       !active.current ||
       pending.current ||
       saving ||
@@ -81,7 +93,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
     }
     const controller = new AbortController();
     pending.current = controller;
-    const id = copy ? crypto.randomUUID() : state.id;
+    const id = copy ? crypto.randomUUID() : (failure?.currentId ?? state.id);
     send(copy ? { type: 'saving', copyId: id } : { type: 'saving' });
     try {
       const result = await saveYard(forServer({ doc, id }), version, copy ? [] : state.uncertain, controller.signal);
@@ -204,6 +216,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         <div className="spacer" />
         <ThemeSwitch />
         <LanguageSwitch />
+        {accountMenu(revision && !readOnly ? state.id : '')}
         {!!notices.length && (
           <button
             className={'notices ' + (blocking.length ? 'danger' : '')}
@@ -222,9 +235,11 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
         </span>
         <button
           className="primary save"
-          title={t('header.saveHint')}
+          title={t(readOnly ? 'saveError.forbidden' : 'header.saveHint')}
           aria-label={t('header.save')}
-          disabled={!!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag}
+          disabled={
+            readOnly || !!saving || !unsaved || !!blocking.length || creating || !!drawing.length || !!state.drag
+          }
           onClick={() => void save()}
         >
           <Save />
@@ -236,7 +251,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
           <span>{t(`saveError.${failure.code}`)}</span>
           {failure.code === 'revision_conflict' ? (
             <>
-              <button onClick={() => reload(state.id)}>{t('saveError.load')}</button>
+              <button onClick={() => reload(failure.currentId ?? state.id)}>{t('saveError.load')}</button>
               <button onClick={() => void save(failure.currentRevision)}>{t('saveError.overwrite')}</button>
             </>
           ) : failure.code === 'not_found' ? (

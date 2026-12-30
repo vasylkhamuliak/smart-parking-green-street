@@ -639,6 +639,16 @@ dialog::backdrop,
 .dialog-body .object-list {
   padding: 0;
 }
+.dialog-body .object-list .tool-preview {
+  flex: none;
+  color: var(--ink);
+}
+.access-form {
+  width: min(100%, 320px);
+}
+.access-form > button {
+  margin-top: 10px;
+}
 .dialog-body h2 {
   font-size: 18px;
 }
@@ -910,6 +920,7 @@ form button.primary {
     min-width: 36px;
   }
   .yard-name {
+    min-width: 36px;
     padding: 0;
   }
   .yard-name svg {
@@ -919,7 +930,7 @@ form button.primary {
     display: block;
   }
   .status {
-    margin: 0 3px;
+    margin: 0;
   }
   .zoom {
     gap: 0;

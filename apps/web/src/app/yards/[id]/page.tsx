@@ -1,4 +1,4 @@
-import { Workspace } from '../../../editor/Workspace';
+import { Access } from '../../../editor/Access';
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  return <Workspace id={(await params).id} />;
+  return <Access id={(await params).id} />;
 }

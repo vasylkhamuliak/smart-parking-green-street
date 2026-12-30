@@ -1,6 +1,6 @@
 # 0003: Detect conflicting saves with a revision
 
-Status: accepted
+Status: accepted, extended by [0007](0007-layout-revisions.md)
 
 ## Context
 

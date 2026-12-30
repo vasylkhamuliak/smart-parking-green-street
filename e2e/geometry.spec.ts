@@ -29,8 +29,8 @@ async function expectVertex(page: Page, n: number, x: string, y: string) {
 }
 
 test('rectangle, side length, vertex editing, figures, undo and redo', async ({ page, request }) => {
-  await page.route('**/api/yards', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue(),
+  await page.route('**/api/yards{,?*}', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
   await page.goto('/');
   await button(page, 'Створити двір').click();

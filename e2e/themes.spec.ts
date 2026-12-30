@@ -103,7 +103,7 @@ test('switching keeps unsaved edits, history, selection and the map position', a
 });
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
-  await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
   await page.goto('/');
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
@@ -167,9 +167,9 @@ for (const theme of ['light', 'dark'] as const)
         };
         let release = () => {};
         const held = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/api/yards', async (route) => {
+        await page.route('**/api/yards{,?*}', async (route) => {
           await held;
-          await route.fulfill({ json: [] });
+          await route.fulfill({ json: { items: [], nextAfter: null } });
         });
         await page.goto('/');
         await expectTheme(page, theme);
@@ -198,8 +198,8 @@ for (const theme of ['light', 'dark'] as const)
         await page.getByTestId('notices').click();
         await readable('list of warnings');
         await button(page, uk.app.close).click();
-        await page.unroute('**/api/yards');
-        await page.route('**/api/yards', (route) => route.fulfill({ status: 503, json: {} }));
+        await page.unroute('**/api/yards{,?*}');
+        await page.route('**/api/yards{,?*}', (route) => route.fulfill({ status: 503, json: {} }));
         await button(page, uk.header.save).click();
         await expect(page.locator('.failure')).toBeVisible();
         await readable('failed save');

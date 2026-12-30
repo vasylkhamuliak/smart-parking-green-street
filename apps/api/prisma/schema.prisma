@@ -11,16 +11,127 @@ datasource db {
 }
 
 model Yard {
-  id       String @id @db.Uuid
-  name     String
-  revision Int
-  /// The Yard object: geometry only.
-  layout   Json
+  creatorId String? @map("creator_id") @db.Uuid
+  creationKey String? @map("creation_key") @db.Uuid
+  creator User? @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  id        String   @id @db.Uuid
+  name      String
+  revision  Int
   /// The ParkingSnapshot: occupancy, stored apart from geometry.
-  snapshot Json?
+  snapshot  Json?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  layouts     LayoutVersion[]
+  members     Membership[]
+  cars        Car[]
+  invitations Invitation[]
+
+  @@unique([creatorId, creationKey])
   @@index([updatedAt(sort: Desc), id])
   @@map("yards")
+}
+
+enum YardRole {
+  ADMIN
+  RESIDENT
+}
+
+model User {
+  id           String         @id @default(uuid()) @db.Uuid
+  username     String         @unique
+  passwordHash String         @map("password_hash")
+  memberships  Membership[]
+  createdYards Yard[]
+  sessions     LoginSession[]
+
+  @@map("users")
+}
+
+model Membership {
+  yardId String   @map("yard_id") @db.Uuid
+  userId String   @map("user_id") @db.Uuid
+  role   YardRole
+  yard   Yard     @relation(fields: [yardId], references: [id], onDelete: Cascade)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([yardId, userId])
+  @@index([userId, yardId])
+  @@map("memberships")
+}
+
+model LoginSession {
+  digest    String   @id
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("login_sessions")
+}
+
+model Invitation {
+  digest    String    @id
+  yardId    String    @map("yard_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  yard      Yard      @relation(fields: [yardId], references: [id], onDelete: Cascade)
+
+  @@index([yardId])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+model LayoutVersion {
+  yardId    String           @map("yard_id") @db.Uuid
+  revision  Int
+  layout    Json
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  yard      Yard             @relation(fields: [yardId], references: [id], onDelete: Cascade)
+  sessions  ParkingSession[]
+
+  @@id([yardId, revision])
+  @@map("layout_versions")
+}
+
+model Car {
+  yardId   String           @map("yard_id") @db.Uuid
+  id       String           @default(uuid()) @db.Uuid
+  label    String?
+  length   Float
+  width    Float
+  yard     Yard             @relation(fields: [yardId], references: [id], onDelete: Cascade)
+  sessions ParkingSession[]
+
+  @@id([yardId, id])
+  @@map("cars")
+}
+
+enum ParkingSource {
+  PERSON
+  PHOTO
+  CAMERA
+}
+
+model ParkingSession {
+  id             String        @id @default(uuid()) @db.Uuid
+  yardId         String        @map("yard_id") @db.Uuid
+  layoutRevision Int           @map("layout_revision")
+  carId          String?       @map("car_id") @db.Uuid
+  spaceId        String?       @map("space_id")
+  x              Float?
+  y              Float?
+  headingDeg     Float?        @map("heading_deg")
+  source         ParkingSource @default(PERSON)
+  confidence     Float         @default(1)
+  startedAt      DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime?     @map("ended_at") @db.Timestamptz(3)
+  layout         LayoutVersion @relation(fields: [yardId, layoutRevision], references: [yardId, revision], onDelete: Restrict)
+  car            Car?          @relation(fields: [yardId, carId], references: [yardId, id], onDelete: Restrict)
+
+  @@index([yardId, endedAt])
+  @@index([yardId, layoutRevision])
+  @@index([yardId, carId])
+  @@map("parking_sessions")
 }

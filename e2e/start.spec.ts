@@ -15,7 +15,7 @@ import {
 
 test('the first visit offers create, import and a demo', async ({ page }) => {
   // Other tests share the database, so only the empty list itself is stubbed.
-  await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: tr('Створіть перший двір') })).toBeVisible();
@@ -31,8 +31,8 @@ test('one click opens the demo, and nothing is stored until it is saved @phone',
   page.on('request', (r) => {
     if (r.method() !== 'GET') writes.push(r.method());
   });
-  await page.route('**/api/yards', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue(),
+  await page.route('**/api/yards{,?*}', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
   await page.goto('/');
   await button(page, 'Відкрити демо').click();

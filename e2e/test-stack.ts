@@ -6,3 +6,5 @@ export async function requireTestStack(baseURL: string): Promise<void> {
     throw new Error(`${baseURL} is not a test environment. Use \`make test-e2e\`.`);
   }
 }
+
+export const testAccount = { username: 'fixture-admin', password: 'fictional-test-password' };

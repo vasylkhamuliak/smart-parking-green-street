@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
-import type { StoredYard, YardListItem } from '@spgs/shared';
+import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import type { StoredYard, YardPage, YardRole } from '@spgs/shared';
 import { parseYardDocument } from '@spgs/yard';
 import type { Issue, YardDocument } from '@spgs/yard';
 import { Prisma } from '../generated/prisma/client.ts';
@@ -18,8 +19,10 @@ const stored = (
   { id, revision, createdAt, updatedAt }: Row,
   document: YardDocument,
   warnings: Issue[],
+  role: YardRole,
 ): StoredYard => ({
   id,
+  role,
   revision,
   createdAt: createdAt.toISOString(),
   updatedAt: updatedAt.toISOString(),
@@ -29,59 +32,107 @@ const stored = (
 
 const columns = ({ yard, snapshot }: YardDocument) => ({
   name: yard.name,
-  layout: yard as unknown as Prisma.InputJsonObject,
   snapshot: snapshot ? (snapshot as unknown as Prisma.InputJsonObject) : Prisma.DbNull,
 });
 
+const layoutOf = ({ yard }: YardDocument): Prisma.InputJsonValue => ({ ...yard }) as unknown as Prisma.InputJsonObject;
+
 @Injectable()
 export class YardsService {
-  private readonly logger = new Logger(YardsService.name);
   private readonly database: Database;
 
   constructor(database: Database) {
     this.database = database;
   }
 
-  async list(): Promise<YardListItem[]> {
+  async list(
+    userId: string,
+    { limit, after, recent }: { limit: number; after?: string; recent: boolean },
+  ): Promise<YardPage> {
     const rows = await this.database.client.yard.findMany({
+      where: { members: { some: { userId } }, ...(after && { id: { gt: after } }) },
       select: { id: true, name: true, revision: true, updatedAt: true },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      orderBy: recent ? [{ updatedAt: 'desc' }, { id: 'asc' }] : { id: 'asc' },
+      take: limit + 1,
     });
-    return rows.map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() }));
+    const items = rows.slice(0, limit).map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() }));
+    return { items, nextAfter: !recent && rows.length > limit ? items.at(-1)!.id : null };
   }
 
-  async get(id: string): Promise<StoredYard> {
-    const row = await this.database.client.yard.findUnique({ where: { id } });
+  async car(yardId: string, id: string) {
+    const car = await this.database.client.car.findUnique({
+      where: { yardId_id: { yardId, id } },
+      select: { id: true, label: true, length: true, width: true },
+    });
+    if (!car) throw notFound();
+    return car;
+  }
+
+  async get(id: string, role: YardRole): Promise<StoredYard> {
+    // Prisma can load the yard and its relation in separate queries.
+    const row = await this.database.client.$transaction(
+      (tx) =>
+        tx.yard.findUnique({
+          where: { id },
+          include: { layouts: { orderBy: { revision: 'desc' }, take: 1 } },
+        }),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
     if (!row) throw notFound();
-    const result = parseYardDocument({ yard: row.layout, ...(row.snapshot !== null && { snapshot: row.snapshot }) });
+    const result = parseYardDocument({
+      yard: row.layouts[0]?.layout,
+      ...(row.snapshot !== null && { snapshot: row.snapshot }),
+    });
     if (!result.ok || result.document.yard.id !== row.id) {
-      const codes = result.ok ? 'id_mismatch' : [...new Set(result.errors.map((issue) => issue.code))].join(', ');
-      this.logger.error(`Stored yard ${row.id} is broken: ${codes}`);
       throw new RequestError(500, 'internal', 'Internal error');
     }
-    return stored(row, result.document, result.warnings);
+    return stored(row, result.document, result.warnings, role);
   }
 
-  async create(body: unknown): Promise<StoredYard> {
-    const { document, warnings } = readCreate(body);
-    const { id } = document.yard;
-    // Nothing is returned when the id is taken, also by a concurrent request.
-    const [row] = await this.database.client.yard.createManyAndReturn({
-      data: [{ id, revision: 1, ...columns(document) }],
-      skipDuplicates: true,
+  async create(userId: string, body: unknown): Promise<StoredYard> {
+    const parsed = readCreate(body);
+    const { warnings } = parsed;
+    const creationKey = parsed.document.yard.id;
+    const id = randomUUID();
+    const document: YardDocument = {
+      yard: { ...parsed.document.yard, id },
+      ...(parsed.document.snapshot && { snapshot: { ...parsed.document.snapshot, yardId: id } }),
+    };
+    const revision = 1;
+    const row = await this.database.client.$transaction(async (tx) => {
+      const [created] = await tx.yard.createManyAndReturn({
+        data: [{ id, revision, creatorId: userId, creationKey, ...columns(document) }],
+        skipDuplicates: true,
+      });
+      if (!created) return undefined;
+      await tx.membership.create({ data: { yardId: id, userId, role: 'ADMIN' } });
+      await tx.layoutVersion.create({ data: { yardId: id, revision, layout: layoutOf(document) } });
+      return created;
     });
-    if (row) return stored(row, document, warnings);
-    throw await this.conflict(id);
+    if (row) return stored(row, document, warnings, 'ADMIN');
+    const current = await this.database.client.yard.findUnique({
+      where: { creatorId_creationKey: { creatorId: userId, creationKey } },
+      select: { id: true, revision: true },
+    });
+    if (!current) throw new RequestError(500, 'internal', 'Internal error');
+    throw new RequestError(409, 'revision_conflict', 'The yard was already created', {
+      currentRevision: current.revision,
+      currentId: current.id,
+    });
   }
 
   async update(id: string, body: unknown): Promise<StoredYard> {
     const { revision, document, warnings } = readUpdate(body, id);
-    // One conditional statement, so of two concurrent saves only one matches the revision.
-    const [row] = await this.database.client.yard.updateManyAndReturn({
-      where: { id, revision },
-      data: { revision: revision + 1, ...columns(document) },
+    const row = await this.database.client.$transaction(async (tx) => {
+      const [updated] = await tx.yard.updateManyAndReturn({
+        where: { id, revision },
+        data: { revision: revision + 1, ...columns(document) },
+      });
+      if (!updated) return undefined;
+      await tx.layoutVersion.create({ data: { yardId: id, revision: updated.revision, layout: layoutOf(document) } });
+      return updated;
     });
-    if (row) return stored(row, document, warnings);
+    if (row) return stored(row, document, warnings, 'ADMIN');
     throw await this.conflict(id);
   }
 

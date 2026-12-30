@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { requireTestStack } from '../e2e/test-stack.ts';
+import { requireTestStack, testAccount } from '../e2e/test-stack.ts';
 
 const base = 'http://127.0.0.1:3090';
 const size = { width: 1280, height: 720 };
@@ -101,7 +101,9 @@ const tool = async (group, kind) => {
 };
 
 // Only the first request sees an empty list, so the recording starts on the first screen.
-await page.route('**/api/yards', (route) => route.fulfill({ json: [] }), { times: 1 });
+const signedIn = await page.request.post(base + '/api/auth/sign-in', { headers: { Origin: base }, data: testAccount });
+if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
+await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }), { times: 1 });
 await page.goto(base);
 await button('Create a yard').waitFor();
 await page.mouse.move(at.x, at.y);
@@ -193,7 +195,7 @@ await page.mouse.down();
 await glide(car.x + car.width / 2 + 330, car.y + car.height / 2 - 6, 45);
 await page.mouse.up();
 await wait(1.4);
-await say('Next: accounts, live parking status and statistics', 3.2);
+await say('Next: live parking status and statistics', 3.2);
 
 const video = page.video();
 await context.close();

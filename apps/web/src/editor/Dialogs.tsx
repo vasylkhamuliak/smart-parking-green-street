@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useLocale, useTranslations } from 'next-intl';
 import { CarFront, Check, FileUp, Map, Plus, X } from 'lucide-react';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
-import type { YardListItem } from '@spgs/shared';
+import type { YardListItem, YardPage } from '@spgs/shared';
 import { parseNumber } from './view';
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const t = useTranslations('app');
@@ -75,16 +75,31 @@ export function Yards({
   const locale = useLocale();
   const [yards, set] = useState<YardListItem[] | null>(null);
   const [error, fail] = useState(false);
+  const [after, setAfter] = useState<string | null>(null);
+  const [pending, setPending] = useState(true);
+  const [cursor, load] = useState<string | undefined>();
+
   useEffect(() => {
     const abort = new AbortController();
-    fetch('/api/yards', { signal: abort.signal, cache: 'no-store' })
+    fetch('/api/yards' + (cursor ? '?after=' + encodeURIComponent(cursor) : ''), {
+      signal: abort.signal,
+      cache: 'no-store',
+    })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(set)
+      .then((page: YardPage) => {
+        if (!abort.signal.aborted) {
+          set((previous) => [...(previous ?? []), ...page.items]);
+          setAfter(page.nextAfter);
+        }
+      })
       .catch(() => {
         if (!abort.signal.aborted) fail(true);
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setPending(false);
       });
     return () => abort.abort();
-  }, []);
+  }, [cursor]);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <Dialog title={t('yards.title')} close={close}>
@@ -105,6 +120,17 @@ export function Yards({
               {y.id === id && <Check />}
             </button>
           ))
+        )}
+        {after && !error && (
+          <button
+            disabled={pending}
+            onClick={() => {
+              setPending(true);
+              load(after);
+            }}
+          >
+            {t('yards.more')}
+          </button>
         )}
       </div>
     </Dialog>

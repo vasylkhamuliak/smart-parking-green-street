@@ -4,6 +4,7 @@ import { DoorOpen, Fence, Hand, MousePointer2, SquareDashed, Trees } from 'lucid
 import { kinds, lists, options, type Tool } from './objects';
 import type { Send, State } from './state';
 import { Dialog } from './Dialogs';
+import { ToolPreview } from './ToolPreview';
 const groups = {
   entrances: DoorOpen,
   barriers: Fence,
@@ -64,6 +65,7 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
               .filter((k) => kinds[k] === menu)
               .map((k) => (
                 <button key={k} onClick={() => choose(k)}>
+                  <ToolPreview kind={k} />
                   {t(`kinds.${k}`)}
                 </button>
               ))}

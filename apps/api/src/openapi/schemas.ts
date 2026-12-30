@@ -1,0 +1,92 @@
+const text = { type: 'string' };
+const number = { type: 'number' };
+const integer = { type: 'integer' };
+export const uuid = { ...text, format: 'uuid' };
+const instant = { ...text, format: 'date-time' };
+const token = { ...text, pattern: '^[A-Za-z0-9_-]{43}$' };
+const version = { type: 'integer', enum: [1] };
+export const ref = (name: string) => ({ $ref: '#/components/schemas/' + name });
+const array = (items: object) => ({ type: 'array', items });
+const oneOf = (...values: string[]) => ({ ...text, enum: values });
+const shape = (properties: Record<string, object>, optional: string[] = []) => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties).filter((key) => !optional.includes(key)),
+  additionalProperties: false,
+});
+
+const labeled = { id: text, label: text };
+const point = ref('Point');
+const points = array(point);
+const vehicle = shape({ ...labeled, length: number, width: number }, ['label']);
+const position = shape({ vehicleId: text, center: point, headingDeg: number });
+const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant };
+export const schemas = {
+  Empty: { type: 'object', additionalProperties: false },
+  Point: shape({ x: number, y: number }),
+  Issue: shape({ code: text, path: text, message: text, severity: oneOf('warning', 'error') }),
+  Yard: shape({
+    schemaVersion: version,
+    id: uuid,
+    name: text,
+    boundary: shape({ vertices: points }),
+    entrances: array(shape({ ...labeled, kind: oneOf('entry', 'exit', 'both'), start: point, end: point }, ['label'])),
+    barriers: array(
+      shape({ ...labeled, kind: oneOf('fence', 'barrier'), path: points, thickness: number }, ['label', 'thickness']),
+    ),
+    obstacles: array(
+      shape({ ...labeled, kind: oneOf('building', 'tree', 'pole', 'other'), polygon: points }, ['label']),
+    ),
+    parkingZones: array(shape({ ...labeled, kind: oneOf('allowed', 'forbidden'), polygon: points }, ['label'])),
+  }),
+  Snapshot: shape({ schemaVersion: version, yardId: uuid, vehicles: array(vehicle), positions: array(position) }),
+  Document: shape({ yard: ref('Yard'), snapshot: ref('Snapshot') }, ['snapshot']),
+  CreateYard: shape({ document: ref('Document') }),
+  UpdateYard: shape({ revision: { ...integer, minimum: 1, maximum: 2147483646 }, document: ref('Document') }),
+  YardSummary: shape(yardSummary),
+  YardPage: shape({ items: array(ref('YardSummary')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
+  StoredYard: shape({
+    id: uuid,
+    role: oneOf('ADMIN', 'RESIDENT'),
+    revision: integer,
+    updatedAt: instant,
+    createdAt: instant,
+    document: ref('Document'),
+    warnings: array(ref('Issue')),
+  }),
+  YardCar: shape({ id: uuid, label: { anyOf: [text, { type: 'null' }] }, length: number, width: number }),
+  Credentials: shape({
+    username: { ...text, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' },
+    password: { ...text, format: 'password', minLength: 12, maxLength: 128, description: 'At most 128 UTF-8 bytes' },
+  }),
+  Account: shape({ id: uuid, username: text }),
+  AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
+  Join: shape({ token, account: { anyOf: [ref('Credentials'), { type: 'null' }] } }),
+  Joined: shape({ yardId: uuid }),
+  Invitation: shape({ token, expiresAt: instant }),
+  Health: shape({ status: oneOf('ok', 'unavailable'), environment: oneOf('test') }, ['environment']),
+  Error: shape({
+    error: shape(
+      {
+        code: oneOf(
+          'invalid_request',
+          'not_found',
+          'unauthorized',
+          'forbidden',
+          'rate_limited',
+          'account_conflict',
+          'invalid_invitation',
+          'revision_conflict',
+          'payload_too_large',
+          'invalid_yard',
+          'internal',
+        ),
+        message: text,
+        issues: array(ref('Issue')),
+        currentRevision: integer,
+        currentId: uuid,
+      },
+      ['issues', 'currentRevision', 'currentId'],
+    ),
+  }),
+};

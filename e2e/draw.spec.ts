@@ -27,8 +27,8 @@ const outline = [
 test('a concave outline drawn point by point survives save and reload @phone', async ({ page, request, hasTouch }) => {
   const name = unique('Двір буквою Г');
   // A stubbed empty list gives the first-visit screen.
-  await page.route('**/api/yards', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue(),
+  await page.route('**/api/yards{,?*}', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
   );
   await page.goto('/');
   await button(page, 'Створити двір').click();

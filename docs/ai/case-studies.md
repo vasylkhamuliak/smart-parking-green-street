@@ -21,7 +21,9 @@ server handles a plain retry, but not a retry after further edits.
 **Change.** The client now chooses the yard ID, so a repeated create cannot make a duplicate. After a 409 the editor
 reads the stored document. If it matches what was sent, the save succeeded. If it matches an earlier attempt with an unknown
 result, the editor continues from that revision. Anything else is a real conflict, and the user decides.
-See [save.ts](../../apps/web/src/editor/save.ts).
+Stage 01 keeps this retry behavior while allocating stored yard IDs on the server. The client UUID becomes a creation
+key scoped to the account. A repeated create returns the account's stored ID, and the editor compares the documents
+with that ID before retrying. See [save.ts](../../apps/web/src/editor/save.ts).
 
 **Regression tests.** "A write succeeds but its response is lost" in [save.spec.ts](../../e2e/save.spec.ts) and the unit tests in
 [save.test.ts](../../apps/web/test/save.test.ts).

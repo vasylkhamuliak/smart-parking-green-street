@@ -1,4 +1,4 @@
-import { Workspace } from '../editor/Workspace';
+import { Access } from '../editor/Access';
 export default function Page() {
-  return <Workspace />;
+  return <Access />;
 }

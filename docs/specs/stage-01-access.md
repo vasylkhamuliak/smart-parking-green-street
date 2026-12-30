@@ -19,7 +19,7 @@ Yards need private membership and independent layout revisions before residents 
 
 ## Data and access
 
-The migration preserves the current revision, timestamps, geometry and complete optional version 1 editor snapshot. The editor snapshot is a compatibility overlay for imported and authored vehicles. Live parking rows are separate from it and are never rewritten by an editor save. Cars and sessions are yard-scoped; composite foreign keys constrain the session's car and layout to its yard. An existing yard has no access until explicitly assigned. The API exposes no parking history or live session writes in this stage.
+The server assigns new yard IDs and scopes creation retries by account and draft UUID. The migration preserves the current revision, timestamps, geometry and complete optional version 1 editor snapshot. The editor snapshot is a compatibility overlay for imported and authored vehicles. Live parking rows are separate from it and are never rewritten by an editor save. Cars and sessions are yard-scoped; composite foreign keys constrain the session's car and layout to its yard. An existing yard has no access until explicitly assigned. The API exposes no parking history or live session writes in this stage.
 
 ## Acceptance
 

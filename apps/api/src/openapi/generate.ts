@@ -1,0 +1,158 @@
+import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
+import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { writeFileSync } from 'node:fs';
+import { HealthController } from '../health.controller.ts';
+import { MembersController } from '../members/members.module.ts';
+import { YardsController } from '../yards.controller.ts';
+import { ref, schemas, uuid } from './schemas.ts';
+
+type SchemaName = keyof typeof schemas;
+interface Contract {
+  response?: SchemaName;
+  body?: SchemaName;
+  auth?: boolean;
+  sessionCookie?: boolean;
+  summary: string;
+  errors?: number[];
+}
+const operations = {
+  health: { check: { response: 'Health', summary: 'Check database availability', errors: [503] } },
+  auth: {
+    account: { response: 'AccountState', summary: 'Read the current browser account' },
+    signIn: { body: 'Credentials', response: 'Account', summary: 'Sign in and rotate the session', errors: [401, 429] },
+    signOut: { sessionCookie: true, body: 'Empty', summary: 'Revoke the browser session and clear its cookie' },
+    join: { body: 'Join', response: 'Joined', summary: 'Redeem an invitation', errors: [401, 404, 409, 429] },
+  },
+  yards: {
+    list: { auth: true, response: 'YardPage', summary: 'List yards in the current account', errors: [400] },
+    create: {
+      auth: true,
+      body: 'CreateYard',
+      response: 'StoredYard',
+      summary: 'Create a yard with an account-scoped draft UUID',
+      errors: [409, 422],
+    },
+    get: {
+      auth: true,
+      response: 'StoredYard',
+      summary: 'Read the current layout and editor snapshot',
+      errors: [400, 404],
+    },
+    update: {
+      auth: true,
+      body: 'UpdateYard',
+      response: 'StoredYard',
+      summary: 'Save a layout revision as a yard administrator',
+      errors: [404, 409, 422],
+    },
+    invite: {
+      auth: true,
+      body: 'Empty',
+      response: 'Invitation',
+      summary: 'Issue an invitation as a yard administrator',
+      errors: [404],
+    },
+    car: { auth: true, response: 'YardCar', summary: 'Read a car in the given yard', errors: [400, 404] },
+  },
+} satisfies Record<string, Record<string, Contract>>;
+const json = (name: SchemaName) => ({ 'application/json': { schema: ref(name) } });
+const requestId = { 'X-Request-ID': { schema: uuid } };
+
+const paths: Record<string, Record<string, object>> = {};
+for (const [tag, controller] of Object.entries({
+  health: HealthController,
+  auth: MembersController,
+  yards: YardsController,
+})) {
+  const base: string = Reflect.getMetadata(PATH_METADATA, controller);
+  const contracts: Record<string, Contract> = operations[tag as keyof typeof operations];
+  for (const operation of Object.getOwnPropertyNames(controller.prototype)) {
+    const { value: handler } = Object.getOwnPropertyDescriptor(controller.prototype, operation)!;
+    const method: RequestMethod | undefined = Reflect.getMetadata(METHOD_METADATA, handler);
+    if (method === undefined) continue;
+    const contract = contracts[operation];
+    if (!contract) throw new Error('Missing OpenAPI operation ' + operation);
+    delete contracts[operation];
+    const part: string = Reflect.getMetadata(PATH_METADATA, handler);
+    const path = ('/' + base + (part === '/' ? '' : '/' + part)).replace(/:(\w+)/g, '{$1}');
+    const status = Reflect.getMetadata(HTTP_CODE_METADATA, handler) ?? (method === RequestMethod.POST ? 201 : 200);
+    const parameters: object[] = [...path.matchAll(/\{(\w+)\}/g)].map((match) => ({
+      in: 'path',
+      name: match[1],
+      required: true,
+      schema: uuid,
+    }));
+    if (contract.body)
+      parameters.push({
+        in: 'header',
+        name: 'Origin',
+        required: true,
+        schema: { type: 'string', format: 'uri' },
+      });
+    if (operation === 'list')
+      parameters.push(
+        { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+        { in: 'query', name: 'after', schema: uuid },
+        {
+          in: 'query',
+          name: 'recent',
+          description: 'Most recently saved first, without a cursor',
+          schema: { type: 'integer', enum: [1] },
+        },
+      );
+
+    const errors = new Set([
+      ...(contract.auth ? [401] : []),
+      ...(contract.body ? [400, 403, 413] : []),
+      ...(contract.errors ?? []),
+      500,
+    ]);
+    (paths[path] ??= {})[RequestMethod[method]!.toLowerCase()] = {
+      operationId: tag + '_' + operation,
+      tags: [tag],
+      summary: contract.summary,
+      ...(contract.auth && { security: [{ localSession: [] }, { secureSession: [] }] }),
+      ...(parameters.length > 0 && { parameters }),
+      ...(contract.body && { requestBody: { required: true, content: json(contract.body) } }),
+      responses: {
+        [status]: {
+          description: contract.summary,
+          headers: {
+            ...requestId,
+            ...(contract.sessionCookie && {
+              'Set-Cookie': { schema: { type: 'string' }, description: 'Browser session cookie' },
+            }),
+          },
+          ...(contract.response && { content: json(contract.response) }),
+        },
+        ...Object.fromEntries(
+          [...errors].map((error) => [
+            error,
+            {
+              description: 'HTTP ' + error,
+              headers: requestId,
+              content: json(error === 503 ? 'Health' : 'Error'),
+            },
+          ]),
+        ),
+      },
+    };
+  }
+  if (Object.keys(contracts).length) throw new Error('Unmatched OpenAPI operations in ' + tag);
+}
+
+const document = {
+  openapi: '3.1.0',
+  info: { title: 'Smart Parking Green Street', version: '1.0.0' },
+  servers: [{ url: '/api' }],
+  paths,
+  components: {
+    securitySchemes: {
+      localSession: { type: 'apiKey', in: 'cookie', name: 'spgs_session' },
+      secureSession: { type: 'apiKey', in: 'cookie', name: '__Host-spgs_session' },
+    },
+    schemas,
+  },
+};
+writeFileSync(process.argv[2] ?? '../../docs/openapi.json', JSON.stringify(document, null, 2) + '\n');

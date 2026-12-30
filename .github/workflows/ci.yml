@@ -29,6 +29,7 @@ jobs:
       - run: make install
       - run: make check
       - run: npm run typecheck:e2e
+      - run: npm run openapi -w @spgs/api && git diff --exit-code -- docs/openapi.json
 
   api:
     name: API with PostgreSQL
