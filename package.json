@@ -27,6 +27,10 @@
   "overrides": {
     "effect": "^3.22.6",
     "mysql2": "^3.27.0",
+    "@nestjs/cli": {
+      "minimatch": "11.0.31",
+      "@nestjs/schematics": "12.0.13"
+    },
     "@swc/cli": {
       "minimatch": "^11.0.31"
     }

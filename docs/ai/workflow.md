@@ -9,7 +9,8 @@ reference. Involve Codex through Orca workers.
 1. Check the working directory, git status, AGENTS.md and the local skills.
    Work with the current uncommitted files. Create a worktree only when needed and make sure
    it has the required materials. Preserve other people's changes.
-2. Run `make ai-status` before the start, every major stage and delegation. Nothing monitors the quota in the background or interrupts requests.
+2. Run `make ai-status` before the start, every substantial step, scan and delegation, and after each completed step.
+   During long work, check at least every 15 minutes between tool calls. Nothing monitors the quota in the background or interrupts requests.
    Check the short, weekly and any model-specific windows of both providers.
    The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
 3. Claude implements the core code and fixes. Involve Codex for ideas when needed,
@@ -21,15 +22,19 @@ reference. Involve Codex through Orca workers.
    Choose the model and effort by the [selection guide](models.md) and any explicit user
    instructions. Models of one provider may share a quota.
 5. Use the smallest remaining percentage among the provider's relevant windows.
-   From 40%, work normally. At 20-39%, save state after every small step.
-   At 10-19%, hand the implementation to the other provider if it has at least 20%.
-   Below 10%, use the rest only for saving state and coordination.
-   If both are below 20%, pause. Wait for Orca's receipt when handing work over.
+   Above 30%, work normally. At 21-30%, shrink the next step and prepare a checkpoint.
+   At 20% or less, start no new implementation or scan; finish only the smallest safe checkpoint.
+   Use the 15–20% reserve for saving state and coordination, not another stage. Recheck both providers and automatically
+   hand work over through Orca if autonomous Orca work is already authorized and the other provider has more than 20%
+   in every relevant window. Otherwise propose delegation and wait for the user's choice.
+   If neither provider has more than 20%, pause. Verify Orca's delivery receipt; it does not prove the recipient has read the task.
 6. If the quota is unknown or the command fails, do not treat it as zero or unlimited.
    Retry once. Without reliable data, report a blocker. If neither provider has a reserve,
    save the state and report the reset time.
 7. Run the relevant checks, go through the review findings and fix the confirmed problems.
-   At the end of a stage, run the [security check](security.md).
+   At the end of a stage, follow the [security policy](security.md): prevention, relevant dependency audits and tests first.
+   Separate model scans are optional and exceptional, cover only changed functionality and files, and require a fresh quota
+   check with more than 30% in every relevant window and enough reserve to finish above 20%. Do not start a scan otherwise.
    Report the result, the checks and specific remaining blockers.
 
 ## Branches and review

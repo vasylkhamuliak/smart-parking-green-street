@@ -44,3 +44,6 @@ __pycache__/
 
 # Reports of security scans stay local.
 CLAUDE-SECURITY-*
+
+# Reports of the local scanners
+/security-report/

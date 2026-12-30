@@ -1,44 +1,80 @@
-# Security checks
+# Security policy
 
-Every stage of the [roadmap](../roadmap.html) from 00.6 ends with a security check. A stage is not complete while a confirmed
-critical or high finding is open. No scan proves that vulnerabilities are absent, so the check combines several methods.
+Prevent problems while writing code. Use [clean-code](../../.claude/skills/clean-code/SKILL.md) for implementation and
+[secure-code](../../.claude/skills/secure-code/SKILL.md) at trust boundaries. Validate untrusted inputs on the server, authorize
+each object, use parameterized queries and escaped text, bound expensive work, keep secrets out of logs, and add focused
+tests for concrete rejection and permission cases. A later scan is not a substitute for these controls.
 
-## Check at the end of a stage
+## Finish a stage with proportionate checks
 
-1. **Threats.** Update the [threat model](../architecture/threat-model.md) with new data, roles and entry points. The last task of each stage lists what to try.
-2. **Automated checks.** CI checks dependencies, code (CodeQL) and container images, and GitHub looks for secrets. All must pass.
-3. **Tests.** Permission rules get API tests: another yard, another person's car, no session, a wrong role, a repeated request.
-4. **Model scan.** Commit the stage in its branch and scan the diff in a new session that did not write the code. Give the
-   scan the threat model. Settings are below.
-5. **Second model.** Required for sign-in, permissions, uploads, deployment and secrets, and for the full scans.
-   Optional for other stages.
-6. **Triage.** Confirm each finding in the code or with a harmless local test. Fix critical and high ones and add a regression test.
-   Fix medium and low ones, or record the reason and a target stage.
-7. **Repeat** the affected checks after the fixes. Record the commit, tools, the model that actually ran, the results and gaps.
+1. Inspect the stage diff, including configuration and deleted code. Record the base and head commits and the changed
+   functionality. Update the relevant [threat-model](../architecture/threat-model.md) section only when its assumptions change.
+2. For changed dependency manifests or lockfiles, review resolved versions, peer compatibility, origins and lifecycle scripts.
+   Run `npm audit --audit-level=high` for the root or `npm audit --audit-level=high --prefix tools/lint` for the separate lint
+   lockfile. An audit checks known advisories; it does not certify that a package is free of malware or defects.
+3. Read relevant findings already available for this branch. Confirm them from the named code or configuration; use a small
+   harmless local regression test when necessary. Do not mix planted benchmark defects into application findings.
+4. Fix confirmed critical and high findings before closing a stage. Fix smaller findings when the benefit justifies the
+   change; otherwise record the reason and target stage in the threat model. Rerun only affected checks after fixes.
+5. Keep normal CI dependency, CodeQL and image checks and GitHub secret scanning. They cost no model tokens. Their automatic
+   repository or dependency-graph coverage does not authorize a separate broad model scan.
+6. Record checks, results, limitations and any decision to skip a separate scan. A stage can finish without a model scan;
+   no stage finishes with a confirmed open critical or high finding.
 
-Scan the whole repository instead of the diff in stages 00.6, 08 and 09, and before the pilot opens.
+## Exceptional model scans
 
-The owner requested these scans for every stage, so they need no separate permission. They run several agents and use the
-subscription quota. Run `make ai-status` first and follow the limits in the [workflow](workflow.md).
+A separate security scan is optional. Use one only for an unresolved serious risk in the changed functionality, a relevant
+existing finding that focused checks cannot settle, or an explicit request. Do not start workers or compare models merely
+because a stage ended. Full repository scans are not scheduled for stages 00.6, 08, 09 or the pilot.
 
-## Models and tools
+- Limit each scan to functionality and files changed during that stage, using exact base/head commits and an explicit path
+  list. Do not discover unrelated issues in unchanged areas. If the claim cannot be settled within that scope, record the
+  missing evidence rather than expanding silently. A full scan requires a new explicit request from the owner.
+- Run `make ai-status` before every scan, including a retry or second opinion. Read all relevant short, weekly and model
+  windows and check that the account matches the one Orca uses. If data is unknown, retry once; do not start without reliable data.
+- Do not start a model scan at 30% or less in any relevant window, or when the planned scan and checkpoint cannot reasonably
+  finish above the 20% reserve. Defer it, record the reason and reset time, and offer an eligible provider if needed.
+  Follow the [workflow](workflow.md) for checkpoints and handover; never spend the reserve on another scan.
+- Use one bounded pass at medium effort. High effort and a second opinion need a concrete unresolved reason. Read the short
+  report first; inspect full evidence only for relevant findings. Reuse evidence for the same revision. Never restart a
+  cancelled full scan or comparison automatically after a quota reset.
+- Use the available Claude Security change-scan or Codex Security `security-diff-scan` tools only for the selected scope.
+  The [model guide](models.md) supplies preferences if a scan is justified; it is not a requirement to run one.
 
-| Role | Model and effort | Tool |
-| --- | --- | --- |
-| Main check | Claude Opus 5.6, high | [Claude Security plugin](https://code.claude.com/docs/en/claude-security), `/claude-security scan my branch at high` |
-| Second opinion | GPT-6.3 Astra, high | [Codex Security plugin](https://learn.chatgpt.com/docs/security/plugin) |
-| When Claude quota is low | Claude Sonnet 5.6, high | The same Claude plugin, chosen with `/model` |
-| Small diff between stages | The current model | `/security-review` |
+## Tools and privacy
 
-The reasons are in [model research](model-research.md). On macOS the Claude plugin runs inside a session only. It adds about 1,900 tokens to
-every session, so switch it off between scans: `claude plugin disable claude-security@claude-plugins-official`, then `enable` before the next one.
-Its report goes to a `CLAUDE-SECURITY-*` directory, which Git ignores. The Codex plugin is not installed yet.
+`make security-scan` is a manual full diagnostic left available only for an explicit full-scan request. It starts
+digest-pinned Semgrep and Gitleaks containers and audits both npm lockfiles. Do not run it as a routine stage check;
+a dependency audit alone does not need Semgrep, a history scan or a model.
 
-## Rules
+Semgrep downloads registry rule packs; these can change independently of the pinned engine. Metrics and version checks
+are disabled. npm audit sends dependency metadata to the npm registry. Semgrep and npm use a temporary copy of tracked
+working files, including uncommitted edits, excluding private-yard, environment files, untracked files and symbolic links.
+Gitleaks reads the selected commit's ancestry with networking disabled and redacted output; it does not cover uncommitted
+secrets or other branches.
 
-- Test only the local stack and, from stage 09, our own server. Never test services or accounts of other people.
-- The repository is public. Keep reports out of Git, issues, pull requests and CI logs until the problem is fixed.
-  For the same reason, model scans run locally and not in GitHub Actions.
-- Exclude `private-yard/`, `.env` files and real data from scans and prompts. Use fictional yards and accounts.
-- Review every suggested patch like any other change. Do not apply patches automatically.
-- Planted mistakes for comparing models stay in a local branch that is never pushed.
+Reports remain in ignored `security-report/`: a short summary, SARIF and npm JSON. A new full diagnostic replaces them.
+Terminal output contains counts and failure status only. Exit 1 means a scanner failed or a report is incomplete; exit 0
+means tools ran, including runs with findings. Parser notifications marked `scan-coverage` and default tool exclusions
+limit coverage. Neither a successful command nor zero findings proves that vulnerabilities are absent.
+
+Test only the local test stack and, from stage 09, our own server. Use fictional data. Exclude `private-yard/`, environment
+files, credentials and real activity. Keep unremediated reports out of Git, PRs, issues and CI logs. Review proposed patches;
+never apply them automatically. Keep the existing planted-error worktree private and delete it only after the owner's
+confirmation. The cancelled benchmark is not a production security assessment.
+
+## Stage 00.6 closeout
+
+On 30 December 2026 the owner cancelled the unfinished full scan and model comparison to conserve quota. The final scope
+is dependency health and triage of existing application-branch findings. Intermediate Claude artifacts are not a finished
+assessment; the fallback report covers deliberately planted defects and supplies no measured comparison winner.
+
+The dependency update repairs the known moderate minimatch advisory in Nest CLI without a major upgrade and pins its
+schematics to the compatible 12.0 line. Official GitHub Actions are pinned to the commits resolved from their existing v7
+tags. No new model scan is required for this closeout. The [threat model](../architecture/threat-model.md) records the
+dependency decisions, existing warnings and accepted coverage gaps.
+
+Local verification after the dependency changes: both npm audits report zero known vulnerabilities; the installed dependency
+tree has no reported peer or missing-package problems; `make check`, 19 API tests and 69 browser tests pass. Local documentation
+links and roadmap script syntax pass. CI and container vulnerability checks were not rerun for this revision, and no package
+provenance or malware audit was performed. These results establish the tested behavior and known-advisory status only.

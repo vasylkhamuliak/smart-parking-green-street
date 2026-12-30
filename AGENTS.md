@@ -56,23 +56,56 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
 - Check git status first and preserve other people's changes. Read only the files the task needs.
 - For code questions use [CodeGraph](.claude/skills/codegraph/SKILL.md) before grep or reading whole files.
   Run `make codegraph` after a branch switch or large edits.
-- Do not start other agents without a request. Security scans are requested, with the agents they start.
+- Do not start other agents without a request. Security scans and extra reviewers are not routine stage requirements.
   In a handoff give the objective, changed files, checks and next step, without secrets, private data or the chat transcript.
 - Write a [spec](.claude/skills/spec/SKILL.md) before a new module, route, table, permission or save-format change.
   Cover the API with [feature-test](.claude/skills/feature-test/SKILL.md) and look for missed failures with
   [test-edge-cases](.claude/skills/test-edge-cases/SKILL.md).
+- Write clean and secure code from the start: apply [clean-code](.claude/skills/clean-code/SKILL.md) for implementation and refactoring,
+  and [secure-code](.claude/skills/secure-code/SKILL.md) for inputs, permissions, outputs, dependencies and other trust boundaries.
+  Prefer validation, safe APIs, small dependency diffs and focused regression tests over later broad scans.
 - Run what the change affects: `make check` (types, lint, unit tests), `make test-api`, `make test-e2e`. `make up` starts the application.
   After documentation changes check local links.
 - At the end of a stage:
   1. one browser pass with [playwright-check](.claude/skills/playwright-check/SKILL.md) after major or important frontend changes, not after every edit;
   2. after major frontend changes `make screenshot`, and `make video` if a shown flow changed. Never use the development database.
      Look at the results, and fix visible defects or add them to the roadmap. Adapt `scripts/screenshot.mjs` when the main screen changes;
-  3. the [security check](docs/ai/security.md). A stage with a confirmed open critical or high finding is not complete.
-- For work longer than a few minutes run `nohup awake 2h >/dev/null 2>&1 & echo $!` once, again if it expires.
-  Run `kill <PID>; pkill -P <PID>` when the work is done, paused, blocked or waiting for the user. Stop only your own PID.
-  In Orca work only the coordinator does this. Continue without it if the command is missing.
+  3. follow the [security policy](docs/ai/security.md): inspect the stage diff and relevant existing findings, audit changed
+     dependency lockfiles, and run affected tests. A separate model scan is optional and reserved for exceptional unresolved
+     risks or an explicit request. Scope it only to functionality and files changed in that stage; do not scan unchanged areas.
+     Run `make ai-status` before any scan. Do not start a model scan at 30% or less in any relevant quota window, with unknown
+     quota, or without enough reserve to finish above 20%. Record the skipped scan and reason. No routine full-repository scans
+     or model comparisons. A stage with a confirmed open critical or high finding is not complete.
+- In Orca, keep the Mac awake throughout active work, including short multi-step tasks. At the start, use
+  `orca terminal list --json` to look for a live `awake` terminal in this worktree and confirm its `awake` process and
+  `caffeinate` assertion; an exited tab or a printed PID is not proof. If none is active, start `awake 15` for a small
+  task or choose a longer duration with a margin for long work. Use a persistent Orca terminal, for example
+  `orca terminal create --command 'awake 15' --title awake --json`. Record its handle and PID. Check
+  again before every substantial step, especially a scan, build, long test or delegation: `pmset -g assertions` must
+  show a live `caffeinate` sleep assertion with enough time left for that step, or a renewal point before expiry.
+  Renew it first if needed. If the assertion cannot be verified, pause the long step and report the blocker. Only the
+  coordinator does this in autonomous Orca work.
+  When work is done, paused, blocked or waiting for the user, stop the `awake` process used for this task and verify it
+  stopped. If another task owns the process, leave it running. Never kill an unrelated `awake` process or terminal.
+  Outside Orca, use `nohup awake 15 >/dev/null 2>&1 & echo $!` for a small task or a longer duration for long work. Confirm the process
+  and sleep assertion, and stop only the PID you started. Pause long work if `awake` is unavailable or cannot be verified.
 
 ## Orca
 
 Only on request. The coordinator reads the [workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the
 `.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.
+
+## Quota reserve and handover
+
+- Run `make ai-status` at session start, before every substantial step or scan, before delegation, and after each completed step.
+  During long work, check at least every 15 minutes. For a long-running command, use bounded waits so you can check while it runs.
+- Read the remaining percentage of the five-hour/session window, weekly window and any model-specific window; use the smallest.
+  At 30% remaining, shrink the next step and identify a safe stopping point. At 20% or less, finish only the smallest safe
+  checkpoint and pause. Reserve the remaining 15–20% for saving state, stopping owned processes and coordinating handover.
+- Re-run `make ai-status` before handover and compare providers and reset times. Choose a model with more than 20% in every relevant window.
+  In user-authorized autonomous Orca work, hand over automatically through Orca and verify its delivery receipt; otherwise propose
+  delegation and wait for the user's choice. Switching models on the same provider may not restore quota.
+- Save the objective, branch and SHA, changed paths, decisions, checks, blockers and next action without secrets or transcripts.
+  In Orca work update the four checkpoint files from the workflow, with `.orca/handoff.md` last. A worker reports to its coordinator.
+- If quota data fails or belongs to another account, retry once and report it as unknown. Save state and pause rather than assuming
+  unlimited quota. If neither provider has a reserve, report the reset time. Instructions cannot guarantee automatic recovery after exhaustion.

@@ -35,7 +35,7 @@ graph LR
 1. Only this port is published, and only on `127.0.0.1`.
 2. The API trusts nothing from the browser. It repeats every check, because the browser can be bypassed.
 3. The database accepts connections only from the Compose network.
-4. Versions are fixed in lock files. Actions from other authors are pinned to a commit.
+4. Versions are fixed in lock files. GitHub Actions are pinned to commits.
 
 ## Threats and answers
 
@@ -68,7 +68,31 @@ graph LR
   findings. We never use MySQL or Effect schemas, so the findings did not apply, but a clean audit makes a new one visible.
   Remove the overrides after an update of Prisma that no longer needs them.
 - `minimatch` of `@swc/cli` is raised for the same reason. It runs only during a build.
+- Nest CLI's pinned `minimatch` 11.0.10 had the moderate
+  [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) advisory (fixed upstream in 11.0.25).
+  A scoped override selects 11.0.31, already used by our build tools, rather than accepting npm's suggested CLI downgrade.
+  This is a development-tool dependency, not an HTTP request handler. Keep the override until the parent pins a fixed version.
+- Nest CLI permits `@nestjs/schematics` 12.1.0, whose nested Angular devkit 22.3.0 requests optional `chokidar` 6 while the
+  installed CLI uses 5. Pin schematics to 12.0.13, within the CLI's declared range and using Angular devkit 22.2.x.
+  This fixes the observed invalid peer tree without forcing a major watcher upgrade. Recheck the pin on a CLI update.
 - Prisma stays on version 7. Version 8 is a breaking change and needs its own task, not a security update.
 - The production API image has neither the Prisma tool nor npm. Migrations run in the `dev` image.
+
+## Existing scanner findings, stage 00.6
+
+The owner replaced the unfinished full scan and model comparison with dependency checks and triage on 30 December 2026.
+This is a bounded closeout, not evidence of complete repository coverage. No new discovery scan was run for it.
+
+| Existing evidence | Assessment and action | Recheck |
+| --- | --- | --- |
+| npm: two moderate entries (`minimatch` and its parent Nest CLI) | One underlying advisory; scoped override above removes the vulnerable version | Each relevant lockfile change |
+| Semgrep: ten mutable GitHub Action tag references | Valid supply-chain hardening opportunity, no evidence of a compromised action. Pin all three official actions to commits resolved from their existing v7 tags | Dependabot Action updates |
+| Semgrep: four missing Dependabot cooldown entries | No current vulnerability established. [GitHub documents a default three-day cooldown](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown) for version updates even without this key; security updates are exempt. Keep the monthly schedule | Next dependency-policy change |
+| Semgrep: three parser notifications | Tool coverage gaps in existing shell/workflow syntax, not confirmed application defects. Preserve the caveat; do not change working code to satisfy the parser | If a later focused scan needs these changed files |
+| Gitleaks: no findings in scanned ancestry | No reported secret to triage; this does not cover uncommitted files or all branches | Relevant secret-handling changes |
+| Fallback report from the planted-error branch | Excluded from application findings: deliberately altered code, no completed blinded comparison | Only if the owner explicitly restarts the benchmark |
+
+No confirmed critical or high finding is open in these supplied results. Unknown coverage remains unknown. Follow
+[secure coding and focused checks](../ai/security.md) for future stages rather than scheduling another full scan.
 
 **Do not open the port to a network or a tunnel before stage 01 is complete.**

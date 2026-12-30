@@ -52,5 +52,17 @@ Sources: [Anthropic](https://www.anthropic.com/news/claude-opus-5-6-and-sonnet-5
 - Anthropic measured its models with safeguards switched off. In normal use, requests that look like an attack can be passed to an
   earlier model. Ask for a review of our own code, not for working exploits, and check which model answered.
 - The Claude plugin itself recommends Opus 5.5 or Fable 5.2 (version 0.13.1), so the comparison must not assume that Opus 5.6 wins.
-- Neither source tested the two plugins, and Escape did not test Astra. Astra is the second opinion because it comes from another
-  vendor and already reviews this project. The comparison in stage 00.6 will confirm or change this choice.
+- Neither source tested the two plugins, and Escape did not test Astra. Astra is a possible second opinion because it comes from
+  another vendor. The owner cancelled the stage 00.6 comparison; it is not evidence for a measured preference.
+
+### Stage 00.6 checkpoint, 30 December 2026
+
+The owner cancelled the comparison and unfinished full scan on 30 December 2026 to conserve quota. There is no measured
+winner and the model preferences above remain provisional. Do not resume either operation automatically after a quota reset.
+GPT-6.3 Astra at high effort declined before reading files. The fallback GPT-6.2 Astra at high effort completed a Codex Security
+0.1.34 scan of local comparison commit `081fa1d`; a private report exists, but findings have not yet been scored against the
+withheld answer list. This is a substitution, not evidence about GPT-6.3 Astra's detection quality.
+The Claude Opus 5.6 high full scan of application commit `362bf79` produced intermediate artifacts but no final report at
+handover. Its process was stopped with artifacts preserved after the subscription quota was exhausted. It has not completed
+the matching scan of the comparison commit. Stage 00.6 closes with dependency checks and existing-finding triage instead;
+the roadmap records this revised scope. Keep the planted-error branch private until the owner approves its deletion.

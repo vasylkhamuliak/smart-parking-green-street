@@ -43,3 +43,16 @@ and the cleanup removed the other development containers. The data volume surviv
 See [decision 0004](../architecture/decisions/0004-isolated-test-stack.md).
 
 **Lesson.** Isolation has to be tested with a hostile environment, not only read in the configuration.
+
+## A printed awake PID did not keep a long task awake
+
+Stage: Security scan recovery, December 2026.
+
+**What happened.** The owner reported that the laptop slept during work. A background `awake` command launched from
+a short-lived shell printed a PID, but that process was no longer running when checked. A separate persistent Orca
+terminal later had a live `awake` process and a macOS `caffeinate` sleep assertion.
+
+**Change.** Orca work now checks for a live `awake` terminal in the current worktree, starts one there when absent,
+verifies the sleep assertion, renews it before expiry and stops the task's process when work ends.
+
+**Lesson.** Starting a background command is not evidence that it survived the shell or that sleep prevention is active.
