@@ -50,6 +50,9 @@ graph LR
 | Two people save at the same time | A conditional revision update and insertion of the next layout run atomically | `api.test.ts` |
 | A resident swaps yard or car IDs | Membership and role guards authorize yard routes. Composite keys scope car reads and parking session relations | `api.test.ts` |
 | Session fixation, replay after sign-out or guessed invitations | Opaque random tokens are stored as digests. Sign-in revokes the previous cookie session. Redemption claims one unexpired invite in a transaction | `api.test.ts` |
+| Anyone registers and creates yards | A new account waits for an application administrator. The API checks the approval on every creation | `api.test.ts` |
+| An ordinary account or yard administrator decides requests | Administration routes need the application role, which only the operator command grants. It gives no yard access | `api.test.ts` |
+| Registration fills the database | The shared authentication rate limit and at most 100 waiting requests | `api.test.ts` |
 | Internal details in an error | One filter returns codes only. Logs have the error name, not the document | `api.test.ts` |
 | A vulnerable dependency or image | `npm audit`, CodeQL and an image scan in CI, on every change and weekly | `.github/workflows/security.yml` |
 | Real data in Git or a test | `private-yard/` is ignored by Git and Docker. Tests run only on a marked test stack | `.dockerignore`, `e2e/test-stack.ts` |
@@ -58,6 +61,7 @@ graph LR
 
 | Gap | Why it is acceptable now | Closed in |
 | --- | --- | --- |
+| Open registration shows whether a username is taken, and one sender can fill the request queue | Only the local computer reaches the application | 09 |
 | Public deployment needs a shared abuse budget and retention policy for expired access records | The local API limits authentication attempts per process and enforces expiration on every lookup | 09 |
 | No HTTPS, and a default database password | Nothing leaves the computer. A server needs its own secrets | 09 |
 | The base image has Debian packages with problems that Debian has not fixed | There is no newer package to install. CI reports them once a fix exists | Reviewed at every stage |

@@ -721,8 +721,15 @@ dialog::backdrop,
 .access-form {
   width: min(100%, 320px);
 }
+.access-form > p {
+  margin-bottom: 12px;
+}
 .access-form > button {
   margin-top: 10px;
+}
+.access-form > button.access-link {
+  color: var(--accent);
+  text-decoration: underline;
 }
 .approval {
   display: grid;

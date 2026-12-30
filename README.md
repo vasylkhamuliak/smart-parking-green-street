@@ -109,22 +109,27 @@ local database credentials.
 Source changes in `apps/web/src`, `apps/api/src` and `packages` reload automatically.
 ### Local accounts
 
-Run `make up`, then provision an account from the same local Compose project. This Bash command reads the
-password with terminal echo disabled. Use a password of at least 12 characters.
+Run `make up`, then create the first application administrator. It asks for a password of at least 12 characters.
+
+```bash
+make app-admin NAME=<username>
+```
+
+For an account that exists, leave the password empty: the account is promoted and keeps its password.
+
+Anyone who reaches the local application can register at `/register`. A new account can create yards only after an
+application administrator approves it. The approval gives no access to other yards. A yard administrator opens
+**Account** in a saved yard to create a one-time invitation link and shares it privately within 24 hours.
+
+To assign yards saved before accounts existed, pipe a password to the provisioning command and list their UUIDs:
 
 ```bash
 bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$password" |
-  docker compose exec -T api node dist/src/members/provision.js yard-admin'
+  docker compose exec -T api node dist/src/members/provision.js yard-admin <yard-uuid>'
 ```
 
-For an existing installation, supply the UUIDs of the saved yards after `yard-admin` when provisioning.
-The migration retains their existing IDs, plans and snapshots. Provisioning assigns the administrator
-role only to the listed yards. The local home page links to the fictional demo, sign-in and registration. The demo accepts local edits without an
-account. Open **Account** from a saved
-yard as its administrator to create a one-time invitation link. Share it privately within 24 hours.
-The link opens registration. The recipient can also paste it into the registration form or sign in with an existing account.
-
-See the [access spec](docs/specs/stage-01-access.md) and [OpenAPI contract](docs/openapi.json).
+See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md) and the
+[OpenAPI contract](docs/openapi.json).
 
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
 Otherwise the running container lacks the new packages and shows `Module not found`.
@@ -150,7 +155,7 @@ Tests use their own Compose project. They write data only to a stack that report
 
 ## Privacy
 
-There are no accounts yet, so the application listens on 127.0.0.1 only. Real yard
+The application listens on 127.0.0.1 only. Real yard
 plans belong in `private-yard/`, which is ignored by Git and by Docker builds. Import
 them through the editor: they are stored only in the local database.
 

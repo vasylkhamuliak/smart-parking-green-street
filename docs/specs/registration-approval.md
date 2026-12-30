@@ -45,11 +45,13 @@ sessions are unchanged. Accounts made by the operator command are approved.
 
 ## Acceptance
 
-- [ ] API tests: guest, unapproved and approved creation; administration refused to others; two-yard isolation,
+- [x] API tests: guest, unapproved and approved creation; administration refused to others; two-yard isolation,
       also from an application administrator; migration of existing accounts; pending limit
-- [ ] Browser tests: registration, waiting state, decision and the home page in both languages
+- [x] Browser tests: registration, waiting state, decision and the home page in both languages
 - [ ] The administration page in both languages and themes, after the owner chooses a design
 - [ ] `make check`, `make test-api` and `make test-e2e` pass
+
+`make app-admin` itself has no automated test; the provisioning script it runs does.
 
 ## Out of scope
 
