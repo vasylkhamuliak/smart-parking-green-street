@@ -41,7 +41,18 @@ async function call(method: string, path: string, body?: unknown, raw?: string) 
     headers: { 'content-type': 'application/json' },
     ...(payload !== undefined && { body: payload }),
   });
+  assertHeaders(response);
   return { status: response.status, body: (await response.json()) as any };
+}
+
+/** Every answer, also an error, tells the browser to treat it as private data. */
+function assertHeaders({ headers }: Response): void {
+  assert.equal(headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(headers.get('cache-control'), 'no-store');
+  assert.match(headers.get('content-security-policy') ?? '', /default-src 'none'/);
+  assert.match(headers.get('content-type') ?? '', /^application\/json/);
+  assert.equal(headers.get('x-powered-by'), null);
+  assert.equal(headers.get('access-control-allow-origin'), null);
 }
 
 async function create(document: unknown = fixture()): Promise<StoredYard> {
@@ -244,6 +255,31 @@ describe('errors', () => {
     }
   });
 
+  test('400 for a body that another site could send without permission', async () => {
+    // A browser sends these types across sites without asking the server first.
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) {
+      const response = await fetch(`${BASE}/yards`, {
+        method: 'POST',
+        headers: { 'content-type': type, origin: 'https://other.example' },
+        body: JSON.stringify({ document: fixture() }),
+      });
+      assertHeaders(response);
+      assertError({ status: response.status, body: await response.json() }, 400, 'invalid_request');
+    }
+    assert.deepEqual((await call('GET', '/yards')).body, []);
+  });
+
+  test('400 for keys that could change object prototypes', async () => {
+    const text = JSON.stringify({ document: fixture() });
+    for (const key of ['__proto__', 'constructor']) {
+      const top = await call('POST', '/yards', undefined, text.replace('{', `{"${key}":{"admin":true},`));
+      assertError(top, 400, 'invalid_request');
+      const nested = await call('POST', '/yards', undefined, text.replace('"yard":{', `"yard":{"${key}":{"a":1},`));
+      assertError(nested, 422, 'invalid_yard');
+    }
+    assert.deepEqual((await call('GET', '/yards')).body, []);
+  });
+
   test('404 for unknown yards and routes', async () => {
     const document = fixture('rectangle');
     document.yard.id = MISSING;
@@ -259,6 +295,10 @@ describe('errors', () => {
   test('413 above 1 MB', async () => {
     const result = await call('POST', '/yards', { document: 'x'.repeat(1_100_000) });
     assertError(result, 413, 'payload_too_large');
+    // Deep nesting fits into 1 MB and must not exhaust the stack.
+    const deep = '['.repeat(400_000) + ']'.repeat(400_000);
+    assertError(await call('POST', '/yards', undefined, `{"document":${deep}}`), 422, 'invalid_yard');
+    assert.equal((await call('GET', '/health')).status, 200);
   });
 
   test('422 with issues, and nothing is saved', async () => {

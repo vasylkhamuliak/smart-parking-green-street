@@ -1,4 +1,9 @@
 {
+  "notFound": {
+    "title": "Page not found",
+    "text": "Check the address or go back to the yards.",
+    "back": "Go to the yards"
+  },
   "app": {
     "title": "Yard plan · Green Street",
     "loading": "Loading…",

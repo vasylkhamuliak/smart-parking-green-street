@@ -15,7 +15,7 @@ const phone = {
 // Depends on which yard was saved last, so it runs after everything that saves.
 const ordered = /recent\.spec\.ts/;
 // These choose their own language, theme and screen size.
-const own = /(languages|themes)\.spec\.ts/;
+const own = /(languages|security|themes)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
