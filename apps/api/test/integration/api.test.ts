@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import type { InvitationLink, StoredYard, YardPage } from '@spgs/shared';
+import type { AccessRequestPage, Account, ApiError, InvitationLink, StoredYard, YardPage } from '@spgs/shared';
 import pg from 'pg';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -91,15 +91,20 @@ function assertError(result: { status: number; body: any }, status: number, code
   assert.doesNotMatch(JSON.stringify(result.body), /\bat .+:\d+|prisma|postgres/i);
 }
 
+/** The operator command, with the password on stdin. */
+async function provision(args: string[], password: string): Promise<number> {
+  const child = spawn(
+    'node',
+    [fileURLToPath(new URL('../../dist/src/members/provision.js', import.meta.url)), ...args],
+    { stdio: ['pipe', 'ignore', 'ignore'] },
+  );
+  child.stdin.end(password);
+  return (await once(child, 'exit'))[0];
+}
+
 before(async () => {
   await db.connect();
-  const provision = spawn(
-    'node',
-    [fileURLToPath(new URL('../../dist/src/members/provision.js', import.meta.url)), admin.username],
-    { stdio: ['pipe', 'ignore', 'inherit'] },
-  );
-  provision.stdin.end(admin.password);
-  assert.equal((await once(provision, 'exit'))[0], 0);
+  assert.equal(await provision([admin.username], admin.password), 0);
   api = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
     env: { ...process.env, PORT: String(PORT) },
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -512,6 +517,180 @@ test('sign-in rotates sessions, expiry and sign-out revoke access', async () => 
   assert.equal((await send('GET', '/yards', undefined, third)).status, 200);
   assert.equal((await send('POST', '/auth/sign-out', {}, third)).status, 204);
   assert.equal((await send('GET', '/yards', undefined, third)).status, 401);
+});
+
+describe('approval to create yards', () => {
+  const password = 'fictional-password-123';
+  const appAdmin = { username: 'fictional-app-admin', password };
+  let appAdminCookie = '';
+
+  before(async () => {
+    assert.equal(await provision(['--admin', appAdmin.username], password), 0);
+    const signedIn = await send('POST', '/auth/sign-in', appAdmin, '');
+    appAdminCookie = cookieOf(signedIn);
+    assert.partialDeepStrictEqual(await signedIn.json(), { appAdmin: true, yardAccess: 'APPROVED' });
+  });
+
+  async function register(username: string) {
+    const response = await send('POST', '/auth/register', { username, password }, '');
+    assert.equal(response.status, 201);
+    const account = (await response.json()) as Account;
+    return { account, cookie: cookieOf(response) };
+  }
+  const make = (cookie: string) => send('POST', '/yards', { document: fixture() }, cookie);
+  const decide = (id: string, status: string, cookie = appAdminCookie) =>
+    send('PUT', '/admin/requests/' + id, { status }, cookie);
+  const code = async (response: Response) => ((await response.json()) as ApiError).error.code;
+
+  test('a guest and an unapproved account create nothing, an approved one does', async () => {
+    assert.equal((await make('')).status, 401);
+    const { account, cookie } = await register('fictional-applicant');
+    assert.partialDeepStrictEqual(account, { yardAccess: 'PENDING', appAdmin: false });
+    const refused = await make(cookie);
+    assert.equal(refused.status, 403);
+    assert.equal(await code(refused), 'approval_required');
+    assert.equal((await db.query('SELECT 1 FROM yards')).rowCount, 0);
+
+    const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
+    const { items } = (await listed.json()) as AccessRequestPage;
+    assert.deepEqual(
+      items.map((item) => [item.id, item.status]),
+      [[account.id, 'PENDING']],
+    );
+
+    assert.equal((await decide(account.id, 'APPROVED')).status, 200);
+    const made = await make(cookie);
+    assert.equal(made.status, 201);
+    const yard = (await made.json()) as StoredYard;
+
+    // Withdrawing stops new yards and keeps the existing one.
+    assert.equal((await decide(account.id, 'REJECTED')).status, 200);
+    assert.equal(await code(await make(cookie)), 'approval_required');
+    const saved = await send('PUT', '/yards/' + yard.id, { revision: 1, document: yard.document }, cookie);
+    assert.equal(saved.status, 200);
+    // A rejected account cannot put itself back into the queue.
+    const again = await send('POST', '/auth/access-request', {}, cookie);
+    assert.partialDeepStrictEqual(await again.json(), { yardAccess: 'REJECTED' });
+
+    // The application administrator is not a member of the yard.
+    assert.equal((await send('GET', '/yards/' + yard.id, undefined, appAdminCookie)).status, 404);
+    assert.equal(
+      (await send('PUT', '/yards/' + yard.id, { revision: 2, document: yard.document }, appAdminCookie)).status,
+      404,
+    );
+  });
+
+  test('administration is closed to guests, other accounts and yard administrators', async () => {
+    const { account, cookie } = await register('fictional-outsider');
+    for (const [who, status] of [
+      ['', 401],
+      [cookie, 403],
+      [adminCookie, 403],
+    ] as const) {
+      assert.equal((await send('GET', '/admin/requests', undefined, who)).status, status);
+      assert.equal((await decide(account.id, 'APPROVED', who)).status, status);
+    }
+    assert.equal(
+      (await send('PUT', '/admin/requests/' + account.id, { status: 'APPROVED' }, appAdminCookie, 'http://other.test'))
+        .status,
+      403,
+    );
+    const { rows } = await db.query('SELECT yard_access FROM users WHERE id = $1', [account.id]);
+    assert.deepEqual(rows, [{ yard_access: 'PENDING' }]);
+  });
+
+  test('decides only real requests, with a valid status', async () => {
+    const { rows } = await db.query('SELECT id, username FROM users');
+    const id = (username: string) => rows.find((row) => row.username === username)!.id as string;
+    assert.equal((await decide(id(appAdmin.username), 'REJECTED')).status, 404);
+    assert.equal((await decide(MISSING, 'APPROVED')).status, 404);
+    for (const status of ['PENDING', 'NONE', 'approved']) {
+      assert.equal((await decide(id('fictional-outsider'), status)).status, 400);
+    }
+    assert.equal((await send('GET', '/admin/requests?status=NONE', undefined, appAdminCookie)).status, 400);
+  });
+
+  test('a taken username is refused and the queue is bounded', async () => {
+    const taken = await send('POST', '/auth/register', { username: admin.username, password }, '');
+    assert.equal(taken.status, 409);
+    try {
+      await db.query(
+        "INSERT INTO users (id, username, password_hash, yard_access) SELECT gen_random_uuid(), 'queued-' || n, '', 'PENDING' FROM generate_series(1, 100) n",
+      );
+      const full = await send('POST', '/auth/register', { username: 'fictional-late', password }, '');
+      assert.equal(full.status, 429);
+      assert.equal((await db.query("SELECT 1 FROM users WHERE username = 'fictional-late'")).rowCount, 0);
+    } finally {
+      await db.query("DELETE FROM users WHERE username LIKE 'queued-%'");
+    }
+  });
+
+  test('an invited resident asks later', async () => {
+    const yard = await create();
+    const invited = await send('POST', '/yards/' + yard.id + '/invitations', {});
+    const { token } = (await invited.json()) as InvitationLink;
+    const joined = await send(
+      'POST',
+      '/auth/join',
+      { token, account: { username: 'fictional-neighbour', password } },
+      '',
+    );
+    const cookie = cookieOf(joined);
+    assert.equal(await code(await make(cookie)), 'approval_required');
+    const asked = await send('POST', '/auth/access-request', {}, cookie);
+    assert.partialDeepStrictEqual(await asked.json(), { yardAccess: 'PENDING' });
+  });
+
+  test('an operator promotes an existing account without its password', async () => {
+    const { account } = await register('fictional-promoted');
+    assert.equal(await provision(['--admin', account.username], ''), 0);
+    const { rows } = await db.query('SELECT is_admin, yard_access FROM users WHERE id = $1', [account.id]);
+    assert.deepEqual(rows, [{ is_admin: true, yard_access: 'APPROVED' }]);
+    assert.notEqual(await provision(['--admin', 'fictional-nobody'], ''), 0);
+  });
+});
+
+test('the approval migration keeps the right of those who already used it', async () => {
+  const migration = (folder: string) =>
+    readFileSync(new URL('../../prisma/migrations/' + folder + '/migration.sql', import.meta.url), 'utf8');
+  const [owner, creator, resident, loner] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  let temporary = false;
+  try {
+    await db.query('CREATE SCHEMA legacy_access');
+    temporary = true;
+    await db.query('SET search_path TO legacy_access');
+    await db.query(migration('20261229000000_init'));
+    await db.query(migration('20261230140000_yard_access'));
+    await db.query(
+      "INSERT INTO users (id, username, password_hash) VALUES ($1,'owner',''),($2,'creator',''),($3,'resident',''),($4,'loner','')",
+      [owner, creator, resident, loner],
+    );
+    const yard = randomUUID();
+    await db.query(
+      "INSERT INTO yards (id, name, revision, creator_id, updated_at) VALUES ($1,'Fictional',1,$2,CURRENT_TIMESTAMP)",
+      [yard, creator],
+    );
+    await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1,$2,'ADMIN'),($1,$3,'RESIDENT')", [
+      yard,
+      owner,
+      resident,
+    ]);
+    await db.query(migration('20261230180000_yard_access_approval'));
+    const { rows } = await db.query('SELECT username, yard_access, is_admin FROM users ORDER BY username');
+    assert.deepEqual(
+      rows.map((row) => [row.username, row.yard_access, row.is_admin]),
+      [
+        ['creator', 'APPROVED', false],
+        ['loner', 'NONE', false],
+        ['owner', 'APPROVED', false],
+        ['resident', 'NONE', false],
+      ],
+    );
+  } finally {
+    await db.query('ROLLBACK');
+    await db.query('SET search_path TO public');
+    if (temporary) await db.query('DROP SCHEMA legacy_access CASCADE');
+  }
 });
 
 test('authentication guesses are bounded independent of username', async () => {

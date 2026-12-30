@@ -85,6 +85,14 @@ logs:
 migrate:
 	$(COMPOSE) run --rm --build api npm run migrate
 
+# The first application administrator. An existing account is promoted and keeps its password.
+.PHONY: app-admin
+app-admin:
+	@test -n "$(NAME)" || { echo "Usage: make app-admin NAME=<username>"; exit 2; }
+	@printf 'Password, at least 12 characters (empty for an existing account): '; \
+	stty -echo; read -r password; stty echo; echo; \
+	printf '%s' "$$password" | $(COMPOSE) exec -T api node dist/src/members/provision.js --admin "$(NAME)"
+
 .PHONY: test-all test-api test-e2e screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:

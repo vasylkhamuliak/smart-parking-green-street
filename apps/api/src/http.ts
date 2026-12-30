@@ -64,7 +64,7 @@ const allowedOrigins = new Set(
         ...(process.env.SPGS_ENV === 'test' ? ['http://127.0.0.1:3090'] : []),
       ],
 );
-const authentication = /^\/api\/auth\/(?:sign-in|join)\/?$/i;
+const authentication = /^\/api\/auth\/(?:sign-in|join|register)\/?$/i;
 let windowEnds = 0;
 let attempts = 0;
 

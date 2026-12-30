@@ -46,6 +46,7 @@ export type ApiErrorCode =
   | 'not_found'
   | 'unauthorized'
   | 'forbidden'
+  | 'approval_required'
   | 'rate_limited'
   | 'account_conflict'
   | 'invalid_invitation'
@@ -79,9 +80,29 @@ export interface Health {
   environment?: 'test';
 }
 
+/** The approval to create yards. NONE means that no request was sent. */
+export type YardAccess = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface Account {
   id: string;
   username: string;
+  yardAccess: YardAccess;
+  /** Decides access requests. It grants no access to any yard. */
+  appAdmin: boolean;
+}
+
+/** An item of GET /admin/requests and the answer of PUT /admin/requests/:id. */
+export interface AccessRequest {
+  id: string;
+  username: string;
+  status: Exclude<YardAccess, 'NONE'>;
+  requestedAt: string | null;
+  decidedAt: string | null;
+}
+
+export interface AccessRequestPage {
+  items: AccessRequest[];
+  nextAfter: string | null;
 }
 
 export interface YardPage {

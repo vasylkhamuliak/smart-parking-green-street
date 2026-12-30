@@ -40,7 +40,7 @@ services:
       [
         'sh',
         '-ec',
-        'npm run migrate && npm run build && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-admin && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-recent',
+        'npm run migrate && npm run build && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-admin && printf "%s" "fictional-test-password" | node dist/src/members/provision.js fixture-recent && printf "%s" "fictional-test-password" | node dist/src/members/provision.js --admin fixture-app-admin',
       ]
 
   integration:

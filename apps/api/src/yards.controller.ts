@@ -3,7 +3,7 @@ import type { InvitationLink, StoredYard, YardCar, YardPage } from '@spgs/shared
 import { readId, readYardPage } from './envelope.ts';
 import { MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
 import { Members } from './members/members.service.ts';
-import { SessionGuard } from './sessions/sessions.ts';
+import { ApprovedGuard, SessionGuard } from './sessions/sessions.ts';
 import type { AuthenticatedRequest } from './sessions/sessions.ts';
 import { YardsService } from './yards.service.ts';
 
@@ -22,6 +22,7 @@ export class YardsController {
   }
 
   @Post()
+  @UseGuards(ApprovedGuard)
   create(@Req() request: AuthenticatedRequest, @Body() body: unknown): Promise<StoredYard> {
     return this.yards.create(request.account.id, body);
   }

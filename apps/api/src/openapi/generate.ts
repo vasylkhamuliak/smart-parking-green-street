@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { writeFileSync } from 'node:fs';
+import { AdminController } from '../admin/admin.module.ts';
 import { HealthController } from '../health.controller.ts';
 import { MembersController } from '../members/members.module.ts';
 import { YardsController } from '../yards.controller.ts';
@@ -22,7 +23,35 @@ const operations = {
     account: { response: 'AccountState', summary: 'Read the current browser account' },
     signIn: { body: 'Credentials', response: 'Account', summary: 'Sign in and rotate the session', errors: [401, 429] },
     signOut: { sessionCookie: true, body: 'Empty', summary: 'Revoke the browser session and clear its cookie' },
+    register: {
+      body: 'Credentials',
+      response: 'Account',
+      summary: 'Create an account that waits for approval',
+      errors: [409, 429],
+    },
+    requestAccess: {
+      auth: true,
+      body: 'Empty',
+      response: 'Account',
+      summary: 'Ask for the right to create yards',
+      errors: [429],
+    },
     join: { body: 'Join', response: 'Joined', summary: 'Redeem an invitation', errors: [401, 404, 409, 429] },
+  },
+  admin: {
+    list: {
+      auth: true,
+      response: 'AccessRequestPage',
+      summary: 'List access requests as an application administrator',
+      errors: [400, 403],
+    },
+    decide: {
+      auth: true,
+      body: 'Decision',
+      response: 'AccessRequest',
+      summary: 'Approve or reject a request as an application administrator',
+      errors: [403, 404],
+    },
   },
   yards: {
     list: { auth: true, response: 'YardPage', summary: 'List yards in the current account', errors: [400] },
@@ -64,6 +93,7 @@ for (const [tag, controller] of Object.entries({
   health: HealthController,
   auth: MembersController,
   yards: YardsController,
+  admin: AdminController,
 })) {
   const base: string = Reflect.getMetadata(PATH_METADATA, controller);
   const contracts: Record<string, Contract> = operations[tag as keyof typeof operations];
@@ -90,16 +120,22 @@ for (const [tag, controller] of Object.entries({
         required: true,
         schema: { type: 'string', format: 'uri' },
       });
+    if (tag === 'admin' && operation === 'list')
+      parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED'] } });
     if (operation === 'list')
       parameters.push(
         { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
         { in: 'query', name: 'after', schema: uuid },
-        {
-          in: 'query',
-          name: 'recent',
-          description: 'Most recently saved first, without a cursor',
-          schema: { type: 'integer', enum: [1] },
-        },
+        ...(tag === 'yards'
+          ? [
+              {
+                in: 'query',
+                name: 'recent',
+                description: 'Most recently saved first, without a cursor',
+                schema: { type: 'integer', enum: [1] },
+              },
+            ]
+          : []),
       );
 
     const errors = new Set([

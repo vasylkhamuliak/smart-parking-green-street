@@ -6,6 +6,7 @@ import type { Account } from '@spgs/shared';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { Database, DatabaseModule } from '../database.ts';
 import { RequestError } from '../errors.ts';
+import { accountColumns, toAccount } from '../members/accounts.ts';
 
 const sessionMs = 7 * 24 * 60 * 60 * 1000;
 const secure = process.env.SPGS_ORIGIN?.startsWith('https://') ?? false;
@@ -36,9 +37,9 @@ export class Sessions {
     if (!key) return undefined;
     const session = await this.database.client.loginSession.findUnique({
       where: { digest: key, expiresAt: { gt: new Date() } },
-      select: { user: { select: { id: true, username: true } } },
+      select: { user: { select: accountColumns } },
     });
-    return session?.user;
+    return session ? toAccount(session.user) : undefined;
   }
 
   async rotate(tx: Prisma.TransactionClient, request: Request, userId: string): Promise<string> {
@@ -77,5 +78,29 @@ export class SessionGuard implements CanActivate {
   }
 }
 
-@Module({ imports: [DatabaseModule], providers: [Sessions, SessionGuard], exports: [Sessions, SessionGuard] })
+/** Runs after SessionGuard. */
+@Injectable()
+export class AppAdminGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (!context.switchToHttp().getRequest<AuthenticatedRequest>().account.appAdmin) throw forbidden();
+    return true;
+  }
+}
+
+/** Runs after SessionGuard. */
+@Injectable()
+export class ApprovedGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (context.switchToHttp().getRequest<AuthenticatedRequest>().account.yardAccess !== 'APPROVED') {
+      throw new RequestError(403, 'approval_required', 'Creating yards needs approval');
+    }
+    return true;
+  }
+}
+
+@Module({
+  imports: [DatabaseModule],
+  providers: [Sessions, SessionGuard, AppAdminGuard, ApprovedGuard],
+  exports: [Sessions, SessionGuard, AppAdminGuard, ApprovedGuard],
+})
 export class SessionsModule {}

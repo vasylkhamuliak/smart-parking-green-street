@@ -32,6 +32,13 @@ model Yard {
   @@map("yards")
 }
 
+enum YardAccess {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum YardRole {
   ADMIN
   RESIDENT
@@ -44,7 +51,15 @@ model User {
   memberships  Membership[]
   createdYards Yard[]
   sessions     LoginSession[]
+  /// Manages access requests. It grants no access to any yard.
+  isAdmin           Boolean    @default(false) @map("is_admin")
+  /// The approval to create yards.
+  yardAccess        YardAccess @default(NONE) @map("yard_access")
+  accessRequestedAt DateTime?  @map("access_requested_at") @db.Timestamptz(3)
+  accessDecidedAt   DateTime?  @map("access_decided_at") @db.Timestamptz(3)
+  accessDecidedById String?    @map("access_decided_by_id") @db.Uuid
 
+  @@index([yardAccess, id])
   @@map("users")
 }
 

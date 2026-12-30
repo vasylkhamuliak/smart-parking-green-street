@@ -14,8 +14,9 @@ import {
 } from './http.ts';
 import { YardsModule } from './yards.module.ts';
 import { MembersModule } from './members/members.module.ts';
+import { AdminModule } from './admin/admin.module.ts';
 
-@Module({ imports: [DatabaseModule, YardsModule, MembersModule], controllers: [HealthController] })
+@Module({ imports: [DatabaseModule, YardsModule, MembersModule, AdminModule], controllers: [HealthController] })
 class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {
