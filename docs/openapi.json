@@ -1828,9 +1828,9 @@
         }
       },
       "put": {
-        "operationId": "parking_changePlate",
+        "operationId": "parking_changeCar",
         "tags": ["parking"],
-        "summary": "Change the plate of an own car",
+        "summary": "Change the name, size or plate of an own car",
         "security": [
           {
             "localSession": []
@@ -1873,14 +1873,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlateChange"
+                "$ref": "#/components/schemas/CarChange"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Change the plate of an own car",
+            "description": "Change the name, size or plate of an own car",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -4271,9 +4271,18 @@
         "required": ["phone", "share"],
         "additionalProperties": false
       },
-      "PlateChange": {
+      "CarChange": {
         "type": "object",
         "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "size": {
+            "type": "string",
+            "enum": ["small", "medium", "large"]
+          },
           "plate": {
             "anyOf": [
               {
@@ -4285,8 +4294,9 @@
             ]
           }
         },
-        "required": ["plate"],
-        "additionalProperties": false
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
       },
       "ParkingMark": {
         "type": "object",
