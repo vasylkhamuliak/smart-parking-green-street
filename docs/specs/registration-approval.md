@@ -49,7 +49,7 @@ sessions are unchanged. Accounts made by the operator command are approved.
       also from an application administrator; migration of existing accounts; pending limit
 - [x] Browser tests: registration, waiting state, decision and the home page in both languages
 - [ ] The administration page in both languages and themes, after the owner chooses a design
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 `make app-admin` itself has no automated test; the provisioning script it runs does.
 
