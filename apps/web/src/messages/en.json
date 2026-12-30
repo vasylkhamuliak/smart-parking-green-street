@@ -346,6 +346,8 @@
     "spaces": "Spaces",
     "space": "Space {number}: {state}",
     "car": "{label}, {age}",
+    "unknownAtSpace": "Unknown car, space {number}",
+    "unknownAtPoint": "Unknown car at X {x, number}, Y {y, number}",
     "unknownCar": "Unknown car",
     "myCar": "My car",
     "mine": "You: {label}",

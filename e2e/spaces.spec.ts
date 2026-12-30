@@ -4,6 +4,7 @@ import {
   expect,
   invented,
   mapper,
+  map,
   open,
   press,
   rect,
@@ -22,9 +23,9 @@ test('an administrator draws a row of spaces, changes one and sees them on the m
 }) => {
   const yard = await createViaApi(request, invented('Двір із рядами', corners));
   await open(page, yard);
-  const { at } = await mapper(page, corners);
   await button(page, 'Зони паркування').click();
   await button(page, 'Паркомісця').click();
+  const { at } = await mapper(page, corners);
   await press(page, at({ x: 5, y: 0 }), hasTouch);
   await press(page, at({ x: 15, y: 0 }), hasTouch);
   const preview = page.getByTestId('row-space');
@@ -51,7 +52,8 @@ test('an administrator draws a row of spaces, changes one and sees them on the m
   // A phone hides the toolbar while a tool draws, so the panel's own cross leaves the tool.
   await page.locator('.row-panel > button:last-child').click();
   await expect(page.locator('.row-panel')).toHaveCount(0);
-  await press(page, at(spaces[0]!.center), hasTouch);
+  const restored = await mapper(page, corners);
+  await press(page, restored.at(spaces[0]!.center), hasTouch);
   await page.keyboard.press('Delete');
   await expect(page.locator('.plan-space')).toHaveCount(5);
   await save(page);
@@ -90,4 +92,47 @@ test('a long yard name keeps the header of the map on one line @phone', async ({
   const account = (await page.locator('.parking header .account-button').boundingBox())!;
   expect(Math.abs(brand.y + brand.height / 2 - (account.y + account.height / 2))).toBeLessThan(4);
   expect(account.x + account.width).toBeLessThanOrEqual(320);
+});
+
+test('zone preview and object sheet stay clear of settings @phone', async ({ page, request, hasTouch }) => {
+  const plan = invented('Двір із нижнім рядом', corners);
+  plan.yard.parkingZones = [
+    { id: 'bottom', kind: 'allowed', polygon: rect(10, 5).map((p) => ({ ...p, y: p.y + 15 })) },
+  ];
+  await open(page, await createViaApi(request, plan));
+  await button(page, 'Зони паркування').click();
+  await button(page, 'Паркомісця').click();
+  await button(page, 'Заповнити зони').click();
+  const preview = page.getByTestId('row-space');
+  await expect(preview).toHaveCount(4);
+  await expect
+    .poll(async () =>
+      preview.evaluateAll((rows) =>
+        rows.every(
+          (row) =>
+            row.getBoundingClientRect().bottom < document.querySelector('.row-panel')!.getBoundingClientRect().top,
+        ),
+      ),
+    )
+    .toBe(true);
+  await button(page, 'Об’єкти').click();
+  if (hasTouch) await expect(page.locator('.row-panel')).toBeHidden();
+});
+
+test('warnings leave save visible and zoom to the whole space @phone', async ({ page, request }) => {
+  const plan = invented('Двір із зауваженням', corners);
+  plan.yard.parkingSpaces = [
+    { id: 'outside', center: { x: 10, y: 1 }, headingDeg: 0, length: 5, width: 2.5, kind: 'standard' },
+  ];
+  await open(page, await createViaApi(request, plan));
+  const saveButton = button(page, 'Зберегти');
+  expect(await saveButton.evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  await page.getByTestId('notices').click();
+  await page.locator('.issues button').first().click();
+  const space = page.locator('.plan-space').first();
+  await expect(space).toBeInViewport({ ratio: 0.99 });
+  const canvas = await map(page).boundingBox();
+  expect((await space.boundingBox())!.y).toBeGreaterThan(canvas!.y);
 });

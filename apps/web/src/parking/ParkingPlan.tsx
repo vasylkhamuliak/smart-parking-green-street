@@ -42,6 +42,11 @@ function Body({ length, width }: { length: number; width: number }) {
 export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, pick, nudge }: Props) {
   const t = useTranslations('parking');
   const svg = useRef<SVGSVGElement>(null);
+  const draft = useRef<SVGGElement>(null);
+  const hasDraft = !!ghost;
+  useEffect(() => {
+    if (hasDraft) draft.current?.focus();
+  }, [hasDraft]);
   const plan = useRef<SVGGElement>(null);
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -97,9 +102,9 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
           <polyline key={b.id} className={'yard-barrier ' + b.kind} points={coords(b.path)} />
         ))}
         {spaces.map((space, i) => {
-          // An empty space is always shown as a target; its markings can be hidden.
+          // Hidden markings must not intercept taps on the ground.
           if (!showSpaces && space.state !== 'free') return null;
-          const open = space.state === 'free';
+          const open = showSpaces && space.state === 'free';
           const choose = () => pick({ space: i });
           return (
             <g
@@ -161,6 +166,7 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
         })}
         {ghost && (
           <g
+            ref={draft}
             className={'ghost' + (ghost.blocked ? ' blocked' : '')}
             transform={at(ghost)}
             role="button"

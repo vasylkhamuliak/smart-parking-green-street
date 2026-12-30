@@ -36,6 +36,8 @@ test('an invitation link opens a private yard and sign-out returns to the locali
   });
   try {
     const guest = await context.newPage();
+    await guest.goto('/register');
+    await expect(button(guest, 'Подати заявку')).toBeVisible();
     await guest.goto(await link.inputValue());
     await expect(guest.getByRole('heading', { name: tr('Зареєструватися') })).toBeVisible();
     const email = 'fiction-' + crypto.randomUUID().slice(0, 8) + '@example.test';
@@ -163,6 +165,9 @@ test.describe('public pages', () => {
       await (await find('Відкликати')).click();
       await expect(decide('Відкликати')).toHaveCount(0);
       await tab('Відхилені').click();
+      await expect(admin).toHaveURL(/status=REJECTED/);
+      await admin.reload();
+      await expect(tab('Відхилені')).toHaveAttribute('aria-pressed', 'true');
       await (await find('Погодити')).click();
       await expect(decide('Погодити')).toHaveCount(0);
 

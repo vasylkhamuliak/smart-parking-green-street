@@ -134,7 +134,7 @@ function AccountMenu({
     <>
       {yardId && (
         <Link
-          className="access-link"
+          className="access-link parking-link"
           href={'/yards/' + encodeURIComponent(yardId)}
           aria-label={parking('title')}
           title={parking('title')}
@@ -157,6 +157,16 @@ function AccountMenu({
           }}
         >
           <p>{account.name}</p>
+          {yardId && (
+            <Link
+              className="access-link parking-shortcut"
+              href={'/yards/' + encodeURIComponent(yardId)}
+              onClick={(event) => !canLeave() && event.preventDefault()}
+            >
+              <MapIcon />
+              {parking('title')}
+            </Link>
+          )}
           <Link className="access-link" href="/" onClick={(event) => !canLeave() && event.preventDefault()}>
             {home('back')}
           </Link>

@@ -61,27 +61,20 @@ export function Start({ create, upload, demo }: Actions) {
     </div>
   );
 }
-export function Yards({
-  open,
-  id,
-  close,
-  blocked,
-  ...actions
-}: Actions & {
-  blocked: ReactNode;
-  open: (id: string) => void;
-  id: string;
-  close: () => void;
-}) {
-  const t = useTranslations();
-  const locale = useLocale();
+export function useYardPages() {
   const [yards, set] = useState<YardListItem[] | null>(null);
   const [error, fail] = useState(false);
   const [after, setAfter] = useState<string | null>(null);
   const [pending, setPending] = useState(true);
-  const [cursor, load] = useState<string | undefined>();
+  const [query, setQuery] = useState<{ cursor: string | null }>({ cursor: null });
+  const load = () => {
+    fail(false);
+    setPending(true);
+    setQuery({ cursor: after });
+  };
 
   useEffect(() => {
+    const { cursor } = query;
     const abort = new AbortController();
     fetch('/api/yards' + (cursor ? '?after=' + encodeURIComponent(cursor) : ''), {
       signal: abort.signal,
@@ -101,7 +94,24 @@ export function Yards({
         if (!abort.signal.aborted) setPending(false);
       });
     return () => abort.abort();
-  }, [cursor]);
+  }, [query]);
+  return { yards, error, after, pending, load };
+}
+export function Yards({
+  open,
+  id,
+  close,
+  blocked,
+  ...actions
+}: Actions & {
+  blocked: ReactNode;
+  open: (id: string) => void;
+  id: string;
+  close: () => void;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const { yards, error, after, pending, load } = useYardPages();
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <Dialog title={t('yards.title')} close={close}>
@@ -124,13 +134,7 @@ export function Yards({
           ))
         )}
         {after && !error && (
-          <button
-            disabled={pending}
-            onClick={() => {
-              setPending(true);
-              load(after);
-            }}
-          >
+          <button disabled={pending} onClick={load}>
             {t('yards.more')}
           </button>
         )}

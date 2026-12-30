@@ -24,7 +24,12 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | 'mismatch' | null>(null);
   const [pasting, setPasting] = useState(false);
-  useEffect(() => setToken(inviteFromHash(location.hash)), []);
+  useEffect(() => {
+    const readInvitation = () => setToken(inviteFromHash(location.hash));
+    readInvitation();
+    window.addEventListener('hashchange', readInvitation);
+    return () => window.removeEventListener('hashchange', readInvitation);
+  }, []);
   const joining = register && (!!token || pasting);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -346,6 +346,8 @@
     "spaces": "Місця",
     "space": "Місце {number}: {state}",
     "car": "{label}, {age}",
+    "unknownAtSpace": "Невідоме авто, місце {number}",
+    "unknownAtPoint": "Невідоме авто, X {x, number}, Y {y, number}",
     "unknownCar": "Невідоме авто",
     "myCar": "Моє авто",
     "mine": "Ви: {label}",

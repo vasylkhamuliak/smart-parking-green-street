@@ -25,13 +25,16 @@ interface Actions {
   close: () => void;
 }
 
-export function AddCar({ busy, add }: { busy: boolean; add: (car: AddCarRequest) => Promise<void> }) {
+export function AddCar({ busy, add }: { busy: boolean; add: (car: AddCarRequest) => Promise<boolean> }) {
   const t = useTranslations('parking');
   const [label, setLabel] = useState('');
   const [size, setSize] = useState<AddCarRequest['size']>('medium');
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (label.trim()) void add({ label: label.trim(), size }).then(() => setLabel(''));
+    if (label.trim())
+      void add({ label: label.trim(), size }).then((saved) => {
+        if (saved) setLabel('');
+      });
   }
   return (
     <form className="add-car" onSubmit={submit}>
@@ -68,7 +71,7 @@ export function ChooseCar({
 }: Actions & {
   cars: YardCar[];
   park: (carId: string | null) => void;
-  add: (car: AddCarRequest) => Promise<void>;
+  add: (car: AddCarRequest) => Promise<boolean>;
 }) {
   const t = useTranslations('parking');
   const [adding, setAdding] = useState(false);
@@ -137,7 +140,7 @@ export function YardList({
   marks: { id: string; name: string; age: string; fresh: boolean }[];
   cars: YardCar[];
   open: (markId: string) => void;
-  add: (car: AddCarRequest) => Promise<void>;
+  add: (car: AddCarRequest) => Promise<boolean>;
   remove: (carId: string) => void;
 }) {
   const t = useTranslations('parking');

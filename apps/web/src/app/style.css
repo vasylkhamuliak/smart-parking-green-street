@@ -1312,6 +1312,20 @@ header:has(> .brand) {
   color: var(--ink);
   box-shadow: 0 12px 32px var(--shadow);
 }
+.parking .menu {
+  right: 8px;
+}
+@supports (top: anchor(bottom)) {
+  .account-button {
+    anchor-name: --account;
+  }
+  .menu,
+  .parking .menu {
+    position-anchor: --account;
+    top: calc(anchor(bottom) + 4px);
+    right: anchor(right);
+  }
+}
 .menu:popover-open {
   display: flex;
   flex-direction: column;
@@ -1728,12 +1742,15 @@ header:has(> .brand) {
 .parking-plan [role='button'] {
   cursor: pointer;
 }
-.parking-plan [role='button']:focus-visible {
+/* Chromium also paints its scaled SVG outline on pointer focus after a dialog closes. */
+.parking-plan [role='button']:focus {
   outline: none;
 }
-.parking-plan [role='button']:focus-visible rect:first-child {
+.parking-plan [role='button']:focus-visible:not(.ghost) rect:first-child,
+.parking-plan .ghost:focus-visible .glass {
   stroke: var(--accent);
-  stroke-width: 0.4;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2px;
   stroke-dasharray: none;
 }
 .parking-panel {
@@ -1832,6 +1849,12 @@ header:has(> .brand) {
   gap: 8px;
 }
 
+.parking dialog {
+  white-space: normal;
+}
+.parking .mark-list .access-link {
+  max-width: 100%;
+}
 .yard-switch {
   max-width: 100%;
   padding: 0 4px;
@@ -1858,13 +1881,21 @@ header:has(> .brand) {
   display: none;
 }
 
-/* The row tool: its settings stand above the zoom buttons, where the yard rarely reaches. */
+/* Reserve space for the settings so every suggested bay remains visible. */
+.map:has(.row-panel) {
+  display: flex;
+  flex-direction: column;
+}
+.map:has(.row-panel) .canvas {
+  position: static;
+  flex: 1;
+  min-height: 0;
+}
 .row-panel {
-  position: absolute;
-  left: 50%;
-  bottom: 58px;
-  transform: translateX(-50%);
-  z-index: 2;
+  margin: 0 auto 58px;
+  max-height: 48dvh;
+  overflow: auto;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1874,17 +1905,18 @@ header:has(> .brand) {
   max-width: calc(100% - 24px);
   padding: 8px 10px;
 }
+/* Keep the map still as the row hint changes between the first and second tap. */
 .row-panel p {
   display: flex;
-  flex-wrap: wrap;
+  min-height: max(2lh, var(--tap));
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
   text-align: center;
 }
-.row-panel p:not(:has(button, span:not(:empty))) {
-  display: none;
+.row-panel p button {
+  flex: none;
 }
 .row-panel .field {
   width: 84px;
@@ -1910,4 +1942,35 @@ header:has(> .brand) {
 }
 .plan-space .bay-kind {
   opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  .work:has(.expanded) .row-panel {
+    display: none;
+  }
+}
+
+.parking-shortcut {
+  display: none;
+}
+@media (max-width: 440px) {
+  header:has(.notices) .parking-link {
+    display: none;
+  }
+  header:has(.notices) .parking-shortcut {
+    display: inline-flex;
+  }
+}
+.parking .dialog-body,
+.parking-own {
+  overflow-wrap: anywhere;
+}
+.parking .dialog-body h2,
+.parking .mark-list span,
+.parking-own span {
+  min-width: 0;
+  max-width: 100%;
+}
+.parking-own > button:last-child {
+  flex: none;
 }
