@@ -17,7 +17,7 @@ builds the rest.
 - **Stack:** TypeScript, NestJS, Next.js and Three.js, with recognition in a separate Python service.
 - **Two languages:** Ukrainian and English. Text lives in message files, so new screens support both languages
   from the start. Telegram messages will follow the same rule.
-- **Two themes:** the current light theme and a dark one, with a switch in the interface. New screens support both.
+- **Two themes:** light and dark, with a switch in the interface. New screens support both.
 - **Local first:** every feature is built and checked on one computer. The move to a server follows, and Telegram comes last.
   Notices appear inside the application until then, so an owner sees them only when it is open.
 - **Security:** every stage from 00.6 ends with a [security check](../ai/security.md).

@@ -8,7 +8,12 @@ see what is free, how fresh that information is, who is blocking them and how to
 This is a personal learning project, built stage by stage with AI agents.
 The interface is in Ukrainian and English. The code and documentation are in English.
 
-[![The layout editor with a fictional yard: buildings, trees, parking zones, cars and side lengths](docs/assets/editor.png)](docs/assets/demo.mp4)
+<a href="docs/assets/demo.mp4">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
+    <img alt="The layout editor with a fictional yard: buildings, trees, parking zones, cars and side lengths" src="docs/assets/editor.png">
+  </picture>
+</a>
 
 [Watch the video](docs/assets/demo.mp4) (one minute, with captions): drawing a yard, saving it, an explained mistake,
 switching the language and the demo yard.
@@ -22,9 +27,10 @@ The first module, the Parking Layout Editor, works:
 - import a JSON plan, save it and continue later;
 - invalid geometry is rejected by the same rules in the browser and on the server;
 - simultaneous edits are detected instead of silently overwritten;
-- the interface works in Ukrainian and English, and switching keeps unsaved edits.
+- the interface works in Ukrainian and English, and switching keeps unsaved edits;
+- a light and a dark theme follow the system setting or the user's choice.
 
-Planned: a dark theme, accounts, the residents' map with parking sessions, statistics in Python, a 3D view and
+Planned: accounts, the residents' map with parking sessions, statistics in Python, a 3D view and
 photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
 Every new stage will end with a [security check](docs/ai/security.md). See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).

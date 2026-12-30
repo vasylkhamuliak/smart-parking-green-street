@@ -46,32 +46,5 @@ The [security guide](security.md) explains the last two rows and when the second
    evidence unknown. Verify files and checks. A simulated quota decision does
    not prove automatic recovery from a real provider limit.
 
-## Why Opus coordinates
-
-Reviewed on 29 December 2026. Check again when a new model generation appears.
-
-A coordinator reads reports, splits work, writes shared contracts and judges findings. A mistake there spreads to every worker,
-while its share of the tokens stays small if workers do the implementation.
-
-| Model | FrontierCode 2.0, highest effort | Terminal-Bench 4.1 | API price per 1M tokens, input / output |
-| --- | --- | --- | --- |
-| Claude Opus 5.6 | 57.6% | 73.0% | $4 / $20 |
-| Claude Sonnet 5.6 | 52.1% | 67.9% | $2 / $10 |
-| Claude Fable 5.2 | 50.2% | 68.0% | $8 / $40 |
-| GPT-6.3 Astra | not in this table | 67.3% | $8 / $40 |
-
-The Claude rows come from [Anthropic](https://www.anthropic.com/news/claude-opus-5-6-and-sonnet-5-6) and the Astra row from
-[OpenAI](https://openai.com/index/introducing-gpt-6-3-astra/). Vendors run their own setups, so compare them with care.
-At medium effort Anthropic reports 56% for Opus and 47% for Sonnet on FrontierCode, so medium is enough to start.
-
-- None of these benchmarks measures coordination directly. The choice is an inference from long-running coding results,
-  Anthropic's [advice](https://code.claude.com/docs/en/model-config) to start complex, multi-step work with Opus, and its
-  [research system](https://www.anthropic.com/engineering/multi-agent-research-system), where an Opus lead with Sonnet workers did better
-  than a single Opus agent.
-- The same article warns that multi-agent systems use many more tokens and that most coding tasks split less well than research.
-  Small tasks stay in one chat.
-- Fable 5.2 costs twice as much as Opus and is not ahead of it in these tests. Its use can be billed outside a plan's limits.
-- Astra stays the independent reviewer and the specialist for geometry and complex frontend work.
-
 Use Sonnet 5.6 at medium effort as the coordinator when Claude's smallest remaining window is 20-39%, or for a stage with
-one worker and a clear specification.
+one worker and a clear specification. The reasons and benchmarks are in [model research](model-research.md).

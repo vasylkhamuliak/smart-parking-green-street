@@ -1,4 +1,4 @@
-// Takes the README screenshot from the throwaway test stack. The yard is fictional.
+// Takes the README screenshots in both themes from the throwaway test stack. The yard is fictional.
 // Run it with `make screenshot`.
 import { chromium } from '@playwright/test';
 import { requireTestStack } from '../e2e/test-stack.ts';
@@ -6,12 +6,19 @@ import { requireTestStack } from '../e2e/test-stack.ts';
 const base = 'http://127.0.0.1:3090';
 await requireTestStack(base);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, locale: 'en-GB' });
-// An empty list shows the start screen, whatever the stack holds. The demo itself is never stored.
-await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
-await page.goto(base);
-await page.getByRole('button', { name: 'Open the demo' }).click();
-await page.getByTestId('vehicle-car-8').click();
-await page.mouse.move(700, 840);
-await page.screenshot({ path: 'docs/assets/editor.png' });
+await Promise.all(
+  [
+    ['light', 'editor'],
+    ['dark', 'editor-dark'],
+  ].map(async ([colorScheme, file]) => {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 850 }, locale: 'en-GB', colorScheme });
+    // An empty list shows the start screen, whatever the stack holds. The demo itself is never stored.
+    await page.route('**/api/yards', (route) => route.fulfill({ json: [] }));
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Open the demo' }).click();
+    await page.getByTestId('vehicle-car-8').click();
+    await page.mouse.move(700, 840);
+    await page.screenshot({ path: `docs/assets/${file}.png` });
+  }),
+);
 await browser.close();

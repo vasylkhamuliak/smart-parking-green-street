@@ -1,6 +1,6 @@
 ---
 name: threejs-performance
-description: "Measuring and optimizing three.js speed: render statistics, memory counters, fewer draw calls via merging, instancing, batching and LOD, fill rate, shadows, CPU work per frame, shader stalls and GPU compute for particles, WebGL or WebGPU with TSL. Use when a scene is slow, janks or exceeds memory."
+description: "Measure and optimize three.js speed: draw calls, instancing, LOD, fill rate, shadows, shaders, WebGPU. Use when a 3D scene is slow, janks or exceeds memory."
 ---
 
 # Three.js Performance

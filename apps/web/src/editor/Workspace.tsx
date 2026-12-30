@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
+import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
 import type { StoredYard, YardListItem } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
@@ -167,6 +168,7 @@ export function Workspace({ id }: { id?: string }) {
         <>
           <header>
             <strong>{'Green Street'}</strong>
+            <ThemeSwitch />
             <LanguageSwitch />
           </header>
           <section className="start">
@@ -184,7 +186,7 @@ export function Workspace({ id }: { id?: string }) {
       )}
       {busy && source && (
         <div className="busy" role="status">
-          {t('app.loading')}
+          <span className="floating">{t('app.loading')}</span>
         </div>
       )}
       {modal === 'new' && (

@@ -14,8 +14,8 @@ const phone = {
 };
 // Depends on which yard was saved last, so it runs after everything that saves.
 const ordered = /recent\.spec\.ts/;
-// Chooses its own languages.
-const languages = /languages\.spec\.ts/;
+// These choose their own language, theme and screen size.
+const own = /(languages|security|themes)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -30,8 +30,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: desktop, testIgnore: ordered },
     { name: 'phone', use: phone, grep: /@phone/, testIgnore: ordered },
-    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: [ordered, languages] },
-    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: [ordered, languages] },
+    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: [ordered, own] },
+    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: [ordered, own] },
     { name: 'recent', use: desktop, testMatch: ordered, dependencies: ['desktop', 'phone', 'desktop-en', 'phone-en'] },
   ],
 });

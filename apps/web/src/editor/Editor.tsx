@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
+import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { Check, ChevronDown, CloudOff, FolderOpen, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
 import { saveYard } from './save';
@@ -201,6 +202,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew }: Props
           <Redo2 />
         </button>
         <div className="spacer" />
+        <ThemeSwitch />
         <LanguageSwitch />
         {!!notices.length && (
           <button

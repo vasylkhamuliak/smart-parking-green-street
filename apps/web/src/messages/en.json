@@ -1,4 +1,9 @@
 {
+  "notFound": {
+    "title": "Page not found",
+    "text": "Check the address or go back to the yards.",
+    "back": "Go to the yards"
+  },
   "app": {
     "title": "Yard plan · Green Street",
     "loading": "Loading…",
@@ -56,6 +61,8 @@
     "saved": "Saved"
   },
   "header": {
+    "dark": "Dark theme",
+    "light": "Light theme",
     "undo": "Undo",
     "undoHint": "Undo (⌘/Ctrl Z)",
     "redo": "Redo",

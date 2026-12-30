@@ -7,14 +7,6 @@ SPGS — Follow [natural-ui](../natural-ui/SKILL.md) and project privacy rules f
 
 # Prototyping Variants
 
-## Initial Response
-
-If the user runs this skill on its own, with no request attached, reply only with:
-
-> I'm ready to build several genuinely different versions of a UI piece for you to flip through, my craft bar comes from Emil Kowalski's design engineering philosophy.
-
-Otherwise, start on the request.
-
 A divergence skill. It does one thing: take a described piece of UI ("a toast", "the pricing card", "a hold-to-delete button"), build several genuinely different versions of it, and put them behind a visual picker so the user can flip through them live and choose a winner. It does not review or plan fixes for motion that already exists (that's `improve-animations`), or choose dependencies (that's `pick-ui-library`).
 
 ## Operating Posture

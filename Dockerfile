@@ -29,11 +29,20 @@ USER node
 FROM dev AS api-build
 RUN npm run build -w @spgs/api
 
-FROM manifests AS api
-RUN npm ci --omit=dev --workspace @spgs/api --workspace @spgs/shared --workspace @spgs/yard
+# The Prisma command line tool is an optional peer of its client. Migrations run in the dev image, so it stays out.
+FROM manifests AS api-modules
+RUN npm ci --omit=dev --omit=optional --omit=peer --workspace @spgs/api --workspace @spgs/shared --workspace @spgs/yard
+
+# Package managers are not needed at run time, and their own dependencies regularly have vulnerabilities.
+FROM base AS runtime
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+  /usr/local/bin/yarn /usr/local/bin/yarnpkg
+ENV NODE_ENV=production
+
+FROM runtime AS api
+COPY --from=api-modules /app/ ./
 COPY packages/ packages/
 COPY --from=api-build /app/apps/api/dist apps/api/dist
-ENV NODE_ENV=production
 USER node
 CMD ["node", "apps/api/dist/src/main.js"]
 
@@ -43,8 +52,8 @@ ARG API_URL=http://api:3001
 ENV API_URL=$API_URL
 RUN npm run build -w @spgs/web && mkdir -p apps/web/public
 
-FROM base AS web
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3080
+FROM runtime AS web
+ENV NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3080
 COPY --from=web-build /app/apps/web/.next/standalone ./
 COPY --from=web-build /app/apps/web/.next/static apps/web/.next/static
 COPY --from=web-build /app/apps/web/public apps/web/public

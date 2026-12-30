@@ -9,8 +9,7 @@ reference. Involve Codex through Orca workers.
 1. Check the working directory, git status, AGENTS.md and the local skills.
    Work with the current uncommitted files. Create a worktree only when needed and make sure
    it has the required materials. Preserve other people's changes.
-2. Run `make ai-status` before the start and before every major stage. Quota is checked at stage
-   boundaries only. Nothing monitors it in the background or interrupts requests.
+2. Run `make ai-status` before the start, every major stage and delegation. Nothing monitors the quota in the background or interrupts requests.
    Check the short, weekly and any model-specific windows of both providers.
    The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
 3. Claude implements the core code and fixes. Involve Codex for ideas when needed,
@@ -35,39 +34,32 @@ reference. Involve Codex through Orca workers.
 
 ## Branches and review
 
-1. Start each independent change from a freshly fetched `origin/master`.
-   Keep related small fixes together. If work depends on a pending change,
-   wait for its merge or isolate the dependent diff for review.
-2. Keep one reviewable outcome per branch. Check the diff against the intended
-   base with `git diff --stat origin/master...HEAD`. Aim for fewer than ten files
-   and a short diff. Split large work before opening a PR. Separate unrelated
-   formatting and generated changes. Keep necessary tests with the implementation.
-   If a larger change must stay together, explain why and agree on scope first.
-3. After checks, show the branch, commit SHA, scope, file and line counts, risks
-   and test results. Ask in chat whether to merge this revision into `master`
-   or open a PR for review. Recommend a PR for changes spanning components,
-   architecture, data formats or important user flows. Avoid a PR per minor fix.
-4. Wait for the choice. If the user chooses review, open a focused PR with
-   verification steps, share its link and leave it open. The user can merge it
-   or explicitly authorize the coordinator to merge it later. If repository
-   rules require a PR, explain that and follow them.
-5. Before updating local or remote `master`, verify explicit merge approval
-   for this branch and SHA, recheck the diff against the latest base and require
-   passing relevant checks, including required CI. Ask again if the head or
-   reviewed changes differ. Never treat an earlier stage plan, silence, a timer
-   or successful checks as approval. Never schedule automatic merges.
-6. After a merge, or on resume after a manual merge, fetch and verify inclusion
-   in `origin/master` by ancestry or the merged PR and its exact head SHA.
-   Fast-forward local `master` when safe. Delete only the task branch locally
-   and on the remote after confirming neither copy has extra work and no
-   dependent PR or active worktree needs it. Switch away only in a clean,
-   idle worktree. Never force deletion. Report skipped cleanup and the reason.
-7. Record the branch, SHA, checks, user decision, PR link if any, merge and
-   cleanup status in `.orca/progress.md`. Put pending decisions in the handoff.
+1. Start from a freshly fetched `origin/master`. One branch holds one stage or one independent change.
+   Separate the steps with commits that each pass the checks. If work depends on a pending change, wait for its merge.
+2. Keep the diff reviewable. Split a stage into several PRs when parts are useful alone. Keep tests with the implementation.
+   Leave out unrelated formatting.
+3. After the checks, show the branch, SHA, scope, risks and test results. Ask whether to merge or open a PR.
+   Recommend a PR for changes spanning components, architecture, data formats or important user flows.
+4. The user can merge the PR or authorize the merge explicitly.
+5. Before changing `master`, verify the approval for this branch and SHA, the diff against the latest base and green CI.
+   Ask again if anything changed. Silence, a timer, an earlier plan or passing checks are not approval.
+6. After a merge, or on resume, fetch and verify inclusion in `origin/master` by ancestry or by the merged PR with the exact reviewed
+   head SHA. Work only in a clean, idle worktree. Fast-forward local `master`, then delete the
+   task branch locally and on the remote if neither copy has extra work and no PR or worktree needs it.
+   Never force deletion. Report skipped cleanup and the reason.
+
+In Orca work the coordinator may also push task branches without asking, and records the branch, SHA, checks, decision, PR link
+and cleanup in `.orca/progress.md`.
 
 ## Saving and resuming
 
-The coordinator keeps four local files as described in [AGENTS.md](../../AGENTS.md).
+The coordinating chat owns four local files. Keep them private and short, without credentials or personal data:
+
+- `.orca/current-task.md`: objective and acceptance criteria, or a link to the spec.
+- `.orca/progress.md`: completed steps, changed paths and actual test results.
+- `.orca/decisions.md`: decisions and reasons.
+- `.orca/handoff.md`: owner, status, blockers and next action. Update it last.
+
 Create missing files at the start. Give every entry a task ID and an update time.
 Save the initial state, then update it after each stage and before a handover, pause or completion.
 Mark a finished task as completed. Do not overwrite someone else's unfinished task.

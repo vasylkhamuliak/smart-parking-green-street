@@ -1,8 +1,21 @@
 import type { NextConfig } from 'next';
 
+// The content security policy is in src/proxy.ts, because it needs a new nonce for every page.
+const securityHeaders = Object.entries({
+  'X-Content-Type-Options': 'nosniff',
+  // Addresses contain yard ids, which other sites must not see.
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+}).map(([key, value]) => ({ key, value }));
+
 const config: NextConfig = {
   output: 'standalone',
   devIndicators: false,
+  poweredByHeader: false,
+  headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   // The repository has its own AGENTS.md, so Next.js must not write another one.
   agentRules: false,
   experimental: { agentUpgrade: false },

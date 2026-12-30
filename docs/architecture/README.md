@@ -29,6 +29,8 @@ graph LR
 | [0005](decisions/0005-language-as-client-state.md) | Keep the interface language in client state |
 | [0006](decisions/0006-hosting.md) | Host the whole application on AWS and keep the domain where it is |
 
+The [threat model](threat-model.md) lists what is protected, the entry points and the known gaps.
+
 ## Coordinates
 
 Coordinates and sizes are in metres. x grows to the right and y grows down.

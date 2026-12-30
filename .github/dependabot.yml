@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # The client, the adapter and the command line tool must have the same version.
+      prisma:
+        patterns: [prisma, '@prisma/*']
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions

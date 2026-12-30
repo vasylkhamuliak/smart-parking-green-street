@@ -1,3 +1,39 @@
+/* Each color holds its light and dark value. DESIGN.md explains the roles. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#eff1f3, #14171a);
+  --surface: light-dark(#ffffff, #1d2125);
+  --soft: light-dark(#f4f5f7, #282d33);
+  --hover: light-dark(#e9edf1, #30363d);
+  --rule: light-dark(#dde1e5, #383f47);
+  --ink: light-dark(#21262d, #e6e9ec);
+  --muted: light-dark(#59616c, #a3acb6);
+  --accent: light-dark(#165ecc, #7fb2ff);
+  --on: light-dark(#ffffff, #0b1a30);
+  --tint: light-dark(#e5efff, #22365a);
+  --error: light-dark(#ad2c22, #ff9a8f);
+  --ground: light-dark(#fdfefe, #23282d);
+  --line: light-dark(#444e57, #a9b4be);
+  --grid: light-dark(#c8cdd3, #444c55);
+  --mass: light-dark(#d4d9de, #3a424a);
+  --zone: light-dark(#64778818, #8fa6bd1f);
+  --paint: light-dark(#f8fafc, #d5dae0);
+  --shell: light-dark(#3a454e, #0e1114);
+  --glass: light-dark(#758593, #56636f);
+  --heading: light-dark(#283135, #14181c);
+  --scrim: light-dark(#1018214d, #00000080);
+  --shadow: light-dark(#1a24300c, #00000040);
+  --radius: 6px;
+  --panel: 292px;
+  --tap: 34px;
+  background: var(--surface);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
 * {
   box-sizing: border-box;
 }
@@ -17,29 +53,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 main {
-  --paper: #eff1f3;
-  --surface: #fff;
-  --soft: #f4f5f7;
-  --hover: #e9edf1;
-  --rule: #dde1e5;
-  --ink: #21262d;
-  --muted: #59616c;
-  --accent: #165ecc;
-  --on: #fff;
-  --tint: #e5efff;
-  --error: #ad2c22;
-  --ground: #fdfefe;
-  --line: #444e57;
-  --grid: #c8cdd3;
-  --mass: #d4d9de;
-  --zone: #64778818;
-  --paint: #f8fafc;
-  --shell: #3a454e;
-  --glass: #758593;
-  --heading: #283135;
-  --radius: 6px;
-  --panel: 292px;
-  --tap: 34px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -136,6 +149,9 @@ p {
 h3 {
   font-weight: 500;
 }
+a {
+  color: var(--accent);
+}
 p {
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -208,6 +224,27 @@ header > strong {
 .language {
   font-size: 13px;
   color: var(--muted);
+}
+.theme {
+  color: var(--muted);
+}
+.theme span {
+  display: flex;
+}
+.theme .to-light,
+:root[data-theme='dark'] .theme .to-dark {
+  display: none;
+}
+:root[data-theme='dark'] .theme .to-light {
+  display: flex;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme .to-dark {
+    display: none;
+  }
+  :root:not([data-theme='light']) .theme .to-light {
+    display: flex;
+  }
 }
 .object-list small {
   display: block;
@@ -325,7 +362,7 @@ header > strong {
   border: 1px solid var(--rule);
   border-radius: calc(var(--radius) + 3px);
   background: var(--surface);
-  box-shadow: 0 2px 5px #1a24300c;
+  box-shadow: 0 2px 5px var(--shadow);
 }
 .tools {
   position: relative;
@@ -593,7 +630,7 @@ dialog {
 }
 dialog::backdrop,
 .busy {
-  background: #1018214d;
+  background: var(--scrim);
 }
 .dialog-body {
   padding: 18px 22px 22px;
@@ -637,8 +674,10 @@ form button.primary {
 .busy {
   position: absolute;
   inset: 0;
-  color: var(--surface);
   z-index: 5;
+}
+.busy span {
+  padding: 8px 14px;
 }
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):not(.primary):hover {
@@ -672,7 +711,7 @@ form button.primary {
   }
 }
 @media (pointer: coarse), (max-width: 760px) {
-  main {
+  :root {
     --tap: 44px;
   }
   .tools > button,
@@ -867,6 +906,9 @@ form button.primary {
   }
 }
 @media (max-width: 370px) {
+  header button {
+    min-width: 36px;
+  }
   .yard-name {
     padding: 0;
   }

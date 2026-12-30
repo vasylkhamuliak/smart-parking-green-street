@@ -1,13 +1,13 @@
 # Design
 
 The only source of colors, type, radii and spacing for the interface. The tokens live in
-[style.css](apps/web/src/app/style.css) as CSS variables on `main`. Change a value there and here together.
+[style.css](apps/web/src/app/style.css) as CSS variables on `:root`. Change a value there and here together.
 
 ## Character
 
 The interface is an architectural plan. Buildings are hatched masses, driving lanes are empty space, and cars are drawn
 to scale from above. Fine dimension lines stand outside the boundary, as on a drawing. The panels around the map stay
-quiet: white surfaces, hairlines and one blue accent.
+quiet: plain surfaces, hairlines and one blue accent.
 
 The plan was chosen from three directions compared on the same yard. A softer illustrated yard and a dark technical
 drawing were removed. The plan shows exact geometry best, and its light ground works outdoors.
@@ -16,39 +16,51 @@ the only signal.
 
 ## Colors
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--paper` | `#eff1f3` | Around the yard |
-| `--surface` | `#ffffff` | Header, panels, dialogs |
-| `--soft` | `#f4f5f7` | Field background, selected tab |
-| `--hover` | `#e9edf1` | Button under the pointer |
-| `--rule` | `#dde1e5` | Hairlines and borders |
-| `--ink` | `#21262d` | Main text, 15:1 on a surface |
-| `--muted` | `#59616c` | Secondary text, at least 5.3:1 on every surface above |
-| `--accent` | `#165ecc` | Main action, selection, focus. 6:1 on a surface |
-| `--on` | `#ffffff` | Text on the accent |
-| `--tint` | `#e5efff` | Active tool |
-| `--error` | `#ad2c22` | Errors and deletion, always with text or an icon |
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--paper` | `#eff1f3` | `#14171a` | Around the yard |
+| `--surface` | `#ffffff` | `#1d2125` | Header, panels, dialogs |
+| `--soft` | `#f4f5f7` | `#282d33` | Field background, selected tab |
+| `--hover` | `#e9edf1` | `#30363d` | Button under the pointer |
+| `--rule` | `#dde1e5` | `#383f47` | Hairlines and borders |
+| `--ink` | `#21262d` | `#e6e9ec` | Main text, at least 9:1 on every surface above |
+| `--muted` | `#59616c` | `#a3acb6` | Secondary text, at least 4.5:1 on every surface above |
+| `--accent` | `#165ecc` | `#7fb2ff` | Main action, selection, focus. At least 4.5:1 on a surface |
+| `--on` | `#ffffff` | `#0b1a30` | Text on the accent |
+| `--tint` | `#e5efff` | `#22365a` | Active tool |
+| `--scrim` | `#101821` at 30% | black at 50% | Behind dialogs and while a yard loads |
+| `--shadow` | `#1a2430` at 5% | black at 25% | Under elements that float over the map |
+| `--error` | `#ad2c22` | `#ff9a8f` | Errors and deletion, always with text or an icon |
 
 Map only:
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--ground` | `#fdfefe` | Inside the boundary |
-| `--grid` | `#c8cdd3` | Grid dots, decoration without meaning |
-| `--line` | `#444e57` | Outlines, dimensions, hatching |
-| `--mass` | `#d4d9de` | Buildings, trees and other obstacles |
-| `--zone` | `#647788` at 9% | Allowed parking |
-| `--paint`, `--shell`, `--glass`, `--heading` | `#f8fafc`, `#3a454e`, `#758593`, `#283135` | Car body, outline, windows, direction mark |
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--ground` | `#fdfefe` | `#23282d` | Inside the boundary |
+| `--grid` | `#c8cdd3` | `#444c55` | Grid dots, decoration without meaning |
+| `--line` | `#444e57` | `#a9b4be` | Outlines, dimensions, hatching |
+| `--mass` | `#d4d9de` | `#3a424a` | Buildings, trees and other obstacles |
+| `--zone` | `#647788` at 9% | `#8fa6bd` at 12% | Allowed parking |
+| `--paint` | `#f8fafc` | `#d5dae0` | Car body |
+| `--shell` | `#3a454e` | `#0e1114` | Car outline |
+| `--glass` | `#758593` | `#56636f` | Car windows |
+| `--heading` | `#283135` | `#14181c` | Direction mark on a car |
 
 Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
 residents' map in stage 02. Do not reuse the accent for them.
 
 ## Themes
 
-The values above are the light theme, the only one today. Stage 00.5 adds a dark theme of the same plan and a switch.
-The dark values will be chosen by the owner from two or three versions and recorded here. Until then, use the tokens and
-add no fixed colors to components, so that a second set of values is enough.
+Each token holds its light and dark value in `light-dark()`, so components never ask which theme is on.
+Do not add fixed colors to components: `make check` fails on them, and also on a pair of tokens with too little contrast.
+
+The dark theme is the same plan at night. The yard is lighter than its surroundings, buildings are lighter than the yard,
+and cars are the brightest objects. The owner chose it from three versions on the same yard. A blue technical drawing with
+an amber accent made cars less visible, and a lighter grey yard with dark buildings was too bright at night.
+
+The page follows the system setting until the user chooses the other theme in the header. The rules are in the
+[spec](docs/specs/themes.md). The browser bar has the color of `--surface`, repeated in
+[theme.ts](apps/web/src/theme/theme.ts), because it cannot read a CSS variable.
 
 ## Type
 
@@ -72,7 +84,7 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 - Space: 4 px between buttons in a bar, 10 px between paired fields, 14 px between blocks, 18 px inside a panel, 22 px inside a dialog.
 - The side panel is 292 px wide. Below 760 px it becomes a bottom sheet of up to 48% of the screen height.
 - Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
-- Hairlines separate areas. Only elements over the map have a shadow: `0 2px 5px` at 5%.
+- Hairlines separate areas. Only elements over the map have a shadow: `0 2px 5px` in `--shadow`.
 
 ## Map symbols
 

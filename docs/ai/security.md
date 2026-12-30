@@ -5,8 +5,8 @@ critical or high finding is open. No scan proves that vulnerabilities are absent
 
 ## Check at the end of a stage
 
-1. **Threats.** Update the threat model with new data, roles and entry points. The last task of each stage lists what to try.
-2. **Automated checks.** Stage 00.6 adds dependency, static code, secret and container image checks to CI. All must pass.
+1. **Threats.** Update the [threat model](../architecture/threat-model.md) with new data, roles and entry points. The last task of each stage lists what to try.
+2. **Automated checks.** CI checks dependencies, code (CodeQL) and container images, and GitHub looks for secrets. All must pass.
 3. **Tests.** Permission rules get API tests: another yard, another person's car, no session, a wrong role, a repeated request.
 4. **Model scan.** Commit the stage in its branch and scan the diff in a new session that did not write the code. Give the
    scan the threat model. Settings are below.
@@ -30,32 +30,9 @@ subscription quota. Run `make ai-status` first and follow the limits in the [wor
 | When Claude quota is low | Claude Sonnet 5.6, high | The same Claude plugin, chosen with `/model` |
 | Small diff between stages | The current model | `/security-review` |
 
-Neither plugin is installed yet. That is part of stage 00.6. On macOS the Claude plugin runs inside a session only.
-
-## Why Opus 5.6
-
-Reviewed on 30 December 2026. Check again when a new model generation appears.
-
-| Model | CVE Rediscovery, Anthropic | Recall / precision with source code, Escape |
-| --- | --- | --- |
-| Claude Opus 5.6 | 91.2% | 72.3% / 100% in Claude Code, 87.2% / 96.0% in Escape's own tool |
-| Claude Mythos 5.2 | 91.0% | 57.4% / 100% in Claude Code |
-| Claude Sonnet 5.6 | 85.6% | not tested |
-| Claude Opus 5.5 | 81.2% | 78.7% / 97.8% in Escape's own tool |
-| GPT-6 Sol Daybreak | not in this table | 38.3% / 92.5% in Codex, 83.0% / 89.3% in Escape's own tool |
-| GPT-6.3 Astra | not in this table | not tested |
-
-Sources: [Anthropic](https://www.anthropic.com/news/claude-opus-5-6-and-sonnet-5-6) and
-[Escape](https://escape.tech/benchmarks), updated on 23 December 2026.
-
-- Opus 5.6 has the best combined score (F1) in Escape's test, both overall and among the vendors' own tools.
-  Mythos 5.2 is limited to verified organizations.
-- Qwen4 Max finds slightly more in Escape's tool, 89.4% at 91.4% precision. It would need another provider and tool.
-- The tool matters as much as the model: the same model finds very different shares in different tools.
-- Anthropic measured its models with safeguards switched off. In normal use, requests that look like an attack can be passed to an
-  earlier model. Ask for a review of our own code, not for working exploits, and check which model answered.
-- Neither source tested the two plugins, and Escape did not test Astra. Astra is the second opinion because it comes from another
-  vendor and already reviews this project. The comparison in stage 00.6 will confirm or change this choice.
+The reasons are in [model research](model-research.md). On macOS the Claude plugin runs inside a session only. It adds about 1,900 tokens to
+every session, so switch it off between scans: `claude plugin disable claude-security@claude-plugins-official`, then `enable` before the next one.
+Its report goes to a `CLAUDE-SECURITY-*` directory, which Git ignores. The Codex plugin is not installed yet.
 
 ## Rules
 

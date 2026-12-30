@@ -16,6 +16,16 @@ export class ApiErrorFilter implements ExceptionFilter {
   }
 }
 
+/** Responses are data: a browser must not guess another type, show them as a page or keep them in a cache. */
+export function securityHeaders(_request: Request, response: Response, next: NextFunction): void {
+  response.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Cache-Control': 'no-store',
+  });
+  next();
+}
+
 /** For errors raised outside Nest handlers, such as by the body parser. */
 export function errorMiddleware(error: unknown, _request: Request, response: Response, _next: NextFunction): void {
   sendError(error, response);
