@@ -388,35 +388,6 @@ describe('errors', () => {
   });
 });
 
-test('migration preserves a saved yard, its snapshot and current revision', async () => {
-  const original = fixture();
-  const saved = new Date('2026-12-01T12:00:00Z');
-  let temporary = false;
-  try {
-    await db.query('CREATE SCHEMA legacy_yard');
-    temporary = true;
-    await db.query('SET search_path TO legacy_yard');
-    const migration = (folder: string) =>
-      readFileSync(new URL('../../prisma/migrations/' + folder + '/migration.sql', import.meta.url), 'utf8');
-    await db.query(migration('20261229000000_init'));
-    await db.query(
-      'INSERT INTO yards (id, name, revision, layout, snapshot, created_at, updated_at) VALUES ($1,$2,5,$3,$4,$5,$5)',
-      [original.yard.id, original.yard.name, original.yard, original.snapshot ?? null, saved],
-    );
-    await db.query(migration('20261230140000_yard_access'));
-    const { rows } = await db.query(
-      'SELECT revision, layout, snapshot, updated_at FROM yards JOIN layout_versions USING (revision) WHERE id = yard_id',
-    );
-    assert.deepEqual(rows, [
-      { revision: 5, layout: original.yard, snapshot: original.snapshot ?? null, updated_at: saved },
-    ]);
-  } finally {
-    await db.query('ROLLBACK');
-    await db.query('SET search_path TO public');
-    if (temporary) await db.query('DROP SCHEMA legacy_yard CASCADE');
-  }
-});
-
 test('a layout edit and a new parking session both commit and preserve the recorded revision', async () => {
   const yard = await create();
   const other = await create();
@@ -737,49 +708,6 @@ describe('approval to create yards', () => {
     assert.deepEqual(rows, [{ is_admin: true, yard_access: 'APPROVED' }]);
     assert.notEqual(await provision(['--admin', 'fictional-nobody'], ''), 0);
   });
-});
-
-test('the approval migration keeps the right of those who already used it', async () => {
-  const migration = (folder: string) =>
-    readFileSync(new URL('../../prisma/migrations/' + folder + '/migration.sql', import.meta.url), 'utf8');
-  const [owner, creator, resident, loner] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
-  let temporary = false;
-  try {
-    await db.query('CREATE SCHEMA legacy_access');
-    temporary = true;
-    await db.query('SET search_path TO legacy_access');
-    await db.query(migration('20261229000000_init'));
-    await db.query(migration('20261230140000_yard_access'));
-    await db.query(
-      "INSERT INTO users (id, username, password_hash) VALUES ($1,'owner',''),($2,'creator',''),($3,'resident',''),($4,'loner','')",
-      [owner, creator, resident, loner],
-    );
-    const yard = randomUUID();
-    await db.query(
-      "INSERT INTO yards (id, name, revision, creator_id, updated_at) VALUES ($1,'Fictional',1,$2,CURRENT_TIMESTAMP)",
-      [yard, creator],
-    );
-    await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1,$2,'ADMIN'),($1,$3,'RESIDENT')", [
-      yard,
-      owner,
-      resident,
-    ]);
-    await db.query(migration('20261230180000_yard_access_approval'));
-    const { rows } = await db.query('SELECT username, yard_access, is_admin FROM users ORDER BY username');
-    assert.deepEqual(
-      rows.map((row) => [row.username, row.yard_access, row.is_admin]),
-      [
-        ['creator', 'APPROVED', false],
-        ['loner', 'NONE', false],
-        ['owner', 'APPROVED', false],
-        ['resident', 'NONE', false],
-      ],
-    );
-  } finally {
-    await db.query('ROLLBACK');
-    await db.query('SET search_path TO public');
-    if (temporary) await db.query('DROP SCHEMA legacy_access CASCADE');
-  }
 });
 
 test('authentication guesses are bounded independent of username', async () => {

@@ -38,7 +38,7 @@ Follow skill references only when their trigger applies. Explicitly requested sk
 
 English for code, comments, docs, instructions and skills. Update both roadmap languages together.
 UI copy only in `apps/web/src/messages` (Ukrainian and English). See [language](docs/ai/tasks.md#language) for browser tests.
-Next.js in `apps/web`, NestJS and Prisma in `apps/api`, geometry only in `packages/yard`,
+Next.js in `apps/web`, NestJS and Prisma in `apps/api` (migrations with Knex), geometry only in `packages/yard`,
 HTTP types in `packages/shared`. Build in the real app locally first, independent of AWS and Telegram.
 Use [project guidance](docs/ai/tasks.md#project) for architecture, case studies and planning.
 

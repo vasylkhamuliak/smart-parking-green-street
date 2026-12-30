@@ -47,7 +47,7 @@ services:
     <<: *dev
     profiles: ['tools']
     init: true
-    command: ['sh', '-c', 'npm run migrate && npm run build && npm run test:integration']
+    command: ['sh', '-c', 'npm run migrate && npm run schema:check && npm run build && npm run test:integration']
 
   api:
     image: ${SPGS_TEST_IMAGE:-spgs-test}-api

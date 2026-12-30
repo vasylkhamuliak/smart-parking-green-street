@@ -43,6 +43,9 @@ services:
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/prisma:/app/apps/api/prisma:ro
+      - ./apps/api/migrations:/app/apps/api/migrations:ro
+      - ./apps/api/migrate.ts:/app/apps/api/migrate.ts:ro
+      - ./apps/api/migrator.ts:/app/apps/api/migrator.ts:ro
       - ./packages:/app/packages:ro
     depends_on:
       db:
