@@ -46,7 +46,7 @@ It routes to the other design skills and references. If the agent does not suppo
 For a new design, compare two or three options and wait for the user's selection before approving the style.
 Preserve the current style for reviews and local fixes.
 Use the root [DESIGN.md](DESIGN.md) for colors, typography, radii and spacing.
-After stage 00.5, every new screen must work in the light and dark themes.
+Every new screen must work in the light and dark themes. Take colors only from the tokens.
 
 ## Git and review
 
