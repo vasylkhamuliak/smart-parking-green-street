@@ -22,6 +22,7 @@ export const failure = (error: unknown) => {
     case 'invalid_invitation':
     case 'rate_limited':
     case 'forbidden':
+    case 'approval_required':
       return code;
     default:
       return 'internal';

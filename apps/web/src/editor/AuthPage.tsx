@@ -17,11 +17,14 @@ function parseInvitation(link: FormDataEntryValue | null) {
 export function AuthPage({ register = false, yard }: { register?: boolean; yard?: string }) {
   const t = useTranslations('access');
   const app = useTranslations('app');
+  const titles = useTranslations('yards');
   const { account, unavailable, reload } = useAccount();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | null>(null);
+  const [pasting, setPasting] = useState(false);
   useEffect(() => setToken(inviteFromHash(location.hash)), []);
+  const joining = register && (!!token || pasting);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,11 +35,14 @@ export function AuthPage({ register = false, yard }: { register?: boolean; yard?
       password: String(fields.get('password')),
     };
     const invitation = token || parseInvitation(fields.get('invite'));
-    if (register && !invitation) return setError('badLink');
+    if (joining && !invitation) return setError('badLink');
     setBusy(true);
     setError(null);
     try {
-      if (register) {
+      if (register && !joining) {
+        await post('auth/register', credentials);
+        location.replace('/yards');
+      } else if (register) {
         const response = await post('auth/join', { token: invitation, account: account ? null : credentials });
         const { yardId }: { yardId: string } = await response.json();
         location.replace('/yards/' + encodeURIComponent(yardId));
@@ -58,7 +64,13 @@ export function AuthPage({ register = false, yard }: { register?: boolean; yard?
       <section className="start">
         <div className="access-form">
           <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>
-          {register && <p>{t(account ? 'joinAs' : 'registerHint', { username: account?.username ?? '' })}</p>}
+          {register && (
+            <p>
+              {t(!account ? (joining ? 'registerHint' : 'requestHint') : joining ? 'joinAs' : 'signedIn', {
+                username: account?.username ?? '',
+              })}
+            </p>
+          )}
           {register && unavailable ? (
             <div>
               <p role="alert">{t('internal')}</p>
@@ -66,9 +78,13 @@ export function AuthPage({ register = false, yard }: { register?: boolean; yard?
             </div>
           ) : register && account === undefined ? (
             <p role="status">{app('loading')}</p>
+          ) : register && account && !joining ? (
+            <Link className="public-action primary" href="/yards">
+              {titles('title')}
+            </Link>
           ) : (
             <form onSubmit={(event) => void submit(event)}>
-              {register && !token && (
+              {joining && !token && (
                 <label className="field">
                   {t('invitation')}
                   <input name="invite" type="url" autoComplete="off" required />
@@ -103,9 +119,21 @@ export function AuthPage({ register = false, yard }: { register?: boolean; yard?
                 </>
               )}
               <button className="primary" disabled={busy}>
-                {t(register ? (account ? 'join' : 'register') : 'signIn')}
+                {t(joining ? (account ? 'join' : 'register') : register ? 'request' : 'signIn')}
               </button>
             </form>
+          )}
+          {register && !token && (
+            <button
+              className="access-link"
+              type="button"
+              onClick={() => {
+                setPasting(!pasting);
+                setError(null);
+              }}
+            >
+              {t(pasting ? 'noInvite' : 'haveInvite')}
+            </button>
           )}
           {busy && <p role="status">{app('loading')}</p>}
           {error && <p role="alert">{t(error)}</p>}

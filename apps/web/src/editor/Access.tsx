@@ -5,6 +5,7 @@ import { UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Account, InvitationLink } from '@spgs/shared';
 import { Dialog } from './Dialogs';
+import { ApprovalStatus } from './ApprovalStatus';
 import { Workspace } from './Workspace';
 import { failure, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
@@ -38,6 +39,9 @@ export function Access({ id }: { id?: string }) {
     return (
       <Workspace
         {...(id && { id })}
+        blocked={
+          account.yardAccess === 'APPROVED' ? null : <ApprovalStatus state={account.yardAccess} reload={reload} />
+        }
         accountMenu={(yardId, canLeave) => (
           <AccountMenu
             account={account}

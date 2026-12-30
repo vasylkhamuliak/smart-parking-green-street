@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
@@ -25,8 +26,11 @@ type Failure = 'notFound' | 'failed' | 'unreadable' | Issue[];
 export function Workspace({
   id,
   accountMenu,
+  blocked,
 }: {
   id?: string;
+  /** Shown instead of the ways to create a yard, to an account without that right. */
+  blocked: ReactNode;
   accountMenu: (yardId: string, canLeave: () => boolean) => ReactNode;
 }) {
   const t = useTranslations();
@@ -175,7 +179,10 @@ export function Workspace({
       ) : (
         <>
           <header>
-            <strong>{'Green Street'}</strong>
+            <Link className="brand" href="/">
+              {'Green Street'}
+            </Link>
+            <div className="spacer" />
             <ThemeSwitch />
             <LanguageSwitch />
             {accountMenu('', guard)}
@@ -185,8 +192,8 @@ export function Workspace({
               <p role="status">{t('app.loading')}</p>
             ) : (
               <div>
-                <h1>{t(loadFailed ? 'yards.title' : 'start.first')}</h1>
-                <Start {...actions} />
+                <h1>{t(loadFailed || blocked ? 'yards.title' : 'start.first')}</h1>
+                {blocked ?? <Start {...actions} />}
                 {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
               </div>
             )}
@@ -213,6 +220,7 @@ export function Workspace({
       {modal === 'list' && (
         <Yards
           {...actions}
+          blocked={blocked}
           id={current}
           close={() => show(null)}
           open={(id) => {

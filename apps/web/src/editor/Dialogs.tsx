@@ -65,8 +65,10 @@ export function Yards({
   open,
   id,
   close,
+  blocked,
   ...actions
 }: Actions & {
+  blocked: ReactNode;
   open: (id: string) => void;
   id: string;
   close: () => void;
@@ -103,7 +105,7 @@ export function Yards({
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <Dialog title={t('yards.title')} close={close}>
-      <Start {...actions} />
+      {blocked ?? <Start {...actions} />}
       <div className="object-list">
         {error ? (
           <p role="alert">{t('yards.failed')}</p>

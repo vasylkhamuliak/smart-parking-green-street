@@ -724,6 +724,11 @@ dialog::backdrop,
 .access-form > button {
   margin-top: 10px;
 }
+.approval {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .dialog-body h2 {
   font-size: 18px;
 }

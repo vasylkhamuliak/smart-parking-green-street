@@ -1,4 +1,5 @@
 import { button, createViaApi, expect, field, invented, open, test, tr } from './support.ts';
+import { appAdminAccount } from './test-stack.ts';
 
 test('an invitation link opens a private yard and sign-out returns to the localized form @phone', async ({
   page,
@@ -69,8 +70,10 @@ test.describe('public pages', () => {
     await expect(page.getByRole('img', { name: tr('План вигаданого Липового двору') })).toBeVisible();
     await page.getByRole('link', { name: tr('Зареєструватися'), exact: true }).click();
     await expect(page).toHaveURL('/register');
-    await expect(field(page, 'Посилання-запрошення')).toBeVisible();
     await expect(field(page, 'Ім’я користувача')).toBeVisible();
+    await expect(field(page, 'Посилання-запрошення')).toHaveCount(0);
+    await button(page, 'У мене є запрошення').click();
+    await expect(field(page, 'Посилання-запрошення')).toBeVisible();
     await page.getByRole('link', { name: tr('Увійти зі своїм обліковим записом') }).click();
     await expect(page).toHaveURL('/login');
     await expect(page.getByRole('heading', { name: tr('Увійти') })).toBeVisible();
@@ -83,5 +86,39 @@ test.describe('public pages', () => {
     await name.press('Enter');
     await expect(button(page, 'На головну')).toHaveText('Демо');
     await expect(button(page, 'Зберегти')).toHaveCount(0);
+  });
+
+  test('a new account waits for approval before it can create a yard @phone', async ({ page, playwright, baseURL }) => {
+    const username = 'fiction-' + crypto.randomUUID().slice(0, 8);
+    await page.goto('/register');
+    await field(page, 'Ім’я користувача').fill(username);
+    await page.getByLabel(tr('Пароль'), { exact: true }).fill('fictional-applicant-password');
+    await button(page, 'Подати заявку').click();
+    await expect(page).toHaveURL('/yards');
+    await expect(page.getByText(tr('Заявка чекає на погодження'))).toBeVisible();
+    await expect(button(page, 'Створити двір')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Green Street' }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('link', { name: tr('Увійти'), exact: true })).toHaveCount(0);
+
+    const admin = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { Origin: baseURL! } });
+    try {
+      expect((await admin.post('/api/auth/sign-in', { data: appAdminAccount })).status()).toBe(200);
+      let after = '';
+      let id: string | undefined;
+      do {
+        const found = await (await admin.get('/api/admin/requests' + after)).json();
+        id = found.items.find((item: { username: string }) => item.username === username)?.id;
+        after = '?after=' + found.nextAfter;
+        if (!id) expect(found.nextAfter).not.toBeNull();
+      } while (!id);
+      expect((await admin.put('/api/admin/requests/' + id, { data: { status: 'APPROVED' } })).status()).toBe(200);
+    } finally {
+      await admin.dispose();
+    }
+
+    await page.getByRole('link', { name: tr('Двори'), exact: true }).click();
+    await expect(button(page, 'Створити двір')).toBeVisible();
   });
 });

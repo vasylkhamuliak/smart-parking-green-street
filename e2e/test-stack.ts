@@ -10,3 +10,5 @@ export async function requireTestStack(baseURL: string): Promise<void> {
 export const testAccount = { username: 'fixture-admin', password: 'fictional-test-password' };
 /** Has no other yards, so no other test can change which of its yards is the latest. */
 export const recentAccount = { ...testAccount, username: 'fixture-recent' };
+/** Decides access requests and is a member of no yard. */
+export const appAdminAccount = { ...testAccount, username: 'fixture-app-admin' };
