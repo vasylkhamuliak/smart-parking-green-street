@@ -8,6 +8,10 @@ API_TEST_COMPOSE := docker compose -p spgs-test-api -f compose.test.yaml
 ai-status:
 	@./scripts/ai-status.sh
 
+.PHONY: ai-brief
+ai-brief:
+	@./scripts/ai-status.sh --brief
+
 # Manual full diagnostic, only on an explicit request; not a routine stage check. Reports stay ignored.
 .PHONY: security-scan
 security-scan:
