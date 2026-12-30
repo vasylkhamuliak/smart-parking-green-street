@@ -859,7 +859,8 @@ dialog::backdrop,
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.showcase h1 {
+/* Outweighs the centered heading of the other narrow start screens. */
+.start .showcase h1 {
   text-align: left;
 }
 .showcase p {
