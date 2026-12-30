@@ -846,11 +846,13 @@ dialog::backdrop,
 .showcase-content {
   grid-area: content;
   width: min(100%, 400px);
+  /* The heading is sized by its column, so a long word stays whole. */
+  container-type: inline-size;
 }
 .showcase h1,
 .showcase .approval h2 {
   margin: 0 0 12px;
-  font-size: clamp(28px, 8vw, 48px);
+  font-size: clamp(28px, 10.5cqi, 48px);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.02em;
