@@ -161,6 +161,10 @@ test.describe('public pages', () => {
 
       await admin.getByRole('link', { name: 'Green Street' }).click();
       await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
+      await button(admin, 'Обліковий запис').click();
+      await button(admin, 'Вийти').click();
+      await expect(admin).toHaveURL('/');
+      await expect(admin.getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
     } finally {
       await context.close();
     }

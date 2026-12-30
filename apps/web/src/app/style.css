@@ -660,6 +660,20 @@ dialog::backdrop,
   flex: none;
   color: var(--ink);
 }
+.account-button {
+  gap: 8px;
+}
+.account-button span {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .account-button span {
+    display: none;
+  }
+}
 .brand {
   margin-right: auto;
   color: var(--ink);

@@ -28,7 +28,7 @@ export function Admin() {
 
   return (
     <main>
-      <PublicHeader />
+      <PublicHeader account={account} />
       <section className="admin">
         {account?.appAdmin ? (
           <div>

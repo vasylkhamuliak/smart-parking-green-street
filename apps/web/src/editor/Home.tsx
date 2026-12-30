@@ -17,7 +17,7 @@ export function Home() {
 
   return (
     <main>
-      <PublicHeader />
+      <PublicHeader account={account} />
       <section className="start welcome">
         <div className="home">
           <div className="home-copy">
