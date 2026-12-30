@@ -32,7 +32,15 @@ subscription quota. Run `make ai-status` first and follow the limits in the [wor
 
 The reasons are in [model research](model-research.md). On macOS the Claude plugin runs inside a session only. It adds about 1,900 tokens to
 every session, so switch it off between scans: `claude plugin disable claude-security@claude-plugins-official`, then `enable` before the next one.
-Its report goes to a `CLAUDE-SECURITY-*` directory, which Git ignores. The Codex plugin is not installed yet.
+Its report goes to a `CLAUDE-SECURITY-*` directory, which Git ignores.
+
+- The Claude plugin needs the Workflow tool. A chat inside Orca does not have it. Start a separate session there with
+  `claude --model claude-opus-5-6 --effort high --settings '{"enableWorkflows":true}'`.
+- Scan a clean worktree. It has no `private-yard/` and no `.env`, and work in the main directory does not disturb the scan.
+- The Codex Security plugin is installed (0.1.34), but on 30 December 2026 GPT-6.3 Astra declined to scan this project before it read any
+  file. Then try GPT-6.2 Astra and GPT-6.2 Sol with the same request, by the [fallback rule](models.md#decision-order).
+  The plugin names [Daybreak access](https://chatgpt.com/cyber) as the official program for security work. Whether it changes the
+  answer is not tested. If every version declines, report the second opinion as missing.
 
 ## Rules
 

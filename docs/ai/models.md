@@ -36,6 +36,10 @@ The [security guide](security.md) explains the last two rows and when the second
    IDs above were listed locally. Verify effort support before requesting it.
    If a model is missing, prefer Sonnet 5.6 or GPT-6 Sol on an eligible provider.
    Report substitutions. If an explicit model test cannot run, report it as blocked.
+   If a model refuses, fails or gives a poor result, try other versions, one at a time: first the nearest
+   version of the same family, then another family of the same provider, then the other provider.
+   Give each the same honest task. Never hide its purpose or reword it to get past a refusal.
+   Stop after three models. Record for each the exact ID, the effort and why it did not work.
 4. Use the installed orchestration skill. When the user authorizes the named models,
    pass the exact ID with `--model` and supported level with `--effort` to
    `orca orchestration worker-start`. Omit effort for default. If the skill requires
