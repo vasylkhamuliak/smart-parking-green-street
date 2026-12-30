@@ -76,3 +76,18 @@ Reply in Ukrainian unless asked otherwise. Briefly explain important decisions.
 
 Only on request. The coordinator reads the [workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the
 `.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.
+
+## Quota reserve and handover
+
+- Run `make ai-status` at session start, before every substantial step or scan, before delegation, and after each completed step.
+  During long work, check at least every 15 minutes. For a long-running command, use bounded waits so you can check while it runs.
+- Read the remaining percentage of the five-hour/session window, weekly window and any model-specific window; use the smallest.
+  At 30% remaining, shrink the next step and identify a safe stopping point. At 20% or less, finish only the smallest safe
+  checkpoint and pause. Reserve the remaining 15–20% for saving state, stopping owned processes and coordinating handover.
+- Re-run `make ai-status` before handover and compare providers and reset times. Choose a model with more than 20% in every relevant window.
+  In user-authorized autonomous Orca work, hand over automatically through Orca and verify its delivery receipt; otherwise propose
+  delegation and wait for the user's choice. Switching models on the same provider may not restore quota.
+- Save the objective, branch and SHA, changed paths, decisions, checks, blockers and next action without secrets or transcripts.
+  In Orca work update the four checkpoint files from the workflow, with `.orca/handoff.md` last. A worker reports to its coordinator.
+- If quota data fails or belongs to another account, retry once and report it as unknown. Save state and pause rather than assuming
+  unlimited quota. If neither provider has a reserve, report the reset time. Instructions cannot guarantee automatic recovery after exhaustion.

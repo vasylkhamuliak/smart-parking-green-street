@@ -24,7 +24,7 @@ The [security guide](security.md) explains the last two rows and when the second
 
 1. Follow the [workflow](workflow.md) for quota checks, recovery and checkpoints.
    Run `make ai-status` before significant stages. Use the smallest relevant remaining
-   percentage. A provider below 20% is ineligible for new implementation work.
+   percentage. A provider at or below 20% is ineligible for new implementation work or scans.
    Switching models within the same subscription may share the same limit.
    If Claude is low, use Codex Sol medium for routine implementation. If Codex
    is low, use Sonnet medium for frontend or high for difficult tasks. When
@@ -50,5 +50,5 @@ The [security guide](security.md) explains the last two rows and when the second
    evidence unknown. Verify files and checks. A simulated quota decision does
    not prove automatic recovery from a real provider limit.
 
-Use Sonnet 5.6 at medium effort as the coordinator when Claude's smallest remaining window is 20-39%, or for a stage with
+Use Sonnet 5.6 at medium effort as the coordinator when Claude's smallest remaining window is 21-39%, or for a stage with
 one worker and a clear specification. The reasons and benchmarks are in [model research](model-research.md).
