@@ -1,13 +1,30 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: [/, /tools/lint]
+    directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Prisma 8 needs its own migration, and the client must have the same major version as the tool.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
     groups:
       # The client, the adapter and the command line tool must have the same version.
       prisma:
         patterns: [prisma, '@prisma/*']
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /tools/lint
+    schedule:
+      interval: monthly
+    ignore:
+      # typescript-eslint does not accept TypeScript 7 yet. This folder exists to keep version 6 for it.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+    groups:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
