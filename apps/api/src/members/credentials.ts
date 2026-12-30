@@ -15,7 +15,7 @@ const EMAIL = /^[^\s@\p{C}]+@[^\s@\p{C}]+\.[^\s@\p{C}]+$/u;
 const isEmail = (value: string) => value.length <= 254 && EMAIL.test(value);
 
 function readPassword(password: unknown): string {
-  if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 128) {
+  if (typeof password !== 'string' || password.length < 10 || Buffer.byteLength(password) > 128) {
     throw invalid('Invalid password length');
   }
   return password;

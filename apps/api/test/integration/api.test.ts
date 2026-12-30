@@ -685,11 +685,17 @@ describe('approval to create yards', () => {
       { ...valid, email: 'fictional @example.test' },
       { ...valid, email: 'x'.repeat(250) + '@example.test' },
       { ...valid, password: 'short' },
+      { ...valid, password: '123456789' },
       { username: 'fictional-invalid', password },
     ]) {
       assert.equal((await send('POST', '/auth/register', wrong, '')).status, 400, JSON.stringify(wrong));
     }
     assert.equal((await db.query("SELECT 1 FROM users WHERE username LIKE 'fictional-invalid%'")).rowCount, 0);
+  });
+
+  test('ten characters are enough for a password', async () => {
+    const short = { ...registration('fictional-ten'), password: '1234567890' };
+    assert.equal((await send('POST', '/auth/register', short, '')).status, 201);
   });
 
   test('a taken email is refused and the queue is bounded', async () => {

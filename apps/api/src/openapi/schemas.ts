@@ -21,7 +21,7 @@ const points = array(point);
 const vehicle = shape({ ...labeled, length: number, width: number }, ['label']);
 const position = shape({ vehicleId: text, center: point, headingDeg: number });
 const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant };
-const password = { ...text, format: 'password', minLength: 12, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
+const password = { ...text, format: 'password', minLength: 10, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
 
 export const schemas = {
   Empty: { type: 'object', additionalProperties: false },

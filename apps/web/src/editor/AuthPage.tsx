@@ -135,7 +135,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
                       type="password"
                       autoComplete={register ? 'new-password' : 'current-password'}
                       required
-                      minLength={12}
+                      minLength={10}
                       maxLength={128}
                     />
                   </label>
