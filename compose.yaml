@@ -41,6 +41,8 @@ services:
       PORT: '3001'
       SPGS_PORT: ${SPGS_PORT:-3080}
       SPGS_ANALYTICS_URL: http://analytics:8000
+      # Lets `make seed` add fictional data. No other environment sets it.
+      SPGS_SEED: allowed
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/prisma:/app/apps/api/prisma:ro
