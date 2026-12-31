@@ -1,4 +1,13 @@
 {
+  "scene3d": {
+    "view": "Yard view",
+    "plan": "Plan",
+    "model": "3D",
+    "loading": "Loading 3D…",
+    "webgl": "WebGL 2 is unavailable. Showing the plan.",
+    "failed": "Could not display 3D. Back to the plan.",
+    "help": "3D yard. Rotate with the arrow keys and zoom with plus and minus."
+  },
   "notFound": {
     "title": "Page not found",
     "text": "Check the address or go back to the yards.",
@@ -83,6 +92,8 @@
     "not_found": "This yard was deleted. You can save a copy.",
     "revision_conflict": "The server already has a newer version of this yard. Loading it discards your local changes.",
     "payload_too_large": "The file is too large. Reduce the number of objects.",
+    "invalid_scene": "Check the yard scene description.",
+    "invalid_photo": "Check the photo format and size.",
     "invalid_yard": "Check the marked errors.",
     "internal": "Could not save. Check the connection.",
     "load": "Load the newer version",

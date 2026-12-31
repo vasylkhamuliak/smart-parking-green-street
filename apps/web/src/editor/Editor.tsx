@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { Check, ChevronDown, CloudOff, Layers, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
-import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
+import { WARNING_LIMIT, parseYardDocument, type YardDocument } from '@spgs/yard';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
 import { Dialog } from './Dialogs';
@@ -28,6 +28,7 @@ import { address } from './view';
 interface Props {
   source: Source;
   guest?: boolean;
+  preview?: { visible: boolean; render: (doc: YardDocument) => ReactNode } | undefined;
   /** Renders the shared controls with what leads to other pages around them. */
   accountMenu: (yardId: string, controls: ReactNode) => ReactNode;
   busy: boolean;
@@ -36,7 +37,7 @@ interface Props {
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, guest = false }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, preview, guest = false }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
@@ -121,7 +122,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
   const back = () => (drawing.length ? send({ type: 'draw', drawing: drawing.slice(0, -1) }) : send({ type: 'undo' }));
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
+      if (preview?.visible || document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
       const command = e.metaKey || e.ctrlKey;
       const input =
         e.target instanceof HTMLInputElement ||
@@ -276,11 +277,12 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           )}
         </div>
       )}
-      <div className="work" inert={busy}>
+      <div className="work" inert={busy || preview?.visible}>
         <Canvas ref={canvas} state={state} send={send} cancel={cancel} />
         <Toolbar state={state} send={send} />
         <Inspector state={state} send={send} jump={jump} />
       </div>
+      {preview?.render(doc)}
       {issues && (
         <Dialog title={t(blocking.length ? 'notices.blocking' : 'notices.title')} close={() => show(false)}>
           <div className="object-list issues">

@@ -45,6 +45,35 @@
   --model-trunk: light-dark(#6d5b4e, #53473f);
   --free: light-dark(#1b7440, #5fd08c);
   --free-fill: light-dark(#d7f0e0, #1f4330);
+  --scene-sky: light-dark(#e6efff, #839edd);
+  --scene-sun: light-dark(#ffe5be, #96b6ff);
+  --scene-bounce: light-dark(#ead7c3, #766a79);
+  --scene-asphalt: light-dark(#858991, #727983);
+  --scene-paving: light-dark(#cbc4b7, #b9b8b2);
+  --scene-grass: light-dark(#91ac62, #6a945f);
+  --scene-concrete: light-dark(#b1b2ae, #b1b2ae);
+  --scene-gravel: light-dark(#b6a891, #b6a891);
+  --scene-soil: light-dark(#937158, #937158);
+  --scene-playground: light-dark(#dfa264, #ce925d);
+  --scene-brick: light-dark(#ba7258, #ba7258);
+  --scene-plaster: light-dark(#e4d4bc, #e4d4bc);
+  --scene-panel: light-dark(#cccac2, #cccac2);
+  --scene-glass: light-dark(#475c70, #263345);
+  --scene-metal: light-dark(#505961, #505961);
+  --scene-roof: light-dark(#737881, #737881);
+  --scene-trim: light-dark(#f2eee3, #c9c6bf);
+  --scene-pane: light-dark(#536a7d, #17243a);
+  --scene-lit: light-dark(#7d98aa, #ffd291);
+  --scene-lamp: light-dark(#fff8de, #ffe3ae);
+  --scene-leaf: light-dark(#75974d, #61855b);
+  --scene-pine: light-dark(#386b51, #31634f);
+  --scene-wood: light-dark(#765138, #765138);
+  --scene-tire: light-dark(#272932, #242833);
+  --scene-silver: light-dark(#b1bcc2, #c1c9ce);
+  --scene-red: light-dark(#a7332c, #c04339);
+  --scene-blue: light-dark(#265481, #386593);
+  --scene-white: light-dark(#f6f5ef, #f6f5ef);
+  --scene-shadow: light-dark(#222733, #080f20);
   --radius: 6px;
   --panel: 292px;
   --tap: 34px;
@@ -2138,4 +2167,74 @@ header:has(> .brand) {
 }
 .parking-own > button:last-child {
   flex: none;
+}
+
+.guest-demo {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.guest-demo header {
+  grid-area: 1/1;
+}
+.guest-demo .work,
+.scene-wrap,
+.view-switch,
+.scene-message {
+  grid-area: 2/1;
+}
+.scene-wrap {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+}
+.scene-wrap[data-ready='false'] {
+  visibility: hidden;
+}
+.yard3d {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.yard3d:active {
+  cursor: grabbing;
+}
+.view-switch,
+.scene-message {
+  place-self: start center;
+  position: relative;
+  z-index: 3;
+  margin-top: 14px;
+}
+.view-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+}
+.view-switch button {
+  min-width: 44px;
+}
+.scene-message {
+  margin: calc(var(--tap) + 32px) 14px 0;
+  padding: 10px 14px;
+}
+
+/* The phone editor already has a horizontal toolbar at the top of the plan. */
+@media (max-width: 760px) {
+  .guest-demo {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .guest-demo .work {
+    grid-area: 4/1;
+  }
+  .scene-wrap {
+    grid-area: 2/1/-1;
+  }
+  .scene-message {
+    grid-area: 3/1;
+    margin-top: 4px;
+  }
 }

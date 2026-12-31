@@ -48,6 +48,40 @@ Map only:
 | `--free` | `#1b7440` | `#5fd08c` | Outline and dot of a free space, at least 3:1 on the ground |
 | `--free-fill` | `#d7f0e0` | `#1f4330` | Fill of a free space |
 
+Live 3D yard materials and lights. Explicit scene wall and roof colors override the material defaults.
+
+| Token | Day | Evening |
+| --- | --- | --- |
+| `--scene-sky` | `#e6efff` | `#839edd` |
+| `--scene-sun` | `#ffe5be` | `#96b6ff` |
+| `--scene-bounce` | `#ead7c3` | `#766a79` |
+| `--scene-asphalt` | `#858991` | `#727983` |
+| `--scene-paving` | `#cbc4b7` | `#b9b8b2` |
+| `--scene-grass` | `#91ac62` | `#6a945f` |
+| `--scene-concrete` | `#b1b2ae` | `#b1b2ae` |
+| `--scene-gravel` | `#b6a891` | `#b6a891` |
+| `--scene-soil` | `#937158` | `#937158` |
+| `--scene-playground` | `#dfa264` | `#ce925d` |
+| `--scene-brick` | `#ba7258` | `#ba7258` |
+| `--scene-plaster` | `#e4d4bc` | `#e4d4bc` |
+| `--scene-panel` | `#cccac2` | `#cccac2` |
+| `--scene-glass` | `#475c70` | `#263345` |
+| `--scene-metal` | `#505961` | `#505961` |
+| `--scene-roof` | `#737881` | `#737881` |
+| `--scene-trim` | `#f2eee3` | `#c9c6bf` |
+| `--scene-pane` | `#536a7d` | `#17243a` |
+| `--scene-lit` | `#7d98aa` | `#ffd291` |
+| `--scene-lamp` | `#fff8de` | `#ffe3ae` |
+| `--scene-leaf` | `#75974d` | `#61855b` |
+| `--scene-pine` | `#386b51` | `#31634f` |
+| `--scene-wood` | `#765138` | `#765138` |
+| `--scene-tire` | `#272932` | `#242833` |
+| `--scene-silver` | `#b1bcc2` | `#c1c9ce` |
+| `--scene-red` | `#a7332c` | `#c04339` |
+| `--scene-blue` | `#265481` | `#386593` |
+| `--scene-white` | `#f6f5ef` | `#f6f5ef` |
+| `--scene-shadow` | `#222733` | `#080f20` |
+
 Home model only:
 
 | Token | Light | Dark |
