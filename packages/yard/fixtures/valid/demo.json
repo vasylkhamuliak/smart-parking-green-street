@@ -97,29 +97,6 @@
     ],
     "obstacles": [
       {
-        "id": "building-1",
-        "kind": "building",
-        "polygon": [
-          {
-            "x": 6,
-            "y": 9.6
-          },
-          {
-            "x": 23.5,
-            "y": 9.6
-          },
-          {
-            "x": 23.5,
-            "y": 16.0
-          },
-          {
-            "x": 6,
-            "y": 16.0
-          }
-        ],
-        "label": "Будинок 2"
-      },
-      {
         "id": "playground-1",
         "kind": "other",
         "polygon": [

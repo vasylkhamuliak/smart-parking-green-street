@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DoorOpen, Fence, Hand, MousePointer2, SquareDashed, SquareParking, Trees } from 'lucide-react';
+import { DoorOpen, Fence, Hand, MousePointer2, Palette, SquareDashed, SquareParking, Trees } from 'lucide-react';
 import { kinds, lists, options, type Tool } from './objects';
 import type { Send, State } from './state';
 import { Dialog } from './Dialogs';
@@ -11,7 +11,7 @@ const groups = {
   obstacles: Trees,
   parkingZones: SquareDashed,
 } as const;
-export function Toolbar({ state, send }: { state: State; send: Send }) {
+export function Toolbar({ state, send, look }: { state: State; send: Send; look: (() => void) | undefined }) {
   const t = useTranslations();
   const [menu, show] = useState<keyof typeof groups | null>(null);
   const busy = state.tool === 'boundary';
@@ -60,6 +60,11 @@ export function Toolbar({ state, send }: { state: State; send: Send }) {
           </button>
         );
       })}
+      {look && (
+        <button aria-label={t('look.title')} title={t('look.title')} disabled={busy} onClick={look}>
+          <Palette />
+        </button>
+      )}
       {menu && (
         <Dialog title={t(`tools.${menu}`)} close={() => show(null)}>
           <div className="object-list">

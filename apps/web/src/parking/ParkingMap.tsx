@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronDown, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
 import {
   CAR_SIZES,
   boundsOf,
@@ -20,6 +20,8 @@ import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from '../editor/AccountButton';
 import { Dialog, useYardPages } from '../editor/Dialogs';
 import { ParkingPlan } from './ParkingPlan';
+import { Stage } from '../scene3d/Stage';
+import { useScene } from '../scene3d/use-scene';
 import { ChooseCar, MarkDetails, YardList, useAge } from './sheets';
 import { useParking, type ParkingError } from './use-parking';
 
@@ -31,6 +33,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
   const t = useTranslations('parking');
   const locale = useLocale();
   const { yard, state, failure, busy, reload, change } = useParking(yardId);
+  const scene = useScene(yardId);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [placing, setPlacing] = useState<{ draft: Draft | null } | null>(null);
   const [error, setError] = useState<ParkingError | null>(null);
@@ -102,7 +105,9 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
     name: t('car', { label: nameOf(mark), age: age(mark.confirmedAt) }),
   }));
   const spaces = places.map((space) => ({ ...space, state: spaceState(space, state.marks) }));
-  const free = spaces.filter((space) => space.state === 'free').length;
+  const free = spaces.filter((space) => space.state === 'free');
+  const taken = spaces.filter((space) => space.state === 'taken').length;
+  const counts = { free: free.length, taken, unknown: spaces.length - free.length - taken };
   const parkedCars = new Set(state.marks.map((mark) => mark.carId));
   // The car that is not in the yard yet comes first.
   const cars = [...state.cars].sort((a, b) => Number(parkedCars.has(a.id)) - Number(parkedCars.has(b.id)));
@@ -129,115 +134,133 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
           {t('offline', { time: new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
       )}
-      <ParkingPlan
+      <Stage
         yard={layout}
-        spaces={spaces}
-        showSpaces={markings}
-        marks={marks}
-        ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
-        placing={!!placing}
-        pick={(target) => {
-          if ('mark' in target) open({ kind: 'mark', id: target.mark });
-          else if ('space' in target) {
-            const { center, headingDeg } = spaces[target.space]!;
-            open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
-          } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
-        }}
-        nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
-      />
-      <section className="parking-panel">
-        {placing ? (
-          <>
-            <p role="status">{blocked ? t('blocked') : t('place')}</p>
-            <div className="row">
-              <button
-                className="outline-btn"
-                aria-label={t('turnLeft')}
-                disabled={!draft}
-                onClick={() => draft && move({ headingDeg: (draft.headingDeg - 15) % 360 })}
-              >
-                <RotateCcw />
-              </button>
-              <button
-                className="outline-btn"
-                aria-label={t('turnRight')}
-                disabled={!draft}
-                onClick={() => draft && move({ headingDeg: (draft.headingDeg + 15) % 360 })}
-              >
-                <RotateCw />
-              </button>
-              <div className="spacer" />
-              <button onClick={() => setPlacing(null)}>{t('cancel')}</button>
-              <button
-                className="primary"
-                disabled={!draft || blocked}
-                onClick={() => draft && open({ kind: 'park', draft })}
-              >
-                {t('parkHere')}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="parking-summary">
-              {spaces.length ? (
-                <p>
-                  <strong>{free}</strong> {t('freeCount', { free, total: spaces.length })}
-                </p>
-              ) : (
-                <p>{t('noSpaces')}</p>
-              )}
-              <ul className="legend">
-                {(['free', 'taken', 'unknown'] as const).map((item) => (
-                  <li key={item} className={item}>
-                    {t(item)}
-                  </li>
+        scene={scene}
+        cars={state.marks}
+        free={free}
+        panel={(switcher) => (
+          <section className="parking-panel">
+            {placing ? (
+              <>
+                <div className="placement-status">
+                  <p role="status">{blocked ? t('blocked') : t('place')}</p>
+                  {switcher}
+                </div>
+                <div className="row">
+                  <button
+                    className="outline-btn"
+                    aria-label={t('turnLeft')}
+                    disabled={!draft}
+                    onClick={() => draft && move({ headingDeg: (draft.headingDeg - 15) % 360 })}
+                  >
+                    <RotateCcw />
+                  </button>
+                  <button
+                    className="outline-btn"
+                    aria-label={t('turnRight')}
+                    disabled={!draft}
+                    onClick={() => draft && move({ headingDeg: (draft.headingDeg + 15) % 360 })}
+                  >
+                    <RotateCw />
+                  </button>
+                  <div className="spacer" />
+                  <button onClick={() => setPlacing(null)}>{t('cancel')}</button>
+                  <button
+                    className="primary"
+                    disabled={!draft || blocked}
+                    onClick={() => draft && open({ kind: 'park', draft })}
+                  >
+                    {t('parkHere')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="parking-summary">
+                  {spaces.length ? (
+                    <p>
+                      <strong>{counts.free}</strong> {t('freeCount', { free: counts.free, total: spaces.length })}
+                    </p>
+                  ) : (
+                    <p>{t('noSpaces')}</p>
+                  )}
+                  {switcher}
+                  <ul className="legend">
+                    {(['free', 'taken', 'unknown'] as const).map((item) => (
+                      <li key={item} className={item}>
+                        {t(item)} <b>{counts[item]}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {own.map((mark) => (
+                  <div key={mark.id} className="parking-own">
+                    <button onClick={() => open({ kind: 'mark', id: mark.id })}>
+                      <span>{nameOf(mark)}</span>
+                      <small>{mark.fresh ? age(mark.confirmedAt) : t('stale')}</small>
+                    </button>
+                    <button
+                      className="outline-btn"
+                      disabled={busy}
+                      onClick={() => void run(`parking/${mark.id}/leave`, {}, () => {})}
+                    >
+                      {t('leave')}
+                    </button>
+                  </div>
                 ))}
-              </ul>
-            </div>
-            {own.map((mark) => (
-              <div key={mark.id} className="parking-own">
-                <button onClick={() => open({ kind: 'mark', id: mark.id })}>
-                  <span>{nameOf(mark)}</span>
-                  <small>{mark.fresh ? age(mark.confirmedAt) : t('stale')}</small>
-                </button>
-                <button
-                  className="outline-btn"
-                  disabled={busy}
-                  onClick={() => void run(`parking/${mark.id}/leave`, {}, () => {})}
-                >
-                  {t('leave')}
-                </button>
-              </div>
-            ))}
-            {error && !sheet && <p role="alert">{t(error)}</p>}
-            <div className="row">
-              {yard.role === 'ADMIN' && <Link href={`/yards/${yardId}/statistics`}>{t('statistics')}</Link>}
-              {spaces.length > 0 && (
-                <button aria-pressed={markings} onClick={() => showMarkings(!markings)}>
-                  {t('spaces')}
-                </button>
-              )}
-              <button onClick={() => open({ kind: 'list' })}>
-                <List />
-                {t('list')}
-              </button>
-              <div className="spacer" />
-              <button
-                className="primary park"
-                onClick={(event) => {
-                  setError(null);
-                  const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
-                  const center = { x: minX + width / 2, y: minY + depth / 2 };
-                  setPlacing({ draft: event.detail === 0 ? draftAt({ center, headingDeg: 0 }) : null });
-                }}
-              >
-                {t('park')}
-              </button>
-            </div>
-          </>
+                {error && !sheet && <p role="alert">{t(error)}</p>}
+                <div className="row">
+                  {yard.role === 'ADMIN' && (
+                    <Link className="access-link" href={`/yards/${yardId}/statistics`}>
+                      {t('statistics')}
+                    </Link>
+                  )}
+                  {spaces.length > 0 && (
+                    <button aria-pressed={markings} onClick={() => showMarkings(!markings)}>
+                      {t('spaces')}
+                    </button>
+                  )}
+                  <button onClick={() => open({ kind: 'list' })}>
+                    <List />
+                    {t('list')}
+                  </button>
+                  <div className="spacer" />
+                  <button
+                    className="primary park"
+                    onClick={(event) => {
+                      setError(null);
+                      const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
+                      const center = { x: minX + width / 2, y: minY + depth / 2 };
+                      setPlacing({ draft: event.detail === 0 ? draftAt({ center, headingDeg: 0 }) : null });
+                    }}
+                  >
+                    {t('park')}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
         )}
-      </section>
+      >
+        <ParkingPlan
+          yard={layout}
+          scene={scene}
+          spaces={spaces}
+          showSpaces={markings}
+          marks={marks}
+          ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
+          placing={!!placing}
+          pick={(target) => {
+            if ('mark' in target) open({ kind: 'mark', id: target.mark });
+            else if ('space' in target) {
+              const { center, headingDeg } = spaces[target.space]!;
+              open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
+            } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
+          }}
+          nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
+        />
+      </Stage>
       {sheet?.kind === 'park' && (
         <ChooseCar
           cars={cars.filter((car) => car.label !== null)}
@@ -303,16 +326,19 @@ function YardSwitch({ yard }: { yard: StoredYard }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => setOpen(true)}>
-        <span>{yard.document.yard.name}</span>
-        <ChevronDown />
-      </button>
-      {open && <YardPicker close={() => setOpen(false)} />}
+      {/* The picker stays outside the heading, so that it does not take the heading's type. */}
+      <h1>
+        <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => setOpen(true)}>
+          <span>{yard.document.yard.name}</span>
+          <ChevronDown />
+        </button>
+      </h1>
+      {open && <YardPicker current={yard.id} close={() => setOpen(false)} />}
     </>
   );
 }
 
-function YardPicker({ close }: { close: () => void }) {
+function YardPicker({ current, close }: { current: string; close: () => void }) {
   const t = useTranslations();
   const { yards, error, after, pending, load } = useYardPages();
   return (
@@ -320,8 +346,14 @@ function YardPicker({ close }: { close: () => void }) {
       <ul className="mark-list">
         {yards?.map((item) => (
           <li key={item.id}>
-            <Link className="access-link" href={'/yards/' + item.id} onClick={close}>
-              {item.name}
+            <Link
+              className="access-link"
+              href={'/yards/' + item.id}
+              aria-current={item.id === current ? 'page' : undefined}
+              onClick={close}
+            >
+              <span>{item.name}</span>
+              {item.id === current ? <Check /> : <ChevronRight />}
             </Link>
           </li>
         ))}
@@ -345,7 +377,7 @@ function Frame({ account, yard, children }: { account: Account; yard?: StoredYar
         <Link className="brand" href="/" aria-label={'Green Street'}>
           <Layers />
         </Link>
-        <h1>{yard && <YardSwitch yard={yard} />}</h1>
+        {yard ? <YardSwitch yard={yard} /> : <h1 />}
         <div className="spacer" />
         {yard?.role === 'ADMIN' && (
           <Link className="access-link" href={`/yards/${yard.id}/edit`} aria-label={t('edit')} title={t('edit')}>

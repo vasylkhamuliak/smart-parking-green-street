@@ -1,3 +1,4 @@
+import { sceneSchema } from '@spgs/yard';
 const text = { type: 'string' };
 const number = { type: 'number' };
 const integer = { type: 'integer' };
@@ -73,6 +74,18 @@ export const schemas = {
     createdAt: instant,
     document: ref('Document'),
     warnings: array(ref('Issue')),
+  }),
+  SceneBody: shape({ scene: sceneSchema() }),
+  YardSceneState: shape({ scene: { anyOf: [sceneSchema(), { type: 'null' }] }, warnings: array(ref('Issue')) }),
+  PhotoBody: shape({ image: text, placement: ref('PhotoPlacement') }, ['image']),
+  PhotoPlacement: shape({ x: number, y: number, metresPerPixel: number, rotationDeg: number }),
+  YardPhotoState: shape({
+    photo: {
+      anyOf: [
+        shape({ image: text, width: integer, height: integer, placement: ref('PhotoPlacement') }),
+        { type: 'null' },
+      ],
+    },
   }),
   YardCar: shape({
     id: uuid,

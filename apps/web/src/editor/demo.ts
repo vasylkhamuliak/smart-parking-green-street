@@ -7,7 +7,6 @@ import { forServer } from './state';
 type Text = ReturnType<typeof useTranslations<'demo'>>;
 
 const labels = {
-  'building-1': 'building',
   'playground-1': 'playground',
   'zone-2': 'guests',
   'zone-5': 'noParking',

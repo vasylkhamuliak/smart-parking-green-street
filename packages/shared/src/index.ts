@@ -1,5 +1,5 @@
 /** HTTP contract between apps/web and apps/api. All routes start with /api. */
-import type { Issue, YardDocument } from '@spgs/yard';
+import type { Issue, YardDocument, YardScene } from '@spgs/yard';
 
 /** A yard summary returned in a page from GET /yards. */
 export interface YardListItem {
@@ -56,6 +56,9 @@ export type ApiErrorCode =
    * the stored document with the one sent before reporting a conflict.
    */
   | 'revision_conflict'
+  /** 422: the scene or the photo of a yard was refused. */
+  | 'invalid_scene'
+  | 'invalid_photo'
   /** 409: a fresh mark of another car already covers this place. */
   | 'space_taken'
   /** 422: the car would leave the boundary or cover an obstacle or a barrier. */
@@ -235,3 +238,33 @@ export interface AddCarRequest {
 
 /** PUT /yards/:id/cars/:carId. Only the sent fields change. */
 export type ChangeCarRequest = Partial<AddCarRequest>;
+
+/** The largest underlay: the browser scales and compresses a picture to fit these. */
+export const PHOTO_LIMITS = { bytes: 700 * 1024, side: 2048 } as const;
+
+/** GET, PUT and DELETE /yards/:id/scene. Warnings come with a stored scene. */
+export interface YardSceneState {
+  scene: YardScene | null;
+  warnings: Issue[];
+}
+
+/** Where the underlay lies on the plan: its top left corner, its scale and its turn around that corner. */
+export interface PhotoPlacement {
+  x: number;
+  y: number;
+  metresPerPixel: number;
+  rotationDeg: number;
+}
+
+export interface YardPhoto {
+  /** A JPEG in base64, without metadata. */
+  image: string;
+  width: number;
+  height: number;
+  placement: PhotoPlacement;
+}
+
+/** GET, PUT and DELETE /yards/:id/photo. PUT takes a placement and, to replace the picture, an image. */
+export interface YardPhotoState {
+  photo: YardPhoto | null;
+}

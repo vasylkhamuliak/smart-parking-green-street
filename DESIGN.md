@@ -5,32 +5,30 @@ The only source of colors, type, radii and spacing for the interface. The tokens
 
 ## Character
 
-The interface is an architectural plan. Buildings are hatched masses, driving lanes are empty space, and cars are drawn
-to scale from above. Fine dimension lines stand outside the boundary, as on a drawing. The panels around the map stay
-quiet: plain surfaces, hairlines and one blue accent.
+The owner chose the «Address» look: a white page, large serif headings, black actions, hairlines and square corners.
+The yard itself carries the colour, in 3D and on the plan. The panels around it stay quiet.
 
-The plan was chosen from three directions compared on the same yard. A softer illustrated yard and a dark technical
-drawing were removed. The plan shows exact geometry best, and its light ground works outdoors.
-Its known risk is thin lines in bright light, so the boundary is 2 px, other shapes at least 1.5 px, and a line is never
-the only signal.
+The plan keeps exact geometry and works outdoors on its light ground. Its known risk is thin lines in bright light, so
+the boundary is 2 px, other shapes at least 1.5 px, and a line is never the only signal. The editor canvas keeps a blue
+selection, because a black outline would not stand out among black lines.
 
 ## Colors
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
-| `--paper` | `#eff1f3` | `#14171a` | Around the yard |
-| `--surface` | `#ffffff` | `#1d2125` | Header, panels, dialogs |
-| `--soft` | `#f4f5f7` | `#282d33` | Field background, selected tab |
-| `--hover` | `#e9edf1` | `#30363d` | Button under the pointer |
-| `--rule` | `#dde1e5` | `#383f47` | Hairlines and borders |
-| `--ink` | `#21262d` | `#e6e9ec` | Main text, at least 9:1 on every surface above |
-| `--muted` | `#59616c` | `#a3acb6` | Secondary text, at least 4.5:1 on every surface above |
-| `--accent` | `#165ecc` | `#7fb2ff` | Main action, selection, focus. At least 4.5:1 on a surface |
-| `--on` | `#ffffff` | `#0b1a30` | Text on the accent |
-| `--tint` | `#e5efff` | `#22365a` | Active tool |
+| `--paper` | `#ffffff` | `#10141b` | Around the yard |
+| `--surface` | `#ffffff` | `#10141b` | Header, panels, dialogs |
+| `--soft` | `#eff1f2` | `#1c222c` | Field background, selected tab |
+| `--hover` | `#e6e9eb` | `#252c37` | Button under the pointer |
+| `--rule` | `#dcdfe2` | `#2b323d` | Hairlines and borders |
+| `--ink` | `#15181c` | `#f3f0ea` | Main text, at least 9:1 on every surface above |
+| `--muted` | `#565d65` | `#a9b0ba` | Secondary text, at least 4.5:1 on every surface above |
+| `--accent` | `#15181c` | `#f3f0ea` | Main action, selection, focus. At least 4.5:1 on a surface |
+| `--on` | `#ffffff` | `#10141b` | Text on the accent |
+| `--tint` | `#eff1f2` | `#252c37` | Active tool |
 | `--scrim` | `#101821` at 30% | black at 50% | Behind dialogs and while a yard loads |
 | `--shadow` | `#1a2430` at 5% | black at 25% | Under elements that float over the map |
-| `--error` | `#ad2c22` | `#ff9a8f` | Errors and deletion, always with text or an icon |
+| `--error` | `#a3161c` | `#ff9d97` | Errors and deletion, always with text or an icon |
 
 Map only:
 
@@ -47,6 +45,47 @@ Map only:
 | `--heading` | `#283135` | `#14181c` | Direction mark on a car |
 | `--free` | `#1b7440` | `#5fd08c` | Outline and dot of a free space, at least 3:1 on the ground |
 | `--free-fill` | `#d7f0e0` | `#1f4330` | Fill of a free space |
+
+Live 3D yard materials and lights. Explicit scene wall and roof colors override the material defaults.
+
+| Token | Day | Evening |
+| --- | --- | --- |
+| `--scene-sky` | `#e6efff` | `#9aa9d6` |
+| `--scene-sun` | `#ffe5be` | `#c9b8e8` |
+| `--scene-bounce` | `#ead7c3` | `#8d7a74` |
+| `--scene-asphalt` | `#858991` | `#727983` |
+| `--scene-paving` | `#cbc4b7` | `#b9b8b2` |
+| `--scene-grass` | `#91ac62` | `#6a945f` |
+| `--scene-concrete` | `#b1b2ae` | `#b1b2ae` |
+| `--scene-gravel` | `#b6a891` | `#b6a891` |
+| `--scene-soil` | `#937158` | `#937158` |
+| `--scene-playground` | `#dfa264` | `#ce925d` |
+| `--scene-brick` | `#ba7258` | `#ba7258` |
+| `--scene-plaster` | `#e4d4bc` | `#e4d4bc` |
+| `--scene-panel` | `#cccac2` | `#cccac2` |
+| `--scene-glass` | `#475c70` | `#263345` |
+| `--scene-metal` | `#505961` | `#505961` |
+| `--scene-roof` | `#737881` | `#737881` |
+| `--scene-trim` | `#f2eee3` | `#c9c6bf` |
+| `--scene-pane` | `#536a7d` | `#17243a` |
+| `--scene-lit` | `#7d98aa` | `#ffd291` |
+| `--scene-lamp` | `#fff8de` | `#ffe3ae` |
+| `--scene-leaf` | `#75974d` | `#61855b` |
+| `--scene-pine` | `#386b51` | `#31634f` |
+| `--scene-wood` | `#765138` | `#765138` |
+| `--scene-tire` | `#272932` | `#242833` |
+| `--scene-silver` | `#b1bcc2` | `#c1c9ce` |
+| `--scene-red` | `#a7332c` | `#c04339` |
+| `--scene-blue` | `#265481` | `#386593` |
+| `--scene-white` | `#f6f5ef` | `#f6f5ef` |
+| `--scene-shadow` | `#222733` | `#080f20` |
+| `--scene-horizon` | `#cfd8df` | `#3d4a68` |
+| `--scene-marking` | `#f2f2ee` | `#aab0bd` |
+| `--scene-kerb` | `#b9b6ad` | `#8d8c89` |
+| `--scene-tint-asphalt` | `#d4d8de` | `#aab4c8` |
+| `--scene-tint-grass` | `#b9e0a4` | `#86b094` |
+| `--scene-free` | `#a9d9b6` | `#3d7a58` |
+| `--scene-tint-paving` | `#e6e2da` | `#b4b6bc` |
 
 Home model only:
 
@@ -70,7 +109,7 @@ Home model only:
 | `--model-sand-lit` | `#c4a878` | `#786747` |
 | `--model-sand-shade` | `#ab9062` | `#63553a` |
 
-Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
+Accent is the ink colour and means "selected or main action". Free, taken and unknown will get their own colors with the
 residents' map in stage 02. Do not reuse the accent for them.
 
 ## Themes
@@ -88,10 +127,15 @@ The page follows the system setting until the user chooses the other theme in th
 
 ## Type
 
-The system font, one family. It contains all Ukrainian letters. Numbers use `tabular-nums`.
+Golos for text and Noto Serif Display (regular weight) for headings and the brand, both OFL and served from
+`apps/web/public/fonts`. Both contain all Ukrainian letters. Numbers use `tabular-nums`.
 
 | Size | Use |
 | --- | --- |
+| 38 px, 400 display | Desktop parking summary and resident list titles |
+| 23 px, 400 display | Section headings in the resident list |
+| 18 px, 500 text | Admin counts |
+| 16 px, 500 text | Yard links and admin names |
 | 23 px, 600 | Heading of the start screen |
 | 18 px, 620 | Dialog heading |
 | 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
@@ -104,7 +148,7 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 
 ## Shape and space
 
-- Radius: 6 px for controls, 9 px for panels that float over the map, 10 px for dialogs, 2-3 px for map labels.
+- Radius: 2 px everywhere, as in the chosen «Address» look. Avatars, dots and count pills stay round.
 - Space: 4 px between buttons in a bar, 10 px between paired fields, 14 px between blocks, 18 px inside a panel, 22 px inside a dialog.
 - The side panel is 292 px wide. Below 760 px it becomes a bottom sheet of up to 48% of the screen height.
 - Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
@@ -129,7 +173,7 @@ soft shadow.
 The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, language and either sign-in
 and registration or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
 and Sign out. Administration adds a section row with icons and an accent underline, a `--paper` background with cards
-(`--surface`, hairline border, radius 12 px, a titled head), and a footer with links. Overview shows the waiting
+sections (a serif head ruled off by a hairline, no box), and a footer with links. Overview shows the waiting
 requests as a stack of sheets, at most five, next to the exact number. Cards become one column under 860 px.
 
 ## Map symbols
@@ -152,7 +196,9 @@ stays available in the object list. The rule is in [labels.ts](apps/web/src/edit
 
 The owner chose the plain plan (K1) from three directions: the whole yard on the screen, turned when that makes it
 larger, with a panel below. The panel holds the number of free spaces, a legend, the person's own marks and one main
-action of at least 44 px.
+action of at least 44 px. From 1200 × 620 px the panel moves to the left, with 22 px padding and state counts in
+the legend. Keep the view switch in this panel so it cannot cover cars. The resident list puts parked cars next to the owner's cars and phone from 860 px, with a 22 px gap.
+Links use weight, outlines or a hover background. Only the current navigation tab has a line below it.
 
 | State | Drawing |
 | --- | --- |
@@ -165,7 +211,12 @@ action of at least 44 px.
 A space kept in the plan shows its kind with a sign: a wheelchair for accessible, a bolt for electric. In the editor a row
 is previewed with the `--accent` outline on `--tint` and two round handles; its settings float above the zoom buttons.
 
-Trees use `--model-leaf` and playgrounds `--model-sand`, so that a resident recognizes the yard of the home page.
+Without a scene, trees use `--model-leaf` and playgrounds `--model-sand`. With a scene, use its roof colours,
+kerbs and foliage. The plan mixes 75% `--scene-asphalt` with 25% `--ground`. Its `--lawn` mixes 86%
+`--scene-grass` with 14% `--scene-shadow`. Crowns use `--scene-shadow` at 24% and `--scene-tint-grass` at 30% for relief.
+Free spaces use 45% `--scene-free` mixed with 55% `--free-fill`, a `--scene-marking` edge and a `--free` dot.
+The plan and camera share a one-metre margin. The first rendered frame fades in over 280 ms. The return reveals
+the plan during the final quarter of the camera flight. Reduced motion skips both effects.
 
 ## States
 
