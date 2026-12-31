@@ -32,53 +32,79 @@ function carChanges(car: YardCar, draft: CarDraft): ChangeCarRequest | null {
   return Object.keys(changes).length ? changes : null;
 }
 
-function CarFields({ draft, change, wrong }: { draft: CarDraft; change: (next: CarDraft) => void; wrong: boolean }) {
+function CarFields({
+  draft,
+  change,
+  wrong,
+  optional,
+}: {
+  optional?: boolean;
+  draft: CarDraft;
+  change: (next: CarDraft) => void;
+  wrong: boolean;
+}) {
   const t = useTranslations('parking');
   return (
     <>
       <label className="field">
         {t('label')}
         <input
+          autoFocus
+          pattern=".*\S.*"
           value={draft.label}
           maxLength={40}
           required
           onChange={(e) => change({ ...draft, label: e.target.value })}
         />
       </label>
-      <label className="field">
-        {t('plate')}
-        <input
-          value={draft.plate}
-          maxLength={16}
-          autoCapitalize="characters"
-          autoComplete="off"
-          aria-invalid={wrong}
-          onChange={(e) => change({ ...draft, plate: e.target.value })}
-        />
-      </label>
-      {wrong && <p role="alert">{t('invalidPlate')}</p>}
-      <label className="field">
-        {t('size')}
-        <select value={draft.size ?? ''} onChange={(e) => change({ ...draft, size: e.target.value as CarSize })}>
-          {!draft.size && <option value="" />}
-          {SIZES.map((size) => (
-            <option key={size} value={size}>
-              {t(size)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <details open={!optional || wrong} className="car-options">
+        <summary>{t('optional')}</summary>
+        <label className="field">
+          {t('plate')}
+          <input
+            value={draft.plate}
+            maxLength={16}
+            autoCapitalize="characters"
+            autoComplete="off"
+            aria-invalid={wrong}
+            onChange={(e) => change({ ...draft, plate: e.target.value })}
+          />
+        </label>
+        {wrong && <p role="alert">{t('invalidPlate')}</p>}
+        <label className="field">
+          {t('size')}
+          <select value={draft.size ?? ''} onChange={(e) => change({ ...draft, size: e.target.value as CarSize })}>
+            {!draft.size && <option value="" />}
+            {SIZES.map((size) => (
+              <option key={size} value={size}>
+                {t(size)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </details>
     </>
   );
 }
 
-function ContactFields({ draft, change, wrong }: { draft: Contact; change: (next: Contact) => void; wrong: boolean }) {
+function ContactFields({
+  draft,
+  change,
+  wrong,
+  focus,
+}: {
+  focus?: boolean;
+  draft: Contact;
+  change: (next: Contact) => void;
+  wrong: boolean;
+}) {
   const t = useTranslations('parking');
   return (
     <>
       <label className="field">
         {t('phone')}
         <input
+          autoFocus={focus}
           type="tel"
           value={draft.phone ?? ''}
           maxLength={24}
@@ -99,15 +125,13 @@ function ContactFields({ draft, change, wrong }: { draft: Contact; change: (next
 const contactChanged = (saved: Contact, draft: Contact) =>
   (draft.phone ?? '').trim() !== (saved.phone ?? '') || draft.share !== saved.share;
 
-function Buttons({ busy, submit, stop }: { busy: boolean; submit: ReactNode; stop?: (() => void) | undefined }) {
+function Buttons({ busy, submit, stop }: { busy: boolean; submit: ReactNode; stop: () => void }) {
   const t = useTranslations('parking');
   return (
     <div className="buttons">
-      {stop && (
-        <button type="button" className="outline-btn" onClick={stop}>
-          {t('cancel')}
-        </button>
-      )}
+      <button type="button" className="outline-btn" onClick={stop}>
+        {t('cancel')}
+      </button>
       <button className="primary" disabled={busy}>
         {submit}
       </button>
@@ -115,7 +139,17 @@ function Buttons({ busy, submit, stop }: { busy: boolean; submit: ReactNode; sto
   );
 }
 
-export function AddCar({ busy, add, done }: { busy: boolean; add: Save<AddCarRequest>; done?: () => void }) {
+export function AddCar({
+  busy,
+  add,
+  done,
+  added,
+}: {
+  busy: boolean;
+  add: Save<AddCarRequest>;
+  done: () => void;
+  added?: (label: string) => void;
+}) {
   const t = useTranslations('parking');
   const empty: CarDraft = { label: '', plate: '', size: 'medium' };
   const [draft, setDraft] = useState(empty);
@@ -127,13 +161,13 @@ export function AddCar({ busy, add, done }: { busy: boolean; add: Save<AddCarReq
       void add({ label, size: draft.size ?? 'medium', plate: draft.plate }).then((refused) => {
         setWrong(refused === 'invalid_request');
         if (refused) return;
-        setDraft(empty);
-        done?.();
+        added?.(label);
+        done();
       });
   }
   return (
     <form className="add-car" onSubmit={submit}>
-      <CarFields draft={draft} change={setDraft} wrong={wrong} />
+      <CarFields optional draft={draft} change={setDraft} wrong={wrong} />
       <Buttons
         busy={busy}
         stop={done}
@@ -163,6 +197,7 @@ export function CarForm({
 }) {
   const t = useTranslations('parking');
   const [draft, setDraft] = useState(() => draftOf(car));
+  const [removing, setRemoving] = useState(false);
   const [wrong, setWrong] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -171,11 +206,23 @@ export function CarForm({
     setWrong(refused === 'invalid_request');
     if (!refused) done();
   }
-  return (
+  return removing ? (
+    <div className="add-car">
+      <p>{t('confirmRemove', { label: car.label ?? '' })}</p>
+      <div className="buttons">
+        <button autoFocus className="outline-btn" onClick={() => setRemoving(false)}>
+          {t('cancel')}
+        </button>
+        <button className="delete" disabled={busy} onClick={remove}>
+          {t('removeCar')}
+        </button>
+      </div>
+    </div>
+  ) : (
     <form className="add-car" onSubmit={submit}>
       <CarFields draft={draft} change={setDraft} wrong={wrong} />
       <Buttons busy={busy} stop={done} submit={t('save')} />
-      <button type="button" className="delete" disabled={busy} onClick={remove}>
+      <button type="button" className="delete" disabled={busy} onClick={() => setRemoving(true)}>
         <Trash2 />
         {t('removeCar')}
       </button>
@@ -205,8 +252,19 @@ export function ContactForm({
   }
   return (
     <form className="add-car" onSubmit={submit}>
-      <ContactFields draft={draft} change={setDraft} wrong={wrong} />
+      <ContactFields focus draft={draft} change={setDraft} wrong={wrong} />
       <Buttons busy={busy} stop={done} submit={t('savePhone')} />
+      {contact.phone && draft.phone && (
+        <button
+          type="button"
+          className="delete"
+          disabled={busy}
+          onClick={() => setDraft({ phone: null, share: false })}
+        >
+          <Trash2 />
+          {t('removePhone')}
+        </button>
+      )}
     </form>
   );
 }

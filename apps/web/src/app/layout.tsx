@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Language } from '../i18n/Language';
-import { LOCALE_COOKIE, pickLocale } from '../i18n/locale';
-import { catalogs } from '../i18n/messages';
+import { catalogs, LOCALE_COOKIE, pickLocale } from '../i18n/locale';
 import { THEME_COOKIE, barColors, pickTheme } from '../theme/theme';
 import './style.css';
 

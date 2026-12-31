@@ -22,7 +22,6 @@ interface Props {
   yard: Yard;
   scene: YardScene | null;
   spaces: Space[];
-  showSpaces: boolean;
   marks: (ParkingMark & { name: string })[];
   ghost: Ghost | null;
   /** While placing, a tap on the ground moves the new car there. */
@@ -49,7 +48,7 @@ function Body({ length, width }: { length: number; width: number }) {
   );
 }
 
-export function ParkingPlan({ yard, scene, spaces, showSpaces, marks, ghost, placing, pick, nudge }: Props) {
+export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, pick, nudge }: Props) {
   const t = useTranslations('parking');
   const svg = useRef<SVGSVGElement>(null);
   const draft = useRef<SVGGElement>(null);
@@ -123,14 +122,12 @@ export function ParkingPlan({ yard, scene, spaces, showSpaces, marks, ghost, pla
           <polyline key={b.id} className={'yard-barrier ' + b.kind} points={coords(b.path)} />
         ))}
         {spaces.map((space, i) => {
-          // Hidden markings must not intercept taps on the ground.
-          if (!showSpaces && space.state !== 'free') return null;
-          const open = showSpaces && space.state === 'free';
+          const open = space.state === 'free';
           const choose = () => pick({ space: i });
           return (
             <g
               key={space.id ?? i}
-              className={'bay ' + space.state + (showSpaces ? '' : ' unmarked')}
+              className={'bay ' + space.state}
               transform={at(space)}
               {...(open && {
                 role: 'button',
@@ -140,6 +137,7 @@ export function ParkingPlan({ yard, scene, spaces, showSpaces, marks, ghost, pla
                   ...(space.kind === 'standard' ? [] : [t(space.kind)]),
                 ].join(', '),
                 onClick: (event: MouseEvent) => {
+                  if (placing) return;
                   event.stopPropagation();
                   choose();
                 },

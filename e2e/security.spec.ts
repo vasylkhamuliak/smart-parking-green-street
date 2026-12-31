@@ -1,6 +1,6 @@
 import en from '../apps/web/src/messages/en.json' with { type: 'json' };
 import uk from '../apps/web/src/messages/uk.json' with { type: 'json' };
-import { button, createViaApi, expect, invented, open, rect, test } from './support.ts';
+import { button, chooseLanguage, createViaApi, expect, invented, open, rect, test } from './support.ts';
 
 const attack = `<img src="data:," onerror="window.hacked=1"><script>window.hacked=1</script>`;
 const hacked = () => 'hacked' in window;
@@ -37,7 +37,7 @@ test.describe('an unknown address', () => {
     expect((await page.goto('/nothing/here'))!.status()).toBe(404);
     await expect(page.getByRole('heading', { name: uk.notFound.title })).toBeVisible();
     await button(page, uk.header.light).click();
-    await button(page, 'English').click();
+    await chooseLanguage(page, 'English');
     await page.getByRole('link', { name: en.notFound.back }).click();
     await expect(page).toHaveURL('/');
   });

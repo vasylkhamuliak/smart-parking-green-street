@@ -11,7 +11,8 @@ The interface exists only in Ukrainian. Residents need Ukrainian, and visitors o
 
 1. On the first visit the page opens in the browser language: Ukrainian or English, by the order of preference.
    Any other language gives English.
-2. A button in the header switches the language. It is named in the language it switches to.
+2. The header button shows the current language code. Its menu lists each language by its native name and
+   marks the current one. Arrow keys move focus, Enter selects, and Escape or a click outside dismisses the menu.
 3. The choice is stored for a year and wins over the browser language, also in the first HTML response.
 4. Switching keeps everything: unsaved edits, undo history, selection, unfinished drawing, the map position and the address.
 5. All interface text changes, including labels for screen readers, tooltips, the page title and the `lang` attribute.
@@ -47,6 +48,10 @@ Translation of user content, a language in the URL, more languages, the `preview
   the editor again and lose unsaved edits. So the client holds both message files and switches between them.
   This costs a few kilobytes and also works without a connection. The server reads the cookie for the first response only.
 - **English for other browser languages.** Residents who need Ukrainian can choose it once.
+
+To add a language, put a complete JSON catalog in `apps/web/src/messages` with its native `app.languageName`
+and short `app.languageCode`. Export it under its language tag in `apps/web/src/i18n/messages.ts`.
+The menu, allowed cookie values and initial browser selection use the same registry.
 
 ## Open questions
 

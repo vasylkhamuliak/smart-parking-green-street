@@ -17,9 +17,6 @@ export function AdminOverview() {
               <div>
                 <h2>{summary ? t('waiting', { count: summary.pending }) : t('title')}</h2>
                 <p>{t('waitingHint')}</p>
-                <Link className="public-action primary" href="/admin/requests">
-                  {t('all')}
-                </Link>
               </div>
               {summary && <PaperStack count={summary.pending} />}
             </div>
@@ -29,6 +26,9 @@ export function AdminOverview() {
                 {t('queue')}
               </h2>
               <Requests status="PENDING" limit={5} changed={refresh} />
+              <Link className="public-action card-more" href="/admin/requests">
+                {t('all')}
+              </Link>
             </div>
           </div>
           <aside>

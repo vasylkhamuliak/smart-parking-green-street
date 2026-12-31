@@ -183,3 +183,10 @@ export async function press(page: Page, p: Point, touch: boolean) {
   if (touch) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);
 }
+
+export async function chooseLanguage(page: Page, name: string) {
+  const trigger = page.getByRole('button', { name: /^(Мова|Language),/ });
+  await trigger.click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+  await expect(trigger).toHaveAccessibleName(new RegExp(name + '$'));
+}

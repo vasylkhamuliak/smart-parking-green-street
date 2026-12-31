@@ -23,6 +23,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | 'mismatch' | null>(null);
+  const [reveal, setReveal] = useState(false);
   const [pasting, setPasting] = useState(false);
   useEffect(() => {
     const readInvitation = () => setToken(inviteFromHash(location.hash));
@@ -130,26 +131,45 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
                   ) : (
                     <label className="field">
                       {t('login')}
-                      <input name="username" autoComplete="username" autoCapitalize="none" required maxLength={254} />
+                      <input
+                        name="username"
+                        spellCheck={false}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        required
+                        maxLength={254}
+                      />
                     </label>
                   )}
                   <label className="field">
                     {t('password')}
                     <input
                       name="password"
-                      type="password"
+                      aria-describedby={register ? 'password-length' : undefined}
+                      type={reveal ? 'text' : 'password'}
                       autoComplete={register ? 'new-password' : 'current-password'}
                       required
                       minLength={10}
                       maxLength={128}
                     />
                   </label>
+                  {register && <small id="password-length">{t('minPassword')}</small>}
                   {register && (
                     <label className="field">
                       {t('repeatPassword')}
-                      <input name="repeat" type="password" autoComplete="new-password" required maxLength={128} />
+                      <input
+                        name="repeat"
+                        type={reveal ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        maxLength={128}
+                      />
                     </label>
                   )}
+                  <label className="check">
+                    <input type="checkbox" checked={reveal} onChange={(event) => setReveal(event.target.checked)} />
+                    {t('showPassword')}
+                  </label>
                 </>
               )}
               <button className="primary" disabled={busy}>

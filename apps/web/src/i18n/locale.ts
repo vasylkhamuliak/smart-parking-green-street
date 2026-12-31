@@ -1,5 +1,15 @@
-export const locales = ['uk', 'en'] as const;
-export type Locale = (typeof locales)[number];
+import * as catalogs from './messages';
+export { catalogs };
+export type Locale = keyof typeof catalogs;
+export const locales = Object.keys(catalogs) as Locale[];
+
+declare module 'next-intl' {
+  interface AppConfig {
+    Locale: Locale;
+    Messages: typeof catalogs.uk;
+  }
+}
+
 export const LOCALE_COOKIE = 'spgs-locale';
 
 const isLocale = (value: string | undefined): value is Locale => locales.some((locale) => locale === value);

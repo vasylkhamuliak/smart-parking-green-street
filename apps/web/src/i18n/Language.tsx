@@ -1,9 +1,8 @@
 'use client';
-import { createContext, use, useState, type ReactNode } from 'react';
-import { Languages } from 'lucide-react';
+import { createContext, use, useState, useId, useRef, type ReactNode } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import { NextIntlClientProvider, useLocale, useTranslations } from 'next-intl';
-import { LOCALE_COOKIE, type Locale } from './locale';
-import { catalogs } from './messages';
+import { catalogs, locales, LOCALE_COOKIE, type Locale } from './locale';
 
 const Choose = createContext<(locale: Locale) => void>(() => {});
 
@@ -28,32 +27,83 @@ export function Language({ initial, children }: { initial: Locale; children: Rea
   );
 }
 
-// Each name is written in its own language, so it is the same in both message files and stays out of them.
-const names = { uk: ['УКР', 'Українська'], en: ['EN', 'English'] } as const;
-
-/**
- * Both languages with the current one marked, so the switch cannot be read the other way round. A narrow editor header
- * shows only an icon that changes the language.
- */
 export function LanguageSwitch() {
   const choose = use(Choose);
   const current = useLocale();
   const t = useTranslations('app');
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="languages" role="group" aria-label={t('language')}>
-      {Object.entries(names).map(([locale, [short, name]]) => (
-        <button
-          key={locale}
-          lang={locale}
-          aria-label={name}
-          title={name}
-          aria-pressed={locale === current}
-          onClick={() => choose(locale as Locale)}
-        >
-          <Languages />
-          <span>{short}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      <button
+        ref={trigger}
+        className="languages"
+        popoverTarget={id}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t('language') + ', ' + t('languageName')}
+        aria-controls={id}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            menu.current?.showPopover();
+          }
+        }}
+      >
+        {t('languageCode')}
+        <ChevronDown />
+      </button>
+      <div
+        ref={menu}
+        id={id}
+        className="language-menu"
+        popover="auto"
+        role="menu"
+        aria-label={t('language')}
+        onToggle={(event) => {
+          const shown = event.newState === 'open';
+          setOpen(shown);
+          if (shown) event.currentTarget.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          const items = Array.from(event.currentTarget.querySelectorAll('button'));
+          const index = items.indexOf(document.activeElement as HTMLButtonElement);
+          const target = {
+            ArrowDown: (index + 1) % items.length,
+            ArrowUp: (index + items.length - 1) % items.length,
+            Home: 0,
+            End: items.length - 1,
+          }[event.key];
+          if (target !== undefined) {
+            event.preventDefault();
+            items[target]?.focus();
+          } else if (event.key === 'Tab' || event.key === 'Escape') {
+            menu.current?.hidePopover();
+            trigger.current?.focus();
+          }
+        }}
+      >
+        {locales.map((locale) => (
+          <button
+            key={locale}
+            role="menuitemradio"
+            tabIndex={-1}
+            lang={locale}
+            aria-checked={current === locale}
+            onClick={() => {
+              menu.current?.hidePopover();
+              trigger.current?.focus();
+              choose(locale);
+            }}
+          >
+            {catalogs[locale].app.languageName}
+            {locale === current && <Check />}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

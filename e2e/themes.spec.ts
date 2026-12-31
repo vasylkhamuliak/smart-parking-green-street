@@ -1,7 +1,20 @@
 import type { Page } from '@playwright/test';
 import en from '../apps/web/src/messages/en.json' with { type: 'json' };
 import uk from '../apps/web/src/messages/uk.json' with { type: 'json' };
-import { button, createViaApi, expect, field, fill, invented, map, onMap, open, status, test } from './support.ts';
+import {
+  button,
+  chooseLanguage,
+  createViaApi,
+  expect,
+  field,
+  fill,
+  invented,
+  map,
+  onMap,
+  open,
+  status,
+  test,
+} from './support.ts';
 
 // These tests choose the theme and the screen size themselves, so they run in one project only.
 const cookie = async (page: Page) => (await page.context().cookies()).find((c) => c.name === 'spgs-theme')?.value;
@@ -98,7 +111,7 @@ test('switching keeps unsaved edits, history, selection and the map position', a
   await expect(field(page, 'X')).toHaveValue('1,5');
   expect(await page.getByTestId('vertex-2').boundingBox()).toEqual(place);
   expect(page.url()).toBe(address);
-  await button(page, 'English').click();
+  await chooseLanguage(page, 'English');
   await expect(button(page, en.header.light), 'the language and the theme are independent').toBeVisible();
   for (const _ of [1, 2]) await button(page, en.header.undo).click();
   await expect(status(page, en.status.saved)).toBeAttached();
