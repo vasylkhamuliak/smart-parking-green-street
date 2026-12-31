@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Map as MapIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -11,8 +12,10 @@ export default function DemoEditor() {
   const demo = useTranslations('demo');
   const [doc] = useState(() => demoPlan(demo));
   const changed = useRef(false);
+  const router = useRouter();
   function home() {
-    if (!changed.current || window.confirm(t('app.discard'))) location.assign('/');
+    // Without a reload the start page stays: a fresh load would lead a signed-in visitor to the own yard.
+    if (!changed.current || window.confirm(t('app.discard'))) router.push('/');
   }
   return (
     <main>

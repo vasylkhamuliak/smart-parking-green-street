@@ -269,7 +269,7 @@ test('the unsaved demo follows the language, and its untouched copy closes witho
 });
 
 test('the language menu marks the selection and supports keyboard and outside dismissal @phone', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?home');
   const trigger = page.getByRole('button', { name: 'Мова, Українська' });
   const menu = page.getByRole('menu');
   const ukItem = page.getByRole('menuitemradio', { name: 'Українська' });

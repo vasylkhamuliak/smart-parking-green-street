@@ -13,6 +13,7 @@ also without markings."
 ## Behavior
 
 1. Opening the application signed in leads to the map of the yard visited last. The home screen icon does the same.
+   Links back to the start page from inside the application stay on it.
 2. The offer is for a saved car of the driver. When the chosen car has no mark, the panel offers a place and one button "Park here". One tap stores the mark.
    Opening a page never stores a mark by itself.
 3. The car is the one used last on this device. Other own cars are one tap away. While the car used last stands

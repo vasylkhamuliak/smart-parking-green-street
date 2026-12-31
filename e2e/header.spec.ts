@@ -6,7 +6,7 @@ test('the header keeps its controls in place between screens and languages @phon
   const places: Record<string, number[]> = {};
   // Each screen with something that shows it has finished loading.
   for (const [path, ready] of [
-    ['/', 'header button.account-button'],
+    ['/?home', 'header button.account-button'],
     ['/yards/' + yard.id, '.parking-summary'],
     ['/yards/' + yard.id + '/edit', 'header .save'],
   ] as const) {

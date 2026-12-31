@@ -2350,6 +2350,16 @@ header:has(> .brand) {
   min-height: 44px;
   color: var(--surface);
 }
+.turns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.turns button {
+  min-height: 44px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
 .placement-status {
   display: flex;
   align-items: center;

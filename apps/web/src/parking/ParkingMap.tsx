@@ -25,7 +25,7 @@ import { FirstCar, OfferPanel } from './OfferPanel';
 import { useOffer, type Draft } from './use-offer';
 import { ChooseCar, MarkDetails, ParkedCars, MyCars, useAge } from './sheets';
 import { DEMO_SCOPE } from './demo-source';
-import { lastCar } from './memory';
+import { lastCar, rememberYard } from './memory';
 import { apiSource, useParking, type ParkingError, type ParkingSource } from './use-parking';
 
 /** How long a stored mark can be taken back with one button. */
@@ -58,6 +58,12 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const places = useMemo(() => (layout ? parkingSpaces(layout) : []), [layout]);
   const now = state ? Date.parse(state.now) : 0;
   const age = useAge(now);
+  // Opening the application next time starts at this yard.
+  const accountId = account?.id;
+  const openedYard = yard?.id;
+  useEffect(() => {
+    if (accountId && openedYard) rememberYard(source.memory, accountId, openedYard);
+  }, [source, accountId, openedYard]);
   const offer = useOffer({ yard: layout, spaces: places, state, memory: source.memory, scope: preference });
 
   const open = (next: Sheet) => {
@@ -138,6 +144,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     !!shape && state.marks.some((mark) => !mark.fresh && carsOverlap(shape, vehicleFootprint(mark, mark)));
   const numberAt = (place: Placement) => spaceOf({ ...place, length: size.length, width: size.width });
   const move = (next: Partial<Placement>) => draft && offer.pick({ ...draft, ...next });
+  const turn = (degrees: number) => draft && move({ headingDeg: (draft.headingDeg + degrees) % 360 });
   /** The heading of the zone under a tapped point, else of the car as it was turned or last stood. */
   const at = (center: Placement['center']): Placement => ({
     center,
@@ -197,23 +204,33 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   <p role="status">{blocked ? t('blocked') : replaces ? t('replaces') : t('place')}</p>
                   {switcher}
                 </div>
-                <div className="row">
+                <div className="turns" role="group" aria-label={t('turn')}>
                   <button
                     className="outline-btn"
                     aria-label={t('turnLeft')}
                     disabled={!draft}
-                    onClick={() => move({ headingDeg: ((draft?.headingDeg ?? 0) - 15) % 360 })}
+                    onClick={() => turn(-90)}
                   >
                     <RotateCcw />
+                    90°
                   </button>
                   <button
                     className="outline-btn"
                     aria-label={t('turnRight')}
                     disabled={!draft}
-                    onClick={() => move({ headingDeg: ((draft?.headingDeg ?? 0) + 15) % 360 })}
+                    onClick={() => turn(90)}
                   >
                     <RotateCw />
+                    90°
                   </button>
+                  <button aria-label={t('fineLeft')} disabled={!draft} onClick={() => turn(-15)}>
+                    −15°
+                  </button>
+                  <button aria-label={t('fineRight')} disabled={!draft} onClick={() => turn(15)}>
+                    +15°
+                  </button>
+                </div>
+                <div className="row">
                   <div className="spacer" />
                   <button onClick={stopPlacing}>{t('cancel')}</button>
                   <button

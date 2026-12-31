@@ -464,7 +464,10 @@
     "savedAtSpace": "Saved: space {number}",
     "saved": "Saved",
     "undo": "Undo",
-    "replaces": "The old mark here will be removed."
+    "replaces": "The old mark here will be removed.",
+    "turn": "Heading of the car",
+    "fineLeft": "A little left, 15°",
+    "fineRight": "A little right, 15°"
   },
   "statistics": {
     "title": "Yard statistics",

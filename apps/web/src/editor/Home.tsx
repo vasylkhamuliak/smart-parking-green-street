@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { PublicHeader } from './PublicHeader';
 import { inviteFromHash, useAccount } from './access-client';
+import { openingYard } from './opening-yard';
 
 function watchTheme(update: () => void) {
   const media = matchMedia('(prefers-color-scheme:dark)');
@@ -46,6 +47,16 @@ function YardPicture({ view, light }: { view: 'hero' | 'closeup' | 'plan'; light
   );
 }
 
+/** Set after the first visit, so that the way back to this page from inside the application stays open. */
+let visited = false;
+/** True when the application was opened at its bare address, not reached by a link inside it. */
+function openedHere() {
+  const [entry] = performance.getEntriesByType('navigation');
+  if (visited || !entry) return false;
+  const { pathname, search } = new URL(entry.name);
+  return pathname === '/' && !search;
+}
+
 export function Home() {
   const t = useTranslations();
   const { account, unavailable } = useAccount();
@@ -56,6 +67,15 @@ export function Home() {
     const invite = inviteFromHash(location.hash);
     if (invite) location.replace('/register#invite=' + invite);
   }, []);
+  // Someone signed in opens the application to park, so the map of their yard comes first.
+  const accountId = account?.id;
+  useEffect(() => {
+    if (!accountId || !openedHere()) return;
+    visited = true;
+    void openingYard(accountId)
+      .then((yard) => yard && location.replace('/yards/' + encodeURIComponent(yard)))
+      .catch(() => {});
+  }, [accountId]);
 
   return (
     <main className="home">

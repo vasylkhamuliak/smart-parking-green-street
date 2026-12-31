@@ -41,3 +41,10 @@ export function rememberParking(memory: Memory, scope: string, carId: string, { 
   memory.write(scope, carId);
   memory.write(`${scope}:${carId}`, JSON.stringify({ x: center.x, y: center.y, headingDeg }));
 }
+
+const yardKey = (accountId: string) => `parking:${accountId}:yard`;
+
+export const lastYard = (memory: Memory, accountId: string): string | null => memory.read(yardKey(accountId));
+
+export const rememberYard = (memory: Memory, accountId: string, yardId: string): void =>
+  memory.write(yardKey(accountId), yardId);

@@ -71,7 +71,13 @@ test('a car can stand anywhere it fits, and not on a building @phone', async ({ 
   await expect(button(page, 'Поставити тут')).toBeDisabled();
   // The forbidden zone is free ground: a car can stand there, and the map shows the truth.
   await tapOn('.yard-forbidden');
+  const heading = async () =>
+    Number((await plan(page).locator('.ghost').getAttribute('transform'))!.match(/rotate\((-?[\d.]+)\)/)![1]);
+  const start = await heading();
   await button(page, 'Повернути праворуч').click();
+  expect((await heading()) - start).toBeCloseTo(90);
+  await button(page, 'Трохи ліворуч, на 15°').click();
+  expect((await heading()) - start).toBeCloseTo(75);
   await button(page, 'Поставити тут').click();
   await page
     .getByRole('dialog')
@@ -286,7 +292,8 @@ test('unnamed parked cars have distinct locations and keyboard focus stays scree
 
 test('account popover follows its button on the wide map and public header @phone', async ({ page, request }) => {
   const yard = await createViaApi(request, parkingYard());
-  for (const url of ['/yards/' + yard.id, '/', '/login', '/register']) {
+  // With a query the start page stays: the bare address would lead a signed-in account to its map.
+  for (const url of ['/yards/' + yard.id, '/?home', '/login', '/register']) {
     await page.goto(url);
     const opener = button(page, 'Обліковий запис');
     await opener.click();
