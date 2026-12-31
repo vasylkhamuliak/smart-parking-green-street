@@ -25,3 +25,17 @@ test('the header keeps its controls in place between screens and languages @phon
   const [first, ...rest] = Object.entries(places);
   for (const [screen, boxes] of rest) expect(boxes, `${screen} against ${first![0]}`).toEqual(first![1]);
 });
+
+test('the editor header fits a narrow phone @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, invented('Двір із дуже довгою назвою біля парку'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/yards/' + yard.id + '/edit');
+  const account = page.locator('header .account-button');
+  await expect(page.locator('header .save')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = await account.boundingBox();
+      return box && box.x + box.width;
+    })
+    .toBeLessThanOrEqual(320);
+});

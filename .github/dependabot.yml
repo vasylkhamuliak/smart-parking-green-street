@@ -35,6 +35,10 @@ updates:
     directories: [/, /services/analytics]
     schedule:
       interval: monthly
+    ignore:
+      # The analytics service stays on one Python version: pyproject.toml and the lock file name it.
+      - dependency-name: python
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
   - package-ecosystem: uv
     directory: /services/analytics
     schedule:

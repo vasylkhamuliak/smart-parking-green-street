@@ -48,6 +48,19 @@ def test_expired_gap_and_open_session():
     assert result["meanSessionMinutes"] is None
 
 
+def test_sessions_that_reach_past_an_hour_on_both_sides():
+    rows = [
+        interval(f"2026-01-01T0{index}:10:00Z", f"2026-01-01T0{index + 3}:00:00Z", str(index))
+        for index in range(5)
+    ]
+    response = TestClient(app).post(
+        "/summaries",
+        json={"day": "2026-01-01", "timezone": "Europe/Kyiv", "spaces": [str(i) for i in range(5)], "intervals": rows},
+    )
+    assert response.status_code == 200
+    assert response.json()["hours"][4]["yard"]["occupiedMinutes"] == 60
+
+
 def test_reject_identity_fields():
     payload = {"day": "2026-01-01", "timezone": "Europe/Kyiv", "spaces": [], "intervals": [{**interval("2026-01-01T00:00:00Z", "2026-01-01T01:00:00Z"), "plate": "FICTIONAL"}]}
     assert TestClient(app).post("/summaries", json=payload).status_code == 422

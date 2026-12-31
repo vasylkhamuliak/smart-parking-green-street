@@ -108,6 +108,11 @@ app-admin:
 	stty -echo; read -r password; stty echo; echo; \
 	printf '%s' "$$password" | $(COMPOSE) exec -T api node dist/src/members/provision.js --admin "$(NAME)"
 
+# Fictional users, requests, yards and parking history in the development database.
+.PHONY: seed
+seed:
+	$(COMPOSE) exec -T -e SPGS_SEED_PASSWORD="$(PASSWORD)" api node dist/src/members/seed.js
+
 .PHONY: test-all test-api test-e2e screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:

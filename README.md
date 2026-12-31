@@ -136,6 +136,10 @@ make app-admin NAME=<username>
 
 For an account that exists, leave the password empty: the account is promoted and keeps its password.
 
+`make seed` fills the running local application with fictional accounts, access requests, two yards, cars and a month
+of parking history, and prints their shared password (set it with `PASSWORD=`). Running it again replaces only the
+seeded data.
+
 Anyone who reaches the local application can register at `/register` with a name, an email and a password.
 The email is not verified. A new account can create yards only after an
 application administrator approves it. The approval gives no access to other yards. A yard administrator opens

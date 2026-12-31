@@ -1563,6 +1563,24 @@ form button.primary {
     font-size: 13px;
   }
 }
+/* A phone has no room for the way back to the map beside the editor tools: the account menu keeps it.
+   The yard name takes what is left, on two lines. */
+@media (max-width: 760px) {
+  header .parking-link {
+    display: none;
+  }
+  .yard-name {
+    font-size: 14px;
+    text-align: left;
+  }
+  .yard-name span {
+    display: -webkit-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
