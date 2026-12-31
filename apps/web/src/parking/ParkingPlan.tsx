@@ -151,12 +151,12 @@ export function ParkingPlan({ yard, scene, spaces, showSpaces, marks, ghost, pla
                 y={-space.length / 2}
                 width={space.width - 0.2}
                 height={space.length}
-                rx={0.3}
+                rx={scene ? 0.08 : 0.3}
               />
               {space.kind !== 'standard' && (
                 <SpaceSign kind={space.kind} turn={-space.headingDeg - (turned ? 90 : 0)} />
               )}
-              {open && space.kind === 'standard' && <circle r={0.45} />}
+              {open && space.kind === 'standard' && <circle r={scene ? 0.26 : 0.45} />}
             </g>
           );
         })}

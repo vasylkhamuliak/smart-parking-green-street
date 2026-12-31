@@ -132,6 +132,10 @@ Golos for text and Noto Serif Display (regular weight) for headings and the bran
 
 | Size | Use |
 | --- | --- |
+| 38 px, 400 display | Desktop parking summary and resident list titles |
+| 23 px, 400 display | Section headings in the resident list |
+| 18 px, 500 text | Admin counts |
+| 16 px, 500 text | Yard links and admin names |
 | 23 px, 600 | Heading of the start screen |
 | 18 px, 620 | Dialog heading |
 | 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
@@ -192,7 +196,9 @@ stays available in the object list. The rule is in [labels.ts](apps/web/src/edit
 
 The owner chose the plain plan (K1) from three directions: the whole yard on the screen, turned when that makes it
 larger, with a panel below. The panel holds the number of free spaces, a legend, the person's own marks and one main
-action of at least 44 px.
+action of at least 44 px. From 1200 × 620 px the panel moves to the left, with 22 px padding and state counts in
+the legend. Keep the view switch in this panel so it cannot cover cars. The resident list puts parked cars next to the owner's cars and phone from 860 px, with a 22 px gap.
+Links use weight, outlines or a hover background. Only the current navigation tab has a line below it.
 
 | State | Drawing |
 | --- | --- |
@@ -205,7 +211,12 @@ action of at least 44 px.
 A space kept in the plan shows its kind with a sign: a wheelchair for accessible, a bolt for electric. In the editor a row
 is previewed with the `--accent` outline on `--tint` and two round handles; its settings float above the zoom buttons.
 
-Trees use `--model-leaf` and playgrounds `--model-sand`, so that a resident recognizes the yard of the home page.
+Without a scene, trees use `--model-leaf` and playgrounds `--model-sand`. With a scene, use its roof colours,
+kerbs and foliage. The plan mixes 75% `--scene-asphalt` with 25% `--ground`. Its `--lawn` mixes 86%
+`--scene-grass` with 14% `--scene-shadow`. Crowns use `--scene-shadow` at 24% and `--scene-tint-grass` at 30% for relief.
+Free spaces use 45% `--scene-free` mixed with 55% `--free-fill`, a `--scene-marking` edge and a `--free` dot.
+The plan and camera share a one-metre margin. The first rendered frame fades in over 280 ms. The return reveals
+the plan during the final quarter of the camera flight. Reduced motion skips both effects.
 
 ## States
 

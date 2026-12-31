@@ -818,7 +818,7 @@ dialog::backdrop,
   text-decoration: none;
 }
 .access-link:hover {
-  text-decoration: underline;
+  background: var(--hover);
 }
 .public-action {
   border: 1px solid var(--rule);
@@ -1055,7 +1055,7 @@ dialog::backdrop,
 }
 .access-form > button.access-link {
   color: var(--accent);
-  text-decoration: underline;
+  border: 1px solid var(--rule);
 }
 .approval {
   display: grid;
@@ -1570,6 +1570,11 @@ header:has(> .brand) {
   align-items: center;
   min-height: 44px;
   color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+.admin footer a:hover {
+  color: var(--muted);
 }
 .admin footer span {
   margin-left: auto;
@@ -1610,7 +1615,8 @@ header:has(> .brand) {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 26px 28px;
+  padding: 22px 0;
+  border-block: 1px solid var(--rule);
 }
 .hero > div {
   flex: 1;
@@ -1661,7 +1667,10 @@ header:has(> .brand) {
   padding: 14px 0;
   border-top: 1px solid var(--rule);
 }
-.people li:first-child {
+.admin > .page > .people {
+  border-bottom: 1px solid var(--rule);
+}
+.card .people li:first-child {
   border-top: 0;
 }
 .person {
@@ -1669,7 +1678,7 @@ header:has(> .brand) {
   flex: 1;
   flex-direction: column;
   min-width: 150px;
-  font-weight: 600;
+  font: 500 16px/1.45 var(--text);
   overflow-wrap: anywhere;
 }
 .person small,
@@ -1707,7 +1716,8 @@ header:has(> .brand) {
 }
 .counts dd {
   margin: 0;
-  font: 400 28px/1 var(--display);
+  font: 500 18px/1.2 var(--text);
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 860px) {
   .columns {
@@ -1730,7 +1740,7 @@ header:has(> .brand) {
     padding: 0 6px;
   }
   .hero {
-    padding: 20px 18px;
+    padding: 18px 0;
   }
   .paper-stack {
     width: 34%;
@@ -1768,9 +1778,8 @@ header:has(> .brand) {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  padding: 8px;
-  background: var(--paper);
   touch-action: manipulation;
+  background: var(--paper);
 }
 .parking-plan * {
   stroke-linejoin: round;
@@ -1902,6 +1911,22 @@ header:has(> .brand) {
 .parking-panel .row button.primary {
   color: var(--on);
 }
+.parking-panel .view-switch {
+  position: static;
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.parking-panel .view-switch button {
+  min-width: 44px;
+}
+.placement-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .parking-summary {
   display: flex;
   flex-wrap: wrap;
@@ -1926,6 +1951,9 @@ header:has(> .brand) {
   font-size: 12px;
   color: var(--muted);
 }
+.legend b {
+  display: none;
+}
 .legend li::before {
   content: '';
   display: inline-block;
@@ -1949,9 +1977,8 @@ header:has(> .brand) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  border-radius: var(--radius);
-  background: var(--soft);
+  padding: 4px 0;
+  border-block: 1px solid var(--rule);
 }
 .parking-own > button:first-child,
 .mark-list li > button {
@@ -1969,6 +1996,79 @@ header:has(> .brand) {
 }
 .mark-list li {
   border-bottom: 1px solid var(--rule);
+}
+/* Keep the map and actions in the same positions while placing a car. */
+@media (min-width: 1200px) and (min-height: 620px) {
+  .parking:has(> .stage) {
+    display: grid;
+    grid-template:
+      'header header' auto
+      'offline offline' auto
+      'panel map' minmax(0, 1fr) / clamp(320px, 27vw, 420px) minmax(0, 1fr);
+  }
+  .parking > header {
+    grid-area: header;
+  }
+  .parking-offline {
+    grid-area: offline;
+  }
+  .parking > .stage {
+    grid-area: map;
+  }
+  .parking-panel {
+    grid-area: panel;
+    padding: 22px;
+    gap: 22px;
+    border-top: 0;
+    border-right: 1px solid var(--rule);
+    overflow-y: auto;
+  }
+  .parking-panel > .row {
+    margin-top: auto;
+    flex-wrap: wrap;
+  }
+  .parking-panel .park {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .parking-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .parking-summary p {
+    text-wrap: balance;
+  }
+  .parking-summary .view-switch {
+    order: 1;
+  }
+  .parking-summary .view-switch button {
+    min-width: 72px;
+  }
+  .parking-summary p,
+  .parking-summary strong {
+    font: 400 38px/1.15 var(--display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .legend {
+    display: block;
+    width: 100%;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--rule);
+    padding: 14px 0;
+  }
+  .legend b {
+    display: block;
+    margin-left: auto;
+    font-weight: 500;
+  }
 }
 .add-car {
   display: flex;
@@ -2078,6 +2178,36 @@ header:has(> .brand) {
 .parking dialog {
   white-space: normal;
 }
+.parking dialog:has(.mark-list) {
+  width: min(640px, 94vw);
+}
+.parking dialog:has(.resident-list) {
+  width: min(960px, 94vw);
+}
+.parking dialog:has(.mark-list) h2 {
+  font-size: 38px;
+}
+@media (max-width: 380px) {
+  .resident-details .entry {
+    flex-wrap: wrap;
+  }
+  .resident-details .entry > span:first-child {
+    flex-basis: 100%;
+  }
+}
+.resident-list,
+.resident-details {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 860px) {
+  .resident-list {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
 .parking .mark-list .access-link {
   display: flex;
   justify-content: space-between;
@@ -2086,8 +2216,9 @@ header:has(> .brand) {
   min-height: 52px;
   padding: 0 8px;
   color: var(--ink);
-  font: 500 15px/1.3 var(--text);
+  font: 500 16px/1.3 var(--text);
 }
+.parking .mark-list .access-link[aria-current],
 .parking .mark-list .access-link:hover {
   background: var(--soft);
   text-decoration: none;
@@ -2101,7 +2232,7 @@ header:has(> .brand) {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--rule);
   color: var(--ink);
-  font: 400 21px/1.2 var(--display);
+  font: 400 23px/1.2 var(--display);
 }
 .parking .dialog-body .group {
   gap: 8px;
@@ -2112,7 +2243,7 @@ header:has(> .brand) {
 .yard-switch {
   max-width: 100%;
   padding: 0 2px;
-  font-weight: 620;
+  font: 600 15px/1.3 var(--text);
 }
 .yard-switch span {
   min-width: 0;
@@ -2273,7 +2404,7 @@ header:has(> .brand) {
   inset: 0;
   z-index: 2;
   opacity: 1;
-  transition: opacity 0.35s;
+  transition: opacity 280ms ease-out;
 }
 .scene-wrap[data-ready='false'] {
   opacity: 0;
@@ -2307,6 +2438,10 @@ header:has(> .brand) {
 .view-switch button {
   min-width: 56px;
 }
+.view-switch button[aria-pressed='true']:not(:disabled) {
+  background: var(--accent);
+  color: var(--on);
+}
 .scene-message {
   top: calc(var(--tap) + 32px);
   width: max-content;
@@ -2321,7 +2456,7 @@ header:has(> .brand) {
 
 /* The colours of the 3D view, so that both views of a yard are one drawing. */
 .scene-fill.asphalt {
-  fill: var(--scene-asphalt);
+  fill: color-mix(in srgb, var(--scene-asphalt) 75%, var(--ground));
 }
 .scene-fill.paving {
   fill: var(--scene-paving);
@@ -2329,8 +2464,11 @@ header:has(> .brand) {
 .scene-fill.concrete {
   fill: var(--scene-concrete);
 }
+.scenic {
+  --lawn: color-mix(in srgb, var(--scene-grass) 86%, var(--scene-shadow));
+}
 .scene-fill.grass {
-  fill: var(--scene-grass);
+  fill: var(--lawn);
 }
 .scene-fill.gravel {
   fill: var(--scene-gravel);
@@ -2342,17 +2480,29 @@ header:has(> .brand) {
   fill: var(--scene-playground);
 }
 .parking-plan.scenic {
-  background: var(--scene-grass);
+  background: var(--lawn);
+}
+.scenic .yard-ground {
+  stroke: var(--scene-kerb);
+}
+.scenic .yard-obstacle.tree {
+  fill: var(--scene-leaf);
+  stroke: var(--scene-pine);
+}
+.scenic .bay.free:not(.unmarked) rect {
+  fill: color-mix(in srgb, var(--scene-free) 45%, var(--free-fill));
+  stroke: var(--scene-marking);
+  stroke-width: 0.1;
 }
 .scene-layer {
   pointer-events: none;
 }
 .scene-house:not([fill]) {
-  fill: var(--mass);
+  fill: var(--scene-roof);
 }
 .scene-house {
-  stroke: var(--line);
-  stroke-width: 0.15;
+  stroke: var(--scene-trim);
+  stroke-width: 0.2;
 }
 .scene-lamp {
   fill: var(--scene-lamp);
@@ -2361,7 +2511,15 @@ header:has(> .brand) {
 }
 .scene-crown {
   fill: var(--scene-leaf);
-  opacity: 0.72;
+  opacity: 0.85;
+}
+.canopy-shadow {
+  fill: var(--scene-shadow);
+  opacity: 0.24;
+}
+.canopy-light {
+  fill: var(--scene-tint-grass);
+  opacity: 0.3;
 }
 .scene-crown.conifer {
   fill: var(--scene-pine);

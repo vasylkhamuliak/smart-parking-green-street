@@ -137,6 +137,8 @@ export function mount(
     function step(time: number) {
       began ??= time;
       const passed = duration ? Math.min(1, (time - began) / duration) : 1;
+      // Reveal the plan only as the camera approaches the matching overhead pose.
+      if (done) canvas.style.opacity = String(Math.min(1, (1 - passed) * 4));
       const eased = passed * passed * (3 - 2 * passed);
       const between = (a: number, b: number) => a + (b - a) * eased;
       place({

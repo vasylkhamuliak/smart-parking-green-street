@@ -192,78 +192,82 @@ export function YardList({
   const done = () => setForm(null);
   return (
     <Dialog title={t('list')} close={close}>
-      <section className="group">
-        <h3>{t('standing')}</h3>
-        {marks.length === 0 && <p>{t('empty')}</p>}
-        <ul className="mark-list">
-          {marks.map((mark) => (
-            <li key={mark.id}>
-              <button className="entry" onClick={() => open(mark.id)}>
-                <span>
-                  <span>{mark.name}</span>
-                  <small>{mark.detail}</small>
-                </span>
-                {mark.plate && <span className="plate">{mark.plate}</span>}
-                <ChevronRight />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="group">
-        <h3>{t('cars')}</h3>
-        {cars.length === 0 && <p>{t('noCars')}</p>}
-        <ul className="mark-list">
-          {cars.map((car) => (
-            <li key={car.id}>
-              {form === car.id ? (
-                <CarForm
-                  car={car}
-                  busy={busy}
-                  change={(change) => changeCar(car.id, change)}
-                  remove={() => remove(car.id)}
-                  done={done}
-                />
-              ) : (
-                <div className="entry">
+      <div className="resident-list">
+        <section className="group">
+          <h3>{t('standing')}</h3>
+          {marks.length === 0 && <p>{t('empty')}</p>}
+          <ul className="mark-list">
+            {marks.map((mark) => (
+              <li key={mark.id}>
+                <button className="entry" onClick={() => open(mark.id)}>
                   <span>
-                    <span>{car.label}</span>
-                    <small>{car.status}</small>
+                    <span>{mark.name}</span>
+                    <small>{mark.detail}</small>
                   </span>
-                  {car.plate && <span className="plate">{car.plate}</span>}
-                  <button aria-label={t('editCar', { label: car.label ?? '' })} onClick={() => setForm(car.id)}>
-                    <Pencil />
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-        {form === 'new' ? (
-          <AddCar busy={busy} add={add} done={done} />
-        ) : (
-          <button className="outline-btn" onClick={() => setForm('new')}>
-            <Plus />
-            {t('addCar')}
-          </button>
-        )}
-      </section>
-      <section className="group">
-        <h3>{t('contact')}</h3>
-        {form === 'phone' ? (
-          <ContactForm busy={busy} contact={contact} save={saveContact} done={done} />
-        ) : (
-          <div className="entry">
-            <span>
-              <span>{contact.phone ?? t('noPhone')}</span>
-              {contact.phone && <small>{t(contact.share ? 'visible' : 'hidden')}</small>}
-            </span>
-            <button className="outline-btn" onClick={() => setForm('phone')}>
-              {t(contact.phone ? 'editPhone' : 'addPhone')}
-            </button>
-          </div>
-        )}
-      </section>
+                  {mark.plate && <span className="plate">{mark.plate}</span>}
+                  <ChevronRight />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="resident-details">
+          <section className="group">
+            <h3>{t('cars')}</h3>
+            {cars.length === 0 && <p>{t('noCars')}</p>}
+            <ul className="mark-list">
+              {cars.map((car) => (
+                <li key={car.id}>
+                  {form === car.id ? (
+                    <CarForm
+                      car={car}
+                      busy={busy}
+                      change={(change) => changeCar(car.id, change)}
+                      remove={() => remove(car.id)}
+                      done={done}
+                    />
+                  ) : (
+                    <div className="entry">
+                      <span>
+                        <span>{car.label}</span>
+                        <small>{car.status}</small>
+                      </span>
+                      {car.plate && <span className="plate">{car.plate}</span>}
+                      <button aria-label={t('editCar', { label: car.label ?? '' })} onClick={() => setForm(car.id)}>
+                        <Pencil />
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {form === 'new' ? (
+              <AddCar busy={busy} add={add} done={done} />
+            ) : (
+              <button className="outline-btn" onClick={() => setForm('new')}>
+                <Plus />
+                {t('addCar')}
+              </button>
+            )}
+          </section>
+          <section className="group">
+            <h3>{t('contact')}</h3>
+            {form === 'phone' ? (
+              <ContactForm busy={busy} contact={contact} save={saveContact} done={done} />
+            ) : (
+              <div className="entry">
+                <span>
+                  <span>{contact.phone ?? t('noPhone')}</span>
+                  {contact.phone && <small>{t(contact.share ? 'visible' : 'hidden')}</small>}
+                </span>
+                <button className="outline-btn" onClick={() => setForm('phone')}>
+                  {t(contact.phone ? 'editPhone' : 'addPhone')}
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
       {error && <p role="alert">{t(error)}</p>}
     </Dialog>
   );
