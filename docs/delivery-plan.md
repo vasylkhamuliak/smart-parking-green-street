@@ -15,8 +15,8 @@ and the exit conditions. Each release is one branch, or several small ones, and 
 
 ## First steps of each release
 
-- **R1.** Session renewal (API). Choice of the place as a pure function with tests in `packages/yard`. Panel in
-  `apps/web/src/parking`. Last visited yard, redirect and manifest. Demo data source.
+- **R1.** A trusted HTTPS origin for phone tests. Session renewal (API). Choice of the place as a pure function with tests in `packages/yard`. Panel in
+  `apps/web/src/parking`. Last visited yard, redirect and manifest. Demo data source and in-memory editor save.
 - **R2.** Back up the local database. Spec for the yard administrator's mark limit. Draw boundary, buildings and allowed
   zones over a background photo. Place cars.
 - **R3.** Write the privacy rules, then a throwaway experiment on a few own photos outside Git. Continue only if the
@@ -33,7 +33,7 @@ and the exit conditions. Each release is one branch, or several small ones, and 
 
 | Risk | Effect | Answer |
 |---|---|---|
-| The application runs only on this computer | Neighbours cannot use it on their phones, and group links do not open | Decide on hosting before inviting anyone; stage 09 can be moved ahead of R4 |
+| The application runs only on this computer | Neighbours cannot use it on their phones, and group links do not open | Decide on hosting before inviting anyone; the server, deployment and domain tasks of stage 09 can move ahead of R4 without photo storage or queues |
 | Ground level photos hide far cars | R3 cannot see the whole yard | Experiment first; several viewpoints or a high camera; unseen places stay unknown |
 | Marks become unknown after 12 hours | The map empties without confirmations | Measure in R2; photos and group reminders reduce it |
 | People other than the owner appear in photos and data | Privacy and consent | Own test data first; written consent before real neighbours |
