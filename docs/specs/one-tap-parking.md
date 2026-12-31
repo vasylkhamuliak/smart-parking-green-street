@@ -20,6 +20,7 @@ also without markings."
    driver's parked car, and is ended on the map by its own mark.
 4. The offered place is chosen in this order: the last place of this car if no fresh mark overlaps it and the car still
    fits the plan; else the free space nearest to it (drawn spaces, or virtual ones from allowed zones); else no offer.
+   An accessible or electric space is offered only as the last place of this car.
    A place under an old (unknown) mark is never offered. If the driver taps it, the panel says that the old mark will
    be removed before the confirmation.
 5. With no offer (first time, another device, blocked storage, or no free place near a yard without spaces) the panel

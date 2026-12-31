@@ -4,6 +4,7 @@ import {
   DISTANCE_TOLERANCE_M,
   areaOutside,
   overlapArea,
+  pointInPolygon,
   polygonArea,
   polygonWithin,
   segmentLengthInside,
@@ -64,22 +65,27 @@ const carIn = ({ length, width }: Size): Size => ({
   width: Math.min(width, CAR_SIZES.medium.width),
 });
 
-/** Rows of spaces in one allowed zone: across a deep strip, along a narrow one. */
-function zoneSpaces(yard: Yard, zone: Polygon, size: Size, taken: Polygon[]): Placement[] {
+/** How cars stand in a zone: across a deep strip, along a narrow one. */
+function zoneRows(zone: Polygon, size: Size) {
   const u = direction(zone);
   const v = { x: -u.y, y: u.x };
-  const along = zone.map((p) => p.x * u.x + p.y * u.y);
   const across = zone.map((p) => p.x * v.x + p.y * v.y);
-  const [from, to] = [Math.min(...along), Math.max(...along)];
   const [near, far] = [Math.min(...across), Math.max(...across)];
   const deep = far - near >= size.length - DISTANCE_TOLERANCE_M;
+  // Degrees clockwise from "up" of the direction a parked car looks.
+  const forward = deep ? v : u;
+  return { u, v, near, far, deep, headingDeg: (Math.atan2(forward.x, -forward.y) * 180) / Math.PI };
+}
+
+/** Rows of spaces in one allowed zone. */
+function zoneSpaces(yard: Yard, zone: Polygon, size: Size, taken: Polygon[]): Placement[] {
+  const { u, v, near, far, deep, headingDeg } = zoneRows(zone, size);
+  const along = zone.map((p) => p.x * u.x + p.y * u.y);
+  const [from, to] = [Math.min(...along), Math.max(...along)];
   const step = deep ? { a: size.width, d: size.length } : { a: size.length, d: size.width };
   const count = (span: number, step: number) => Math.floor((span + DISTANCE_TOLERANCE_M) / step);
   const columns = count(to - from, step.a);
   const rows = count(far - near, step.d);
-  // Degrees clockwise from "up" of the direction a parked car looks.
-  const forward = deep ? v : u;
-  const headingDeg = (Math.atan2(forward.x, -forward.y) * 180) / Math.PI;
   const found: Placement[] = [];
   // A zone can be huge; the cap keeps the loop and the map small.
   for (let row = 0; row < Math.min(rows, MAX_SPACES) && found.length < MAX_SPACES; row++) {
@@ -117,6 +123,12 @@ export function zonePlaces(yard: Yard, size: Size, taken: Polygon[] = []): Place
 }
 
 export const virtualSpaces = (yard: Yard): Placement[] => zonePlaces(yard, SPACE);
+
+/** The heading of a car in the allowed zone around a point, or null outside all of them. */
+export function zoneHeading(yard: Yard, point: Point): number | null {
+  const zone = yard.parkingZones.find((z) => z.kind === 'allowed' && pointInPolygon(point, z.polygon) !== 'outside');
+  return zone ? zoneRows(zone.polygon, SPACE).headingDeg : null;
+}
 
 /** A space of the map: stored in the plan, or virtual and without an ID. */
 export type MapSpace = Placement &
@@ -162,4 +174,30 @@ export function spaceState(space: Placement, cars: StandingCar[]): SpaceState {
   const covering = cars.filter((car) => overlapArea(shape, vehicleFootprint(car, car)) > SPACE_OVERLAP_M2);
   if (!covering.length) return 'free';
   return covering.some((car) => car.fresh) ? 'taken' : 'unknown';
+}
+
+/**
+ * The place to suggest for a car that was parked before: where it stood last, else the free standard space
+ * nearest to that. Ground under any mark, also an old one, is never suggested. Without history there is no
+ * suggestion, and the driver shows the place.
+ */
+export function offerPlace(
+  yard: Yard,
+  spaces: MapSpace[],
+  size: Size,
+  cars: StandingCar[],
+  last: Placement | null,
+): Placement | null {
+  if (!last) return null;
+  const clear = (place: Placement) => {
+    const shape = vehicleFootprint(size, place);
+    return fitsYard(yard, shape) && !cars.some((car) => carsOverlap(shape, vehicleFootprint(car, car)));
+  };
+  if (clear(last)) return last;
+  const distance = ({ center }: Placement) => Math.hypot(center.x - last.center.x, center.y - last.center.y);
+  const nearest = spaces
+    .filter((space) => space.kind === 'standard')
+    .sort((a, b) => distance(a) - distance(b))
+    .find((space) => spaceState(space, cars) === 'free' && clear(space));
+  return nearest ? { center: nearest.center, headingDeg: nearest.headingDeg } : null;
 }
