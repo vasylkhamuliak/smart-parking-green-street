@@ -20,8 +20,8 @@ builds the rest.
 - **Two languages:** Ukrainian and English. Text lives in message files, so new screens support both languages
   from the start. Telegram messages will follow the same rule.
 - **Two themes:** light and dark, with a switch in the interface. New screens support both.
-- **Local first:** every feature is built and checked on one computer. The move to a server follows, and Telegram comes last.
-  Notices appear inside the application until then, so an owner sees them only when it is open.
+- **Local first:** every feature is built and checked on one computer. A Telegram group bot may come before
+  the move to a server. Notices appear inside the application until then, so an owner sees them only when it is open.
 - **Security:** every stage from 00.6 ends with a [security check](../ai/security.md).
 - **Embedding** into other sites through an iframe or the API may come later.
 
@@ -114,6 +114,9 @@ a design that meets safety and fire access requirements.
 - **Model license:** Ultralytics YOLO is AGPL-3.0. A closed project needs a paid license or a different model.
 
 ## Similar services
+
+A wider review from 31 December 2026 is in [competitors](../research/competitors.md). ParkLiveMap is a tool for parking
+operators, not for residents.
 
 Reviewed on 24 December 2026, mostly from vendor pages. No service was found that combines everything above for an ordinary yard.
 The search did not cover Japan or Korea.

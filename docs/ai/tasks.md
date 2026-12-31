@@ -62,8 +62,8 @@ The command never starts, renews or stops a process.
 
 - `apps/web` Next.js editor, `apps/api` NestJS with Prisma, Knex migrations and PostgreSQL, `packages/yard` geometry and validation,
   `packages/shared` HTTP contract. Geometry rules live only in `packages/yard`.
-- The [roadmap](../roadmap.html) gives the order of stages, and the [idea](../ideas/parking-map.md) the product decisions.
-  Everything is built and checked locally first, then AWS, then Telegram. Features must work without those accounts.
+- The [roadmap](../roadmap.html) and [delivery plan](../delivery-plan.md) give the order of stages, and the [idea](../ideas/parking-map.md) the product decisions.
+  Everything is built and checked locally first. The Telegram group bot (R4) may come before AWS; features must work without those accounts.
   Compare the roadmap with actual files. The application and its data stay independent of other projects.
 - Record lasting architecture choices in [docs/architecture](../architecture/README.md) and real problems worth remembering
   in the [case studies](../ai/case-studies.md).
