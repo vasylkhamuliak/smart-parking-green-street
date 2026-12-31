@@ -1753,6 +1753,111 @@ header:has(> .brand) {
   }
 }
 
+.statistics-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 18px;
+  color: var(--ink);
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.statistics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.statistics-head > div,
+.statistics-controls,
+.statistics-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.statistics-page h1 {
+  font-size: 38px;
+  margin: 22px 0 10px;
+}
+.statistics-page p,
+.statistics-controls {
+  margin: 0 0 18px;
+}
+.statistics-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.statistics-controls input,
+.statistics-controls select {
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 6px;
+  font: inherit;
+}
+.statistics-page :is(a, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.statistics-legend {
+  margin-bottom: 14px;
+}
+.statistics-legend span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rule);
+}
+.statistics-known {
+  background: var(--line);
+}
+.statistics-missing {
+  background: var(--soft);
+}
+.statistics-chart {
+  border-top: 1px solid var(--rule);
+}
+.statistics-hour {
+  display: grid;
+  grid-template-columns: 100px minmax(80px, 1fr) 105px;
+  white-space: nowrap;
+  gap: 10px;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+.statistics-hour time,
+.statistics-value,
+.statistics-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.statistics-track {
+  height: 16px;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+}
+.statistics-track span {
+  display: block;
+  height: 100%;
+  background: var(--line);
+}
+.statistics-page .statistics-note {
+  margin-top: 14px;
+}
+@media (max-width: 520px) {
+  .statistics-page {
+    padding: 14px;
+  }
+  .statistics-hour {
+    grid-template-columns: 88px minmax(60px, 1fr) 72px;
+    gap: 6px;
+  }
+}
 /* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
   flex-wrap: nowrap;

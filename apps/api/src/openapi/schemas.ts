@@ -129,6 +129,27 @@ export const schemas = {
     cars: array(ref('YardCar')),
     contact: ref('Contact'),
   }),
+  StatisticsMetric: shape({
+    occupiedMinutes: number,
+    unknownMinutes: number,
+    coverage: number,
+    averageOccupied: number,
+  }),
+  StatisticsHour: shape({
+    start: instant,
+    localHour: text,
+    offsetMinutes: integer,
+    durationMinutes: number,
+    yard: ref('StatisticsMetric'),
+    spaces: { type: 'object', additionalProperties: ref('StatisticsMetric') },
+  }),
+  YardStatistics: shape({
+    status: oneOf('ok', 'suppressed', 'unavailable'),
+    day: { ...text, format: 'date' },
+    timezone: oneOf('Europe/Kyiv'),
+    hours: array(ref('StatisticsHour')),
+    meanSessionMinutes: { anyOf: [number, { type: 'null' }] },
+  }),
   Park: shape({ id: uuid, carId: { anyOf: [uuid, { type: 'null' }] }, x: number, y: number, headingDeg: number }),
   AddCar: shape(
     { label: { ...text, minLength: 1, maxLength: 40 }, size: oneOf('small', 'medium', 'large'), plate: text },

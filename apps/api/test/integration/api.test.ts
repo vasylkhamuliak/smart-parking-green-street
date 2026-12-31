@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -32,6 +33,32 @@ const BASE = `http://127.0.0.1:${PORT}/api`;
 const MISSING = '00000000-0000-4000-8000-000000000000';
 const db = new pg.Client({ connectionString: databaseUrl });
 let api: ChildProcess;
+let analyticsMode: 'live' | 'timeout' | 'down' = 'live';
+let analyticsPayload = '';
+const analyticsProxy = createServer(async (request, response) => {
+  if (analyticsMode === 'down') {
+    response.destroy();
+    return;
+  }
+  if (analyticsMode === 'timeout') {
+    setTimeout(() => response.end(), 2500);
+    return;
+  }
+  try {
+    const parts: Buffer[] = [];
+    for await (const part of request) parts.push(Buffer.from(part));
+    analyticsPayload = Buffer.concat(parts).toString('utf8');
+    const upstream = await fetch('http://analytics:8000/summaries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: Buffer.concat(parts),
+    });
+    response.writeHead(upstream.status, { 'content-type': 'application/json' });
+    response.end(await upstream.text());
+  } catch {
+    response.writeHead(503).end();
+  }
+});
 let adminCookie = '';
 const origin = 'http://127.0.0.1:3090';
 const admin = { username: 'fictional-admin', password: 'fictional-admin-password' };
@@ -116,10 +143,11 @@ async function provision(args: string[], password: string): Promise<number> {
 }
 
 before(async () => {
+  await new Promise<void>((resolve) => analyticsProxy.listen(3988, '127.0.0.1', resolve));
   await db.connect();
   assert.equal(await provision([admin.username], admin.password), 0);
   api = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
-    env: { ...process.env, PORT: String(PORT) },
+    env: { ...process.env, PORT: String(PORT), SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -145,6 +173,7 @@ after(async () => {
     await once(api, 'exit');
   }
   await db.end();
+  analyticsProxy.close();
 });
 
 beforeEach(() => db.query('TRUNCATE yards CASCADE'));
@@ -854,6 +883,86 @@ describe('parking marks', () => {
       hours,
     ]);
   const activeRows = async () => (await db.query('SELECT 1 FROM parking_sessions WHERE ended_at IS NULL')).rowCount;
+
+  test('statistics use only this yard, hide small groups and survive an analytics timeout', async () => {
+    const yard = await create(fixture('demo'));
+    const other = await create(fixture('demo'));
+    const path = `/yards/${yard.id}/statistics?day=2026-01-01`;
+    assert.deepEqual(await call('GET', path), {
+      status: 200,
+      body: { status: 'suppressed', day: '2026-01-01', timezone: 'Europe/Kyiv', hours: [], meanSessionMinutes: null },
+    });
+    const layout = {
+      ...yard.document.yard,
+      parkingSpaces: Array.from({ length: 5 }, (_, index) => ({
+        id: `fictional-space-${index + 1}`,
+        kind: 'standard',
+        center: { x: 4.25 + 2.5 * index, y: 3 },
+        headingDeg: 180,
+        length: 4.5,
+        width: 1.8,
+      })),
+    };
+    await db.query('UPDATE layout_versions SET layout = $1 WHERE yard_id = $2', [layout, yard.id]);
+    await db.query('UPDATE layout_versions SET layout = $1 WHERE yard_id = $2', [
+      { ...layout, id: other.id },
+      other.id,
+    ]);
+    const residentCookie = await neighbour(yard.id);
+    assert.equal((await send('GET', path, undefined, residentCookie)).status, 403);
+    assert.equal(
+      (await send('GET', `/yards/${other.id}/statistics?day=2026-01-01`, undefined, residentCookie)).status,
+      404,
+    );
+    assertError(await call('GET', `/yards/${yard.id}/statistics?day=2026-02-30`), 400, 'invalid_request');
+
+    for (let index = 0; index < 5; index++) {
+      await neighbour(yard.id);
+    }
+    const reporters = await db.query(
+      "SELECT user_id FROM memberships WHERE yard_id = $1 AND role = 'RESIDENT' ORDER BY user_id LIMIT 5",
+      [yard.id],
+    );
+    for (const [index, row] of reporters.rows.entries()) {
+      await db.query(
+        'INSERT INTO parking_sessions (id, yard_id, layout_revision, space_id, source, confidence, started_at, ended_at, confirmed_at, reported_by_id) VALUES ($1,$2,1,$3,$4,1,$5,$6,$5,$7)',
+        [
+          randomUUID(),
+          yard.id,
+          `fictional-space-${index + 1}`,
+          'PERSON',
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T01:00:00Z',
+          row.user_id,
+        ],
+      );
+    }
+    const counted = await call('GET', path);
+    assert.equal(counted.status, 200, JSON.stringify(counted.body));
+    assert.equal(counted.body.status, 'ok');
+    assert.equal(counted.body.hours.length, 24);
+    assert.deepEqual(counted.body.hours[2].yard, {
+      occupiedMinutes: 60,
+      unknownMinutes: 0,
+      coverage: 1,
+      averageOccupied: 5,
+    });
+    assert.equal(counted.body.hours[3].yard.unknownMinutes, 60);
+    assert.equal(counted.body.meanSessionMinutes, 60);
+    assert.doesNotMatch(analyticsPayload, /fictional-space|reportedById|plate|carId/);
+    assert.ok(!analyticsPayload.includes(yard.id));
+    assert.equal((await call('GET', `/yards/${other.id}/statistics?day=2026-01-01`)).body.status, 'suppressed');
+    analyticsMode = 'timeout';
+    try {
+      const late = await call('GET', path);
+      assert.equal(late.body.status, 'unavailable');
+      analyticsMode = 'down';
+      assert.equal((await call('GET', path)).body.status, 'unavailable');
+      assert.equal((await call('GET', `/yards/${yard.id}/parking`)).status, 200);
+    } finally {
+      analyticsMode = 'live';
+    }
+  });
 
   test('only members of the yard read and change its marks', async () => {
     const yard = await create(fixture('demo'));

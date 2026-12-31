@@ -40,6 +40,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-spgs}:${POSTGRES_PASSWORD:-spgs-local}@db:5432/${POSTGRES_DB:-spgs}
       PORT: '3001'
       SPGS_PORT: ${SPGS_PORT:-3080}
+      SPGS_ANALYTICS_URL: http://analytics:8000
     volumes:
       - ./apps/api/src:/app/apps/api/src:ro
       - ./apps/api/prisma:/app/apps/api/prisma:ro
@@ -50,6 +51,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Started with the API and not waited for: parking works without it.
+      analytics:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -61,6 +65,21 @@ services:
       interval: 10s
       start_interval: 1s
       start_period: 60s
+
+  analytics:
+    build: ./services/analytics
+    init: true
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      start_interval: 1s
+      start_period: 30s
 
   web:
     build:

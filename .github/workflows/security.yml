@@ -59,11 +59,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      # One failing image must not hide the result of the others.
+      fail-fast: false
       matrix:
-        image: [api, web]
+        image: [api, web, analytics]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: docker build --target ${{ matrix.image }} --tag spgs-${{ matrix.image }} .
+      - if: matrix.image != 'analytics'
+        run: docker build --target ${{ matrix.image }} --tag spgs-${{ matrix.image }} .
+      - if: matrix.image == 'analytics'
+        run: docker build --tag spgs-analytics services/analytics
       # Problems without a released fix are not failures: nothing can be done about them here.
       - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

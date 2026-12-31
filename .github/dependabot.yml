@@ -32,6 +32,10 @@ updates:
     schedule:
       interval: monthly
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /services/analytics]
+    schedule:
+      interval: monthly
+  - package-ecosystem: uv
+    directory: /services/analytics
     schedule:
       interval: monthly

@@ -6,6 +6,7 @@ x-environment: &environment
   DATABASE_URL: postgresql://spgs:spgs-test@db:5432/spgs_test
   # The explicit marker of a test environment. Tests write data only where it is set.
   SPGS_ENV: test
+  SPGS_ANALYTICS_URL: http://analytics:8000
 
 x-dev: &dev
   image: ${SPGS_TEST_IMAGE:-spgs-test}-dev
@@ -46,6 +47,11 @@ services:
   integration:
     <<: *dev
     profiles: ['tools']
+    depends_on:
+      db:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
     init: true
     command: ['sh', '-c', 'npm run migrate && npm run schema:check && npm run build && npm run test:integration']
 
@@ -61,6 +67,8 @@ services:
       SPGS_PORT: ${SPGS_TEST_PORT:-3090}
     depends_on:
       db:
+        condition: service_healthy
+      analytics:
         condition: service_healthy
     healthcheck:
       test:
@@ -92,6 +100,21 @@ services:
           'node',
           '-e',
           "require('node:net').connect(3080,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
+      interval: 10s
+      start_interval: 1s
+      start_period: 30s
+
+  analytics:
+    build: ./services/analytics
+    init: true
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
         ]
       interval: 10s
       start_interval: 1s

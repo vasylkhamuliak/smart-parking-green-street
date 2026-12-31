@@ -211,6 +211,11 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
                 ))}
                 {error && !sheet && <p role="alert">{t(error)}</p>}
                 <div className="row">
+                  {yard.role === 'ADMIN' && (
+                    <Link className="access-link" href={`/yards/${yardId}/statistics`}>
+                      {t('statistics')}
+                    </Link>
+                  )}
                   {spaces.length > 0 && (
                     <button aria-pressed={markings} onClick={() => showMarkings(!markings)}>
                       {t('spaces')}

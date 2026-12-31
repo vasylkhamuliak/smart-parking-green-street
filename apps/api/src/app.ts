@@ -17,9 +17,10 @@ import { MembersModule } from './members/members.module.ts';
 import { AdminModule } from './admin/admin.module.ts';
 import { ParkingModule } from './parking/parking.module.ts';
 import { SceneModule } from './scene/scene.module.ts';
+import { StatisticsModule } from './statistics/statistics.module.ts';
 
 @Module({
-  imports: [DatabaseModule, YardsModule, MembersModule, AdminModule, ParkingModule, SceneModule],
+  imports: [DatabaseModule, YardsModule, MembersModule, AdminModule, ParkingModule, SceneModule, StatisticsModule],
   controllers: [HealthController],
 })
 class AppModule {}

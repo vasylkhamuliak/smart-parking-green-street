@@ -194,6 +194,31 @@ export interface ParkingState {
   contact: Contact;
 }
 
+export interface StatisticsMetric {
+  occupiedMinutes: number;
+  unknownMinutes: number;
+  coverage: number;
+  averageOccupied: number;
+}
+
+export interface StatisticsHour {
+  start: string;
+  localHour: string;
+  offsetMinutes: number;
+  durationMinutes: number;
+  yard: StatisticsMetric;
+  spaces: Record<string, StatisticsMetric>;
+}
+
+/** GET /yards/:id/statistics. Only a yard administrator may read history. */
+export interface YardStatistics {
+  status: 'ok' | 'suppressed' | 'unavailable';
+  day: string;
+  timezone: 'Europe/Kyiv';
+  hours: StatisticsHour[];
+  meanSessionMinutes: number | null;
+}
+
 /** POST /yards/:id/parking. A repeated id changes nothing. */
 export interface ParkRequest {
   id: string;

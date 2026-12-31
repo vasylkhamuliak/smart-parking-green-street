@@ -13,6 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  analytics:
+    name: Python tests and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 -m pip install uv==0.13.7 pip-audit==2.9.0
+      - run: make test-analytics
+      - run: cd services/analytics && uv export --locked --no-dev --no-emit-project --format requirements-txt | pip-audit --requirement /dev/stdin
   check:
     name: Types, linter and unit tests
     runs-on: ubuntu-latest
