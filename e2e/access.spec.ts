@@ -101,6 +101,8 @@ test.describe('public pages', () => {
     await page.goto('/');
     await page.getByRole('link', { name: tr('Відкрити демо') }).click();
     await expect(page).toHaveURL('/demo');
+    await page.getByRole('link', { name: tr('Редагувати план') }).click();
+    await expect(page).toHaveURL('/demo/edit');
     const name = field(page, 'Назва двору');
     if (!(await name.isVisible())) await button(page, 'Контур двору').click();
     await name.fill('Демо');

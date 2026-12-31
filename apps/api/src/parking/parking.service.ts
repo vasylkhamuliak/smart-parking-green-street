@@ -1,6 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
-import { CAR_SIZES, carsOverlap, fitsYard, isFresh, spaceUnder, vehicleFootprint, type Yard } from '@spgs/yard';
+import {
+  CAR_SIZES,
+  MEMBER_CARS,
+  MEMBER_MARKS,
+  displacedMarks,
+  carsOverlap,
+  fitsYard,
+  isFresh,
+  spaceUnder,
+  vehicleFootprint,
+  type Yard,
+} from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
 import { invalid, readCar, readContact, readPark, readCarChange } from '../envelope.ts';
@@ -8,9 +19,7 @@ import { RequestError, notFound } from '../errors.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
 /** Fresh marks one member can hold, active marks of one yard and cars of one member. */
-const MEMBER_MARKS = 3;
 const YARD_MARKS = 200;
-const MEMBER_CARS = 5;
 
 export interface Caller {
   userId: string;
@@ -146,15 +155,13 @@ export class Parking {
         const rows = await activeMarks(tx, yardId);
         // A car stands in one place, so its earlier mark moves here.
         const ended = rows.filter((row) => carId && row.carId === carId).map((row) => row.id);
-        let fresh = 0;
-        for (const row of rows) {
-          if (ended.includes(row.id)) continue;
-          const other = judge(row, yard, now);
-          const overlaps = carsOverlap(shape, other.shape);
-          if (overlaps && other.fresh) throw new RequestError(409, 'space_taken', 'Another car is marked here');
-          if (overlaps) ended.push(row.id);
-          else if (other.fresh && row.reportedById === userId) fresh++;
-        }
+        const others = rows
+          .filter((row) => !ended.includes(row.id))
+          .map((row) => ({ ...judge(row, yard, now), id: row.id, reportedById: row.reportedById }));
+        const displaced = displacedMarks(shape, others);
+        if (!displaced) throw new RequestError(409, 'space_taken', 'Another car is marked here');
+        ended.push(...displaced);
+        const fresh = others.filter((other) => other.fresh && other.reportedById === userId).length;
         if (fresh >= MEMBER_MARKS) throw limitReached('Too many active marks');
         if (rows.length - ended.length >= YARD_MARKS) throw limitReached('The yard has too many marks');
         const at = new Date(now);

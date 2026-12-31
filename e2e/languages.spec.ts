@@ -255,7 +255,7 @@ for (const width of [390, 320])
     });
 
 test('the unsaved demo follows the language, and its untouched copy closes without a question', async ({ page }) => {
-  await page.goto('/demo');
+  await page.goto('/demo/edit');
   const name = page.locator('.yard-name');
   await expect(name).toHaveText('Липовий двір');
   await chooseLanguage(page, 'English');

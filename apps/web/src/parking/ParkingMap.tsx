@@ -21,24 +21,27 @@ import { AccountButton } from '../editor/AccountButton';
 import { Dialog, useYardPages } from '../editor/Dialogs';
 import { ParkingPlan } from './ParkingPlan';
 import { Stage } from '../scene3d/Stage';
-import { useScene } from '../scene3d/use-scene';
 import { ChooseCar, MarkDetails, ParkedCars, MyCars, useAge } from './sheets';
-import { useParking, type ParkingError } from './use-parking';
+import { apiSource, useParking, type ParkingError, type ParkingSource } from './use-parking';
 
 /** A new mark keeps its id until it is stored, so a repeated tap cannot park twice. */
 type Draft = Placement & { id: string };
 type Sheet =
   { kind: 'park'; draft: Draft } | { kind: 'mark'; id: string } | { kind: 'standing' | 'cars' | 'free' } | null;
 
-export function ParkingMap({ yardId, account }: { yardId: string; account: Account }) {
+/** The cabinet of a signed-in account, or the demo, which has none and keeps everything in the browser. */
+export function ParkingMap(props: { yardId: string; account: Account } | { demo: ParkingSource }) {
+  const account = 'account' in props ? props.account : undefined;
+  const yardId = 'yardId' in props ? props.yardId : '';
+  const demo = 'demo' in props ? props.demo : undefined;
+  const source = useMemo(() => demo ?? apiSource(yardId), [demo, yardId]);
   const t = useTranslations('parking');
   const locale = useLocale();
-  const { yard, state, failure, busy, reload, change } = useParking(yardId);
-  const scene = useScene(yardId);
+  const { yard, scene, state, failure, busy, reload, change } = useParking(source);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [placing, setPlacing] = useState<{ draft: Draft | null } | null>(null);
   const [error, setError] = useState<ParkingError | null>(null);
-  const preference = `parking:${account.id}:${yardId}`;
+  const preference = `parking:${account?.id ?? 'demo'}:${yardId}`;
 
   const layout = yard?.document.yard;
   const places = useMemo(() => (layout ? parkingSpaces(layout) : []), [layout]);
@@ -250,7 +253,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
                   </button>
                 </nav>
                 <div className="row">
-                  {yard.role === 'ADMIN' && (
+                  {account && yard.role === 'ADMIN' && (
                     <Link className="access-link" href={`/yards/${yardId}/statistics`}>
                       {t('statistics')}
                     </Link>
@@ -418,24 +421,40 @@ function YardPicker({ current, close }: { current: string; close: () => void }) 
   );
 }
 
-function Frame({ account, yard, children }: { account: Account; yard?: StoredYard; children: React.ReactNode }) {
+function Frame({
+  account,
+  yard,
+  children,
+}: {
+  account?: Account | undefined;
+  yard?: StoredYard;
+  children: React.ReactNode;
+}) {
   const t = useTranslations('parking');
+  const status = useTranslations('status');
+  const edit = account ? yard && `/yards/${yard.id}/edit` : '/demo/edit';
   return (
     <main className="parking">
       <header>
         <Link className="brand" href="/" aria-label={'Green Street'}>
           <Layers />
         </Link>
-        {yard ? <YardSwitch yard={yard} /> : <h1 />}
+        {yard && account ? <YardSwitch yard={yard} /> : <h1>{yard?.document.yard.name}</h1>}
         <div className="spacer" />
-        {yard?.role === 'ADMIN' && (
-          <Link className="access-link" href={`/yards/${yard.id}/edit`} aria-label={t('edit')} title={t('edit')}>
+        {!account && (
+          <span className="status" role="status" title={status('demo')}>
+            <b />
+            <span>{status('demo')}</span>
+          </span>
+        )}
+        {yard?.role === 'ADMIN' && edit && (
+          <Link className="access-link" href={edit} aria-label={t('edit')} title={t('edit')}>
             <Pencil className="lucide" />
           </Link>
         )}
         <ThemeSwitch />
         <LanguageSwitch />
-        <AccountButton account={account} />
+        {account && <AccountButton account={account} />}
       </header>
       {children}
     </main>

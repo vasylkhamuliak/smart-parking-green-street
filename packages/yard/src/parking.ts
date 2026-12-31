@@ -25,6 +25,21 @@ const MAX_SPACES = 500;
 
 export const MARK_FRESH_MS = 12 * 60 * 60 * 1000;
 
+/** Fresh marks one member may keep at once, and saved cars in one yard. */
+export const MEMBER_MARKS = 3;
+export const MEMBER_CARS = 5;
+
+/**
+ * The old marks that a car on this ground replaces, or null when a fresh mark is in the way.
+ */
+export function displacedMarks(
+  shape: Polygon,
+  marks: { id: string; shape: Polygon; fresh: boolean }[],
+): string[] | null {
+  const covered = marks.filter((mark) => carsOverlap(shape, mark.shape));
+  return covered.some((mark) => mark.fresh) ? null : covered.map((mark) => mark.id);
+}
+
 /** A mark older than this says nothing about the space any more. */
 export const isFresh = (confirmedAt: number, now: number): boolean => now - confirmedAt < MARK_FRESH_MS;
 

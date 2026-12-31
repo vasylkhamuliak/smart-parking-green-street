@@ -232,7 +232,8 @@
     "name": "Linden Yard",
     "playground": "Playground",
     "guests": "Guests",
-    "noParking": "No parking"
+    "noParking": "No parking",
+    "myCar": "My car"
   },
   "access": {
     "account": "Account",

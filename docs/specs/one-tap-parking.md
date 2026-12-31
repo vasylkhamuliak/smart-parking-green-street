@@ -31,7 +31,7 @@ also without markings."
 8. After parking, the panel shows the mark with "I left", and "Undo" for a few seconds. Undo ends that mark.
 9. When the server refuses (`space_taken`, `does_not_fit`, a limit, no connection), the reason is shown, the state is
    reloaded and the next offer is made. Nothing is retried without a tap.
-10. `/demo` shows the same parking screen and the same editor on an invented yard. Actions work in memory only, a label
+10. `/demo` shows the same parking screen, and `/demo/edit` the same editor, on an invented yard. Actions work in memory only, a label
     says that nothing is saved, and a reload resets it. No request writes to the server.
 11. The session lasts 60 days from the last use. Sign-out still ends it at once.
 
