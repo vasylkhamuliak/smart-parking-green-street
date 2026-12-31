@@ -65,7 +65,7 @@ export function LookDialog({ look, yard, close }: { look: Look; yard: Yard; clos
     <Dialog title={t('title')} close={close}>
       <h3>{t('scene')}</h3>
       <p>{t(scene ? 'sceneStored' : 'sceneNone')}</p>
-      <label className="field">
+      <label className="outline-btn file">
         {t('import')}
         <input type="file" accept=".json,application/json" onChange={choose(readScene)} />
       </label>
@@ -97,7 +97,7 @@ export function LookDialog({ look, yard, close }: { look: Look; yard: Yard; clos
 
       <h3>{t('photo')}</h3>
       <p>{t('photoNote')}</p>
-      <label className="field">
+      <label className="outline-btn file">
         {t(photo ? 'replacePhoto' : 'addPhoto')}
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={choose(readPhoto)} />
       </label>

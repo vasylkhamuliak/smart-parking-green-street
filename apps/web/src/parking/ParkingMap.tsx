@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronDown, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Layers, List, Pencil, RotateCcw, RotateCw } from 'lucide-react';
 import {
   CAR_SIZES,
   boundsOf,
@@ -308,10 +308,13 @@ function YardSwitch({ yard }: { yard: StoredYard }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => setOpen(true)}>
-        <span>{yard.document.yard.name}</span>
-        <ChevronDown />
-      </button>
+      {/* The picker stays outside the heading, so that it does not take the heading's type. */}
+      <h1>
+        <button className="yard-switch" title={t('title')} aria-label={t('title')} onClick={() => setOpen(true)}>
+          <span>{yard.document.yard.name}</span>
+          <ChevronDown />
+        </button>
+      </h1>
       {open && <YardPicker close={() => setOpen(false)} />}
     </>
   );
@@ -326,7 +329,8 @@ function YardPicker({ close }: { close: () => void }) {
         {yards?.map((item) => (
           <li key={item.id}>
             <Link className="access-link" href={'/yards/' + item.id} onClick={close}>
-              {item.name}
+              <span>{item.name}</span>
+              <ChevronRight />
             </Link>
           </li>
         ))}
@@ -350,7 +354,7 @@ function Frame({ account, yard, children }: { account: Account; yard?: StoredYar
         <Link className="brand" href="/" aria-label={'Green Street'}>
           <Layers />
         </Link>
-        <h1>{yard && <YardSwitch yard={yard} />}</h1>
+        {yard ? <YardSwitch yard={yard} /> : <h1 />}
         <div className="spacer" />
         {yard?.role === 'ADMIN' && (
           <Link className="access-link" href={`/yards/${yard.id}/edit`} aria-label={t('edit')} title={t('edit')}>

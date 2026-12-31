@@ -109,7 +109,7 @@
   --scene-kerb: light-dark(#b9b6ad, #8d8c89);
   --scene-tint-asphalt: light-dark(#d4d8de, #aab4c8);
   --scene-tint-grass: light-dark(#b9e0a4, #86b094);
-  --scene-free: light-dark(#2f9e5c, #3fae6c);
+  --scene-free: light-dark(#a9d9b6, #3d7a58);
   --scene-tint-paving: light-dark(#e6e2da, #b4b6bc);
   --radius: 2px;
   --display: 'Noto Serif Display', Georgia, serif;
@@ -813,6 +813,12 @@ dialog::backdrop,
   padding: 0 12px;
   border-radius: var(--radius);
   font-weight: 500;
+}
+.access-link {
+  text-decoration: none;
+}
+.access-link:hover {
+  text-decoration: underline;
 }
 .public-action {
   border: 1px solid var(--rule);
@@ -2073,7 +2079,35 @@ header:has(> .brand) {
   white-space: normal;
 }
 .parking .mark-list .access-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   max-width: 100%;
+  min-height: 52px;
+  padding: 0 8px;
+  color: var(--ink);
+  font: 500 15px/1.3 var(--text);
+}
+.parking .mark-list .access-link:hover {
+  background: var(--soft);
+  text-decoration: none;
+}
+.parking .mark-list .access-link .lucide {
+  flex: none;
+  color: var(--muted);
+}
+/* The lists of the cabinet: serif headings over hairline rows. */
+.parking .dialog-body .group h3 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font: 400 21px/1.2 var(--display);
+}
+.parking .dialog-body .group {
+  gap: 8px;
+}
+.parking .dialog-body .mark-list li:last-child {
+  border-bottom: 0;
 }
 .yard-switch {
   max-width: 100%;
@@ -2220,8 +2254,7 @@ header:has(> .brand) {
 .failure {
   z-index: 4;
 }
-.work .view-switch {
-  left: auto;
+.view-switch {
   right: 12px;
   translate: none;
 }
@@ -2260,6 +2293,8 @@ header:has(> .brand) {
 .scene-message {
   position: absolute;
   z-index: 3;
+}
+.scene-message {
   left: 50%;
   translate: -50% 0;
 }
@@ -2381,4 +2416,21 @@ header:has(> .brand) {
   border-radius: var(--radius);
   background: var(--surface);
   padding: 0 8px;
+}
+label.file {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+/* Hidden from sight only, so that the keyboard and screen readers still reach it. */
+label.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+label.file:focus-within {
+  outline: 2px solid var(--accent);
 }
