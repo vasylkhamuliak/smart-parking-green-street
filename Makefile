@@ -49,6 +49,7 @@ test:
 
 typecheck:
 	npm run typecheck
+	npm run typecheck:e2e
 
 lint:
 	npm run lint
