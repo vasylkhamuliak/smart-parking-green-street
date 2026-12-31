@@ -291,10 +291,13 @@ test('account popover follows its button on the wide map and public header @phon
     await opener.click();
     const menu = page.locator('.menu');
     await expect(menu).toBeVisible();
-    const box = (await opener.boundingBox())!;
-    const popup = (await menu.boundingBox())!;
-    expect(Math.abs(popup.x + popup.width - box.x - box.width)).toBeLessThanOrEqual(8);
-    expect(Math.abs(popup.y - box.y - box.height)).toBeLessThanOrEqual(10);
+    // The header settles while the page still loads, so both are measured until they agree.
+    await expect(async () => {
+      const box = (await opener.boundingBox())!;
+      const popup = (await menu.boundingBox())!;
+      expect(Math.abs(popup.x + popup.width - box.x - box.width)).toBeLessThanOrEqual(8);
+      expect(Math.abs(popup.y - box.y - box.height)).toBeLessThanOrEqual(10);
+    }).toPass({ timeout: 5000 });
     await page.keyboard.press('Escape');
   }
 });
