@@ -1,6 +1,6 @@
 # Yard scene
 
-Status: in progress
+Status: implemented. Open: the prompt has not been tried with an outside AI
 Date: 2026-12-31
 Roadmap: stage 02.7
 
@@ -48,12 +48,12 @@ database until stage 07 brings object storage. A guest of another yard gets 404.
 
 ## Acceptance
 
-- [ ] Valid and invalid scenes: versions, fields, limits, colours, outlines (`packages/yard/test`)
-- [ ] Import, preview, export and remove in the editor, in both languages (`e2e`)
-- [ ] Coordinate and heading conversion for 3D is tested
-- [ ] 3D works in both themes, holds its speed budget on a phone viewport, and falls back to the plan
-- [ ] Access by role and by yard, oversized and broken files, photo metadata removed (`apps/api/test`)
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] Valid and invalid scenes: versions, fields, limits, colours, outlines (`packages/yard/test`)
+- [x] Import, preview, export and remove in the editor, in both languages (`e2e`)
+- [x] Coordinate and heading conversion for 3D is tested
+- [x] 3D works in both themes, holds its speed budget on a phone viewport, and falls back to the plan
+- [x] Access by role and by yard, oversized and broken files, photo metadata removed (`apps/api/test`)
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
 
@@ -66,3 +66,10 @@ object by object.
   mockup.
 - The underlay is a top-down photo (drone or satellite), because scale by two points needs one.
 - Members may see the photo, as the roadmap says.
+
+## Results
+
+- The 3D view is for looking only. Parking and editing stay on the plan.
+- Measured on the development Mac before the parking side panel: 47 draw calls, 208 thousand triangles, median frame
+  20 ms, 95th percentile 41 ms. A physical phone was not tested; stage 08 does that.
+- The schema and the prompt are in `packages/yard/src/scene-prompt.ts`; the editor copies them for the administrator.

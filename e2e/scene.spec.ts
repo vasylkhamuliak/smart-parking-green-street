@@ -36,6 +36,28 @@ test('an administrator imports a scene, previews it, keeps it and downloads it',
   // The parking map draws the same surfaces and trees.
   await page.goto(`/yards/${yard.id}`);
   await expect(page.locator('.scene-crown')).toHaveCount(scene.trees.length);
+
+  await page.goto(`/yards/${yard.id}/edit`);
+  await button(page, 'Оформлення двору').click();
+  await dialog.getByRole('button', { name: tr('Прибрати опис') }).click();
+  await expect(dialog.getByRole('button', { name: tr('Прибрати опис') })).toHaveCount(0);
+  await page.goto(`/yards/${yard.id}`);
+  await expect(page.locator('.parking-summary')).toBeVisible();
+  await expect(page.locator('.scene-crown')).toHaveCount(0);
+});
+
+test('without WebGL the plan stays and says why', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+      return kind === 'webgl2' ? null : real.call(this, kind, options);
+    } as typeof real;
+  });
+  await page.goto('/demo');
+  await button(page, '3D').click();
+  await expect(page.getByRole('status').filter({ hasText: tr('WebGL 2 недоступний. Залишаємо план.') })).toBeVisible();
+  await expect(page.locator('.scene-wrap')).toHaveCount(0);
+  await expect(button(page, 'План')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a photo is laid under the plan and scaled by two points', async ({ page, request }) => {

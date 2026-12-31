@@ -1,6 +1,7 @@
 // Takes the README screenshots in both themes from the throwaway test stack. The yard is fictional.
 // Run it with `make screenshot`.
 import { chromium } from '@playwright/test';
+import scene from '../packages/yard/fixtures/scene/demo.json' with { type: 'json' };
 import demo from '../packages/yard/fixtures/valid/demo.json' with { type: 'json' };
 import { requireTestStack, testAccount } from '../e2e/test-stack.ts';
 
@@ -42,6 +43,8 @@ async function parkingMap() {
   await post(admin, 'auth/sign-in', testAccount);
   const yard = { ...demo.yard, id: crypto.randomUUID() };
   const { id } = await post(admin, 'yards', { document: { yard } });
+  const look = await admin.request.put(`${base}/api/yards/${id}/scene`, { headers, data: { scene } });
+  if (!look.ok()) throw new Error(`scene: ${look.status()}`);
   const resident = async (name) => {
     const { token } = await post(admin, `yards/${id}/invitations`, {});
     const context = await browser.newContext({ baseURL: base });
