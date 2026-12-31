@@ -7,6 +7,7 @@ import { HealthController } from '../health.controller.ts';
 import { MembersController } from '../members/members.module.ts';
 import { ParkingController } from '../parking/parking.module.ts';
 import { YardsController } from '../yards.controller.ts';
+import { SceneController } from '../scene/scene.module.ts';
 import { ref, schemas, uuid } from './schemas.ts';
 
 type SchemaName = keyof typeof schemas;
@@ -131,6 +132,36 @@ const operations = {
     },
     car: { auth: true, response: 'YardCar', summary: 'Read a car in the given yard', errors: [400, 404] },
   },
+  scene: {
+    scene: { auth: true, response: 'YardSceneState', summary: 'Read how a yard looks', errors: [400, 404] },
+    storeScene: {
+      auth: true,
+      body: 'SceneBody',
+      response: 'YardSceneState',
+      summary: 'Store how a yard looks, as its administrator',
+      errors: [404, 422],
+    },
+    removeScene: {
+      auth: true,
+      response: 'YardSceneState',
+      summary: 'Remove the look of a yard',
+      errors: [400, 403, 404],
+    },
+    photo: { auth: true, response: 'YardPhotoState', summary: 'Read the photo under the plan', errors: [400, 404] },
+    storePhoto: {
+      auth: true,
+      body: 'PhotoBody',
+      response: 'YardPhotoState',
+      summary: 'Store or move the photo under the plan, as the yard administrator',
+      errors: [404, 422],
+    },
+    removePhoto: {
+      auth: true,
+      response: 'YardPhotoState',
+      summary: 'Remove the photo under the plan',
+      errors: [400, 403, 404],
+    },
+  },
 } satisfies Record<string, Record<string, Contract>>;
 const json = (name: SchemaName) => ({ 'application/json': { schema: ref(name) } });
 const requestId = { 'X-Request-ID': { schema: uuid } };
@@ -142,6 +173,7 @@ for (const [tag, controller] of Object.entries({
   yards: YardsController,
   admin: AdminController,
   parking: ParkingController,
+  scene: SceneController,
 })) {
   const base: string = Reflect.getMetadata(PATH_METADATA, controller);
   const contracts: Record<string, Contract> = operations[tag as keyof typeof operations];

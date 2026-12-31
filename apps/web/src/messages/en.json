@@ -1,4 +1,13 @@
 {
+  "scene3d": {
+    "view": "Yard view",
+    "plan": "Plan",
+    "model": "3D",
+    "loading": "Loading 3D…",
+    "webgl": "WebGL 2 is unavailable. Showing the plan.",
+    "failed": "Could not display 3D. Back to the plan.",
+    "help": "3D yard. Rotate with the arrow keys and zoom with plus and minus."
+  },
   "notFound": {
     "title": "Page not found",
     "text": "Check the address or go back to the yards.",
@@ -83,6 +92,8 @@
     "not_found": "This yard was deleted. You can save a copy.",
     "revision_conflict": "The server already has a newer version of this yard. Loading it discards your local changes.",
     "payload_too_large": "The file is too large. Reduce the number of objects.",
+    "invalid_scene": "Check the yard scene description.",
+    "invalid_photo": "Check the photo format and size.",
     "invalid_yard": "Check the marked errors.",
     "internal": "Could not save. Check the connection.",
     "load": "Load the newer version",
@@ -210,13 +221,13 @@
     "obstacle_outside_boundary": "An obstacle extends beyond the yard.",
     "barrier_outside_boundary": "A fence or a gate extends beyond the yard.",
     "draft_size_mismatch": "The sizes in the file differ from the outline. The coordinates were kept.",
+    "scene_unknown_building": "The plan has no building with this identifier, so it is not drawn.",
     "space_outside_boundary": "The parking space leaves the boundary.",
     "space_overlaps_obstacle": "The parking space covers an obstacle.",
     "spaces_overlap": "Parking spaces overlap."
   },
   "demo": {
     "name": "Linden Yard",
-    "building": "Building 2",
     "playground": "Playground",
     "guests": "Guests",
     "noParking": "No parking"
@@ -434,5 +445,37 @@
     "none": "No spaces fit here",
     "fill": "Fill the zones",
     "inZones": "Spaces in the allowed zones"
+  },
+  "look": {
+    "title": "Yard appearance",
+    "scene": "3D description",
+    "sceneStored": "A description is stored. A new file replaces it.",
+    "sceneNone": "No description yet, so the yard looks plain.",
+    "import": "Import JSON",
+    "notJson": "This is not a JSON file.",
+    "wholeFile": "file",
+    "prompt": "Copy the AI prompt",
+    "copied": "Prompt copied",
+    "export": "Download description",
+    "removeScene": "Remove description",
+    "photo": "Photo under the plan",
+    "photoNote": "A top-down photo (drone or satellite) to trace the plan over. Only members of the yard see it, and its metadata is removed.",
+    "addPhoto": "Add a photo",
+    "replacePhoto": "Replace the photo",
+    "photoFailed": "This photo could not be read.",
+    "x": "Shift right, m",
+    "y": "Shift down, m",
+    "turn": "Turn, °",
+    "move": "Move",
+    "setScale": "Set the scale",
+    "removePhoto": "Remove photo",
+    "failed": "Could not save. Check the connection.",
+    "twoPoints": "Mark two points a known distance apart",
+    "distance": "Distance between the points, m",
+    "metres": "Distance in metres",
+    "apply": "Apply",
+    "cancel": "Discard",
+    "preview": "Previewing the new look. Open 3D.",
+    "keep": "Keep this look"
   }
 }

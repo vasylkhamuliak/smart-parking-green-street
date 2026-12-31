@@ -1,17 +1,47 @@
+@font-face {
+  font-family: 'Golos';
+  src: url('/fonts/Golos-cyrillic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Golos';
+  src: url('/fonts/Golos-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Noto Serif Display';
+  src: url('/fonts/NotoSerifDisplay-cyrillic.woff2') format('woff2');
+  font-weight: 300 500;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Noto Serif Display';
+  src: url('/fonts/NotoSerifDisplay-latin.woff2') format('woff2');
+  font-weight: 300 500;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
 /* Each color holds its light and dark value. DESIGN.md explains the roles. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#eff1f3, #14171a);
-  --surface: light-dark(#ffffff, #1d2125);
-  --soft: light-dark(#f4f5f7, #282d33);
-  --hover: light-dark(#e9edf1, #30363d);
-  --rule: light-dark(#dde1e5, #383f47);
-  --ink: light-dark(#21262d, #e6e9ec);
-  --muted: light-dark(#59616c, #a3acb6);
-  --accent: light-dark(#165ecc, #7fb2ff);
-  --on: light-dark(#ffffff, #0b1a30);
-  --tint: light-dark(#e5efff, #22365a);
-  --error: light-dark(#ad2c22, #ff9a8f);
+  --paper: light-dark(#ffffff, #10141b);
+  --surface: light-dark(#ffffff, #10141b);
+  --soft: light-dark(#eff1f2, #1c222c);
+  --hover: light-dark(#e6e9eb, #252c37);
+  --rule: light-dark(#dcdfe2, #2b323d);
+  --ink: light-dark(#15181c, #f3f0ea);
+  --muted: light-dark(#565d65, #a9b0ba);
+  --accent: light-dark(#15181c, #f3f0ea);
+  --on: light-dark(#ffffff, #10141b);
+  --tint: light-dark(#eff1f2, #252c37);
+  --error: light-dark(#a3161c, #ff9d97);
   --ground: light-dark(#fdfefe, #23282d);
   --line: light-dark(#444e57, #a9b4be);
   --grid: light-dark(#c8cdd3, #444c55);
@@ -45,7 +75,45 @@
   --model-trunk: light-dark(#6d5b4e, #53473f);
   --free: light-dark(#1b7440, #5fd08c);
   --free-fill: light-dark(#d7f0e0, #1f4330);
-  --radius: 6px;
+  --scene-sky: light-dark(#e6efff, #9aa9d6);
+  --scene-sun: light-dark(#ffe5be, #c9b8e8);
+  --scene-bounce: light-dark(#ead7c3, #8d7a74);
+  --scene-asphalt: light-dark(#858991, #727983);
+  --scene-paving: light-dark(#cbc4b7, #b9b8b2);
+  --scene-grass: light-dark(#91ac62, #6a945f);
+  --scene-concrete: light-dark(#b1b2ae, #b1b2ae);
+  --scene-gravel: light-dark(#b6a891, #b6a891);
+  --scene-soil: light-dark(#937158, #937158);
+  --scene-playground: light-dark(#dfa264, #ce925d);
+  --scene-brick: light-dark(#ba7258, #ba7258);
+  --scene-plaster: light-dark(#e4d4bc, #e4d4bc);
+  --scene-panel: light-dark(#cccac2, #cccac2);
+  --scene-glass: light-dark(#475c70, #263345);
+  --scene-metal: light-dark(#505961, #505961);
+  --scene-roof: light-dark(#737881, #737881);
+  --scene-trim: light-dark(#f2eee3, #c9c6bf);
+  --scene-pane: light-dark(#536a7d, #17243a);
+  --scene-lit: light-dark(#7d98aa, #ffd291);
+  --scene-lamp: light-dark(#fff8de, #ffe3ae);
+  --scene-leaf: light-dark(#75974d, #61855b);
+  --scene-pine: light-dark(#386b51, #31634f);
+  --scene-wood: light-dark(#765138, #765138);
+  --scene-tire: light-dark(#272932, #242833);
+  --scene-silver: light-dark(#b1bcc2, #c1c9ce);
+  --scene-red: light-dark(#a7332c, #c04339);
+  --scene-blue: light-dark(#265481, #386593);
+  --scene-white: light-dark(#f6f5ef, #f6f5ef);
+  --scene-shadow: light-dark(#222733, #080f20);
+  --scene-horizon: light-dark(#cfd8df, #3d4a68);
+  --scene-marking: light-dark(#f2f2ee, #aab0bd);
+  --scene-kerb: light-dark(#b9b6ad, #8d8c89);
+  --scene-tint-asphalt: light-dark(#d4d8de, #aab4c8);
+  --scene-tint-grass: light-dark(#b9e0a4, #86b094);
+  --scene-free: light-dark(#a9d9b6, #3d7a58);
+  --scene-tint-paving: light-dark(#e6e2da, #b4b6bc);
+  --radius: 2px;
+  --display: 'Noto Serif Display', Georgia, serif;
+  --text: Golos, system-ui, sans-serif;
   --panel: 292px;
   --tap: 34px;
   background: var(--surface);
@@ -67,11 +135,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  font:
-    14px/1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 14px/1.45 var(--text);
   font-variant-numeric: tabular-nums;
 }
 main {
@@ -153,15 +217,11 @@ dd {
   margin: 0;
 }
 h1 {
-  font-size: 23px;
-  letter-spacing: -0.6px;
-  font-weight: 600;
+  font: 400 23px/1.15 var(--display);
   margin-bottom: 20px;
 }
 h2 {
-  font-size: 16px;
-  letter-spacing: -0.25px;
-  font-weight: 620;
+  font: 400 19px/1.2 var(--display);
 }
 h3,
 p {
@@ -217,8 +277,7 @@ header > :not(.yard-name, h1, .spacer, .header-links) {
 }
 .brand,
 .yard-name {
-  font-size: 16px;
-  font-weight: 620;
+  font: 400 21px/1.2 var(--display);
 }
 .yard-name {
   max-width: min(35vw, 480px);
@@ -358,6 +417,11 @@ header > :not(.yard-name, h1, .spacer, .header-links) {
   min-height: 0;
   position: relative;
   overflow: hidden;
+}
+/* The chosen look has a black accent, which would be lost among the black lines of the drawing. */
+.canvas {
+  --accent: light-dark(#165ecc, #7fb2ff);
+  --tint: light-dark(#e5efff, #22365a);
 }
 .canvas {
   display: block;
@@ -712,7 +776,7 @@ dialog {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--radius);
   width: min(420px, 94vw);
   max-height: 85dvh;
   overscroll-behavior: contain;
@@ -750,6 +814,12 @@ dialog::backdrop,
   border-radius: var(--radius);
   font-weight: 500;
 }
+.access-link {
+  text-decoration: none;
+}
+.access-link:hover {
+  background: var(--hover);
+}
 .public-action {
   border: 1px solid var(--rule);
   color: var(--ink);
@@ -781,8 +851,7 @@ dialog::backdrop,
   margin: 0 0 12px;
   white-space: pre-line;
   text-align: left;
-  font-size: clamp(38px, 5.6vw, 68px);
-  font-weight: 800;
+  font: 400 clamp(38px, 5.6vw, 68px)/1.08 var(--display);
   line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -800,7 +869,7 @@ dialog::backdrop,
 }
 .home-actions .public-action {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 15px;
   font-weight: 600;
 }
@@ -928,8 +997,7 @@ dialog::backdrop,
 .showcase h1,
 .showcase .approval h2 {
   margin: 0 0 12px;
-  font-size: clamp(28px, 10.5cqi, 48px);
-  font-weight: 800;
+  font: 400 clamp(28px, 10.5cqi, 48px)/1.1 var(--display);
   line-height: 1.08;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -949,14 +1017,14 @@ dialog::backdrop,
 }
 .showcase .field > input {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .showcase .access-form > button,
 .showcase form button,
 .showcase .public-action {
   width: 100%;
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 15px;
   font-weight: 600;
 }
@@ -987,7 +1055,7 @@ dialog::backdrop,
 }
 .access-form > button.access-link {
   color: var(--accent);
-  text-decoration: underline;
+  border: 1px solid var(--rule);
 }
 .approval {
   display: grid;
@@ -1379,7 +1447,7 @@ header:has(> .brand) {
   margin: 0;
   padding: 6px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 12px 32px var(--shadow);
@@ -1421,7 +1489,7 @@ header:has(> .brand) {
   gap: 10px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
 }
@@ -1447,8 +1515,8 @@ header:has(> .brand) {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 0 12px;
+  min-height: 56px;
+  padding: 0 24px;
   border-bottom: 3px solid transparent;
   color: var(--muted);
   font-weight: 500;
@@ -1483,9 +1551,8 @@ header:has(> .brand) {
   padding-bottom: 32px;
 }
 .admin h1 {
-  margin-bottom: 20px;
-  font-size: 28px;
-  font-weight: 750;
+  margin: 16px 0 24px;
+  font-size: clamp(34px, 5vw, 52px);
 }
 .admin footer {
   display: flex;
@@ -1503,6 +1570,11 @@ header:has(> .brand) {
   align-items: center;
   min-height: 44px;
   color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+.admin footer a:hover {
+  color: var(--muted);
 }
 .admin footer span {
   margin-left: auto;
@@ -1514,25 +1586,22 @@ header:has(> .brand) {
   align-items: start;
 }
 .card {
-  margin-bottom: 18px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: var(--surface);
+  margin-bottom: 32px;
 }
 .card > h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 18px;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--rule);
+  font-size: 26px;
 }
 .card .tabs {
-  padding: 10px 12px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--rule);
 }
 .card-note {
-  padding: 14px 18px;
+  padding: 14px 0;
   color: var(--muted);
 }
 .card-note:empty {
@@ -1540,22 +1609,21 @@ header:has(> .brand) {
 }
 .card-more {
   display: flex;
-  margin: 14px 18px;
+  margin: 14px 0;
 }
 .hero {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 26px 28px;
+  padding: 22px 0;
+  border-block: 1px solid var(--rule);
 }
 .hero > div {
   flex: 1;
 }
 .hero h2 {
   font-size: clamp(30px, 3.6vw, 46px);
-  font-weight: 800;
   line-height: 1.08;
-  letter-spacing: -0.03em;
 }
 .hero p {
   margin: 10px 0 18px;
@@ -1596,10 +1664,13 @@ header:has(> .brand) {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px 0;
   border-top: 1px solid var(--rule);
 }
-.people li:first-child {
+.admin > .page > .people {
+  border-bottom: 1px solid var(--rule);
+}
+.card .people li:first-child {
   border-top: 0;
 }
 .person {
@@ -1607,7 +1678,7 @@ header:has(> .brand) {
   flex: 1;
   flex-direction: column;
   min-width: 150px;
-  font-weight: 600;
+  font: 500 16px/1.45 var(--text);
   overflow-wrap: anywhere;
 }
 .person small,
@@ -1633,7 +1704,7 @@ header:has(> .brand) {
 }
 .counts {
   margin: 0;
-  padding: 6px 18px 0;
+  padding: 6px 0 0;
 }
 .counts div {
   display: flex;
@@ -1645,8 +1716,8 @@ header:has(> .brand) {
 }
 .counts dd {
   margin: 0;
-  font-size: 26px;
-  font-weight: 750;
+  font: 500 18px/1.2 var(--text);
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 860px) {
   .columns {
@@ -1669,7 +1740,7 @@ header:has(> .brand) {
     padding: 0 6px;
   }
   .hero {
-    padding: 20px 18px;
+    padding: 18px 0;
   }
   .paper-stack {
     width: 34%;
@@ -1707,9 +1778,8 @@ header:has(> .brand) {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  padding: 8px;
-  background: var(--paper);
   touch-action: manipulation;
+  background: var(--paper);
 }
 .parking-plan * {
   stroke-linejoin: round;
@@ -1841,6 +1911,22 @@ header:has(> .brand) {
 .parking-panel .row button.primary {
   color: var(--on);
 }
+.parking-panel .view-switch {
+  position: static;
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.parking-panel .view-switch button {
+  min-width: 44px;
+}
+.placement-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .parking-summary {
   display: flex;
   flex-wrap: wrap;
@@ -1865,6 +1951,9 @@ header:has(> .brand) {
   font-size: 12px;
   color: var(--muted);
 }
+.legend b {
+  display: none;
+}
 .legend li::before {
   content: '';
   display: inline-block;
@@ -1888,9 +1977,8 @@ header:has(> .brand) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  border-radius: var(--radius);
-  background: var(--soft);
+  padding: 4px 0;
+  border-block: 1px solid var(--rule);
 }
 .parking-own > button:first-child,
 .mark-list li > button {
@@ -1908,6 +1996,79 @@ header:has(> .brand) {
 }
 .mark-list li {
   border-bottom: 1px solid var(--rule);
+}
+/* Keep the map and actions in the same positions while placing a car. */
+@media (min-width: 1200px) and (min-height: 620px) {
+  .parking:has(> .stage) {
+    display: grid;
+    grid-template:
+      'header header' auto
+      'offline offline' auto
+      'panel map' minmax(0, 1fr) / clamp(320px, 27vw, 420px) minmax(0, 1fr);
+  }
+  .parking > header {
+    grid-area: header;
+  }
+  .parking-offline {
+    grid-area: offline;
+  }
+  .parking > .stage {
+    grid-area: map;
+  }
+  .parking-panel {
+    grid-area: panel;
+    padding: 22px;
+    gap: 22px;
+    border-top: 0;
+    border-right: 1px solid var(--rule);
+    overflow-y: auto;
+  }
+  .parking-panel > .row {
+    margin-top: auto;
+    flex-wrap: wrap;
+  }
+  .parking-panel .park {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .parking-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .parking-summary p {
+    text-wrap: balance;
+  }
+  .parking-summary .view-switch {
+    order: 1;
+  }
+  .parking-summary .view-switch button {
+    min-width: 72px;
+  }
+  .parking-summary p,
+  .parking-summary strong {
+    font: 400 38px/1.15 var(--display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .legend {
+    display: block;
+    width: 100%;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--rule);
+    padding: 14px 0;
+  }
+  .legend b {
+    display: block;
+    margin-left: auto;
+    font-weight: 500;
+  }
 }
 .add-car {
   display: flex;
@@ -2017,13 +2178,72 @@ header:has(> .brand) {
 .parking dialog {
   white-space: normal;
 }
+.parking dialog:has(.mark-list) {
+  width: min(640px, 94vw);
+}
+.parking dialog:has(.resident-list) {
+  width: min(960px, 94vw);
+}
+.parking dialog:has(.mark-list) h2 {
+  font-size: 38px;
+}
+@media (max-width: 380px) {
+  .resident-details .entry {
+    flex-wrap: wrap;
+  }
+  .resident-details .entry > span:first-child {
+    flex-basis: 100%;
+  }
+}
+.resident-list,
+.resident-details {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 860px) {
+  .resident-list {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
 .parking .mark-list .access-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   max-width: 100%;
+  min-height: 52px;
+  padding: 0 8px;
+  color: var(--ink);
+  font: 500 16px/1.3 var(--text);
+}
+.parking .mark-list .access-link[aria-current],
+.parking .mark-list .access-link:hover {
+  background: var(--soft);
+  text-decoration: none;
+}
+.parking .mark-list .access-link .lucide {
+  flex: none;
+  color: var(--muted);
+}
+/* The lists of the cabinet: serif headings over hairline rows. */
+.parking .dialog-body .group h3 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font: 400 23px/1.2 var(--display);
+}
+.parking .dialog-body .group {
+  gap: 8px;
+}
+.parking .dialog-body .mark-list li:last-child {
+  border-bottom: 0;
 }
 .yard-switch {
   max-width: 100%;
   padding: 0 2px;
-  font-weight: 620;
+  font: 600 15px/1.3 var(--text);
 }
 .yard-switch span {
   min-width: 0;
@@ -2138,4 +2358,237 @@ header:has(> .brand) {
 }
 .parking-own > button:last-child {
   flex: none;
+}
+
+/* The plan and the 3D view share one box, so that the camera can start where the plan is. */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stage-plan {
+  display: contents;
+}
+/* In the editor the stage takes the cell of the drawing, beside the inspector and under the tools. */
+.work > .stage {
+  grid-area: 1/1;
+}
+.stage .map {
+  position: relative;
+  inset: auto;
+  flex: 1;
+}
+/* A failed save is more urgent than the view switch. */
+.failure {
+  z-index: 4;
+}
+.view-switch {
+  right: 12px;
+  translate: none;
+}
+@media (max-width: 760px) {
+  .work > .stage {
+    position: absolute;
+    inset: 0 0 54px;
+  }
+  /* The tools of the phone editor lie along the top. */
+  .work .view-switch {
+    top: 64px;
+  }
+}
+.scene-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 280ms ease-out;
+}
+.scene-wrap[data-ready='false'] {
+  opacity: 0;
+}
+.yard3d {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.yard3d:active {
+  cursor: grabbing;
+}
+.view-switch,
+.scene-message {
+  position: absolute;
+  z-index: 3;
+}
+.scene-message {
+  left: 50%;
+  translate: -50% 0;
+}
+.view-switch {
+  top: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+}
+.view-switch button {
+  min-width: 56px;
+}
+.view-switch button[aria-pressed='true']:not(:disabled) {
+  background: var(--accent);
+  color: var(--on);
+}
+.scene-message {
+  top: calc(var(--tap) + 32px);
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 10px 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-wrap {
+    transition: none;
+  }
+}
+
+/* The colours of the 3D view, so that both views of a yard are one drawing. */
+.scene-fill.asphalt {
+  fill: color-mix(in srgb, var(--scene-asphalt) 75%, var(--ground));
+}
+.scene-fill.paving {
+  fill: var(--scene-paving);
+}
+.scene-fill.concrete {
+  fill: var(--scene-concrete);
+}
+.scenic {
+  --lawn: color-mix(in srgb, var(--scene-grass) 86%, var(--scene-shadow));
+}
+.scene-fill.grass {
+  fill: var(--lawn);
+}
+.scene-fill.gravel {
+  fill: var(--scene-gravel);
+}
+.scene-fill.soil {
+  fill: var(--scene-soil);
+}
+.scene-fill.playground {
+  fill: var(--scene-playground);
+}
+.parking-plan.scenic {
+  background: var(--lawn);
+}
+.scenic .yard-ground {
+  stroke: var(--scene-kerb);
+}
+.scenic .yard-obstacle.tree {
+  fill: var(--scene-leaf);
+  stroke: var(--scene-pine);
+}
+.scenic .bay.free:not(.unmarked) rect {
+  fill: color-mix(in srgb, var(--scene-free) 45%, var(--free-fill));
+  stroke: var(--scene-marking);
+  stroke-width: 0.1;
+}
+.scene-layer {
+  pointer-events: none;
+}
+.scene-house:not([fill]) {
+  fill: var(--scene-roof);
+}
+.scene-house {
+  stroke: var(--scene-trim);
+  stroke-width: 0.2;
+}
+.scene-lamp {
+  fill: var(--scene-lamp);
+  stroke: var(--scene-metal);
+  stroke-width: 0.12;
+}
+.scene-crown {
+  fill: var(--scene-leaf);
+  opacity: 0.85;
+}
+.canopy-shadow {
+  fill: var(--scene-shadow);
+  opacity: 0.24;
+}
+.canopy-light {
+  fill: var(--scene-tint-grass);
+  opacity: 0.3;
+}
+.scene-crown.conifer {
+  fill: var(--scene-pine);
+}
+
+.underlay {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.measure-target {
+  fill: transparent;
+  cursor: crosshair;
+}
+.measure-point {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3;
+  pointer-events: none;
+}
+.look-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.look-actions .field {
+  width: 112px;
+}
+.look-errors {
+  margin: 0;
+  padding-left: 18px;
+}
+.look-bar {
+  position: fixed;
+  z-index: 5;
+  bottom: 72px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  translate: -50% 0;
+}
+.look-bar input {
+  width: 96px;
+  min-height: var(--tap);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 8px;
+}
+label.file {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+/* Hidden from sight only, so that the keyboard and screen readers still reach it. */
+label.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+label.file:focus-within {
+  outline: 2px solid var(--accent);
 }

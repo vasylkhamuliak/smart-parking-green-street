@@ -1,12 +1,13 @@
 # Threat model
 
-Reviewed: 2026-12-30, stage 01. Update it at the end of every stage with new data, roles and entry points.
+Reviewed: 2026-12-31, stage 02.7. Update it at the end of every stage with new data, roles and entry points.
 
 ## What is protected
 
 | Asset | Why it matters |
 | --- | --- |
 | Yard plans | A real plan shows entrances, fences and a real address |
+| Yard scene and underlay photo | A top-down photo of a real yard shows its address, neighbours and parked cars |
 | Cars and their positions | With license plates, contacts or history they would show when a resident is away |
 | Correctness of the plan | A silent change could send a driver into a closed exit |
 | The repository and the owner's accounts | A leaked secret or a malicious dependency reaches everything else |
@@ -16,7 +17,7 @@ The database holds plans, local accounts, yard memberships, cars and parking ses
 ## Who could attack
 
 - A web page open in the same browser as the application.
-- The author of a JSON plan that somebody imports.
+- The author of a JSON plan or scene that somebody imports, including an outside AI that wrote it.
 - The author of a dependency, a base image or a GitHub Action.
 - A user of another yard or a resident with fewer rights. From stage 09, anyone on the internet.
 
@@ -42,6 +43,10 @@ graph LR
 | Threat | Answer | Evidence |
 | --- | --- | --- |
 | A script in a yard name or an imported plan | React escapes text. A content security policy allows only our scripts | `e2e/security.spec.ts` |
+| A harmful or huge yard scene | The API repeats the validator: known fields and materials only, counted objects, simple outlines, 256 KB. The scene is data and never markup | `scene.test.ts`, `api.test.ts` |
+| A photo that carries location, hidden content or too much data | The browser redraws it, and the server keeps only the JPEG parts it knows, within byte and pixel limits | `jpeg.test.ts`, `api.test.ts` |
+| Another user reads or replaces the scene or the photo | Only members of the yard read, only its administrator writes. Others get 404 | `api.test.ts` |
+| An AI prompt that leaks the yard | The application calls no AI. The prompt holds geometry only, without names or cars, and the administrator decides whether to send it | `scene-prompt.ts` |
 | Another site shows the application in a frame | `frame-ancestors 'none'` and `X-Frame-Options` | `e2e/security.spec.ts` |
 | Another site sends a change through the browser | Writes require JSON and an explicitly allowed Origin. The session cookie is host-only and SameSite=Strict | `apps/api/test/integration/api.test.ts` |
 | SQL in a name | Prisma sends parameters. The code builds no SQL text | `api.test.ts` |

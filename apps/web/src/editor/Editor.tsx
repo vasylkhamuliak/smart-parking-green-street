@@ -13,6 +13,10 @@ import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { Check, ChevronDown, CloudOff, Layers, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
+import { EditorStage, demoScene } from '../scene3d/EditorStage';
+import { LookBar } from '../look/LookBar';
+import { LookDialog } from '../look/LookDialog';
+import { useLook } from '../look/use-look';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
 import { Dialog } from './Dialogs';
@@ -54,6 +58,10 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
     };
   }, [busy]);
   const [issues, show] = useState(false);
+  const [looking, showLook] = useState(false);
+  // Only the administrator of a stored yard has a look to edit.
+  const lookId = !guest && revision && !readOnly ? state.id : '';
+  const look = useLook(lookId);
   const stable = state.drag?.doc ?? doc;
   const validation = useMemo(() => parseYardDocument(stable), [stable]);
   const blocking = creating
@@ -277,10 +285,14 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
         </div>
       )}
       <div className="work" inert={busy}>
-        <Canvas ref={canvas} state={state} send={send} cancel={cancel} />
-        <Toolbar state={state} send={send} />
+        <EditorStage doc={doc} scene={guest ? demoScene : (look.draft ?? look.scene)}>
+          <Canvas ref={canvas} state={state} send={send} cancel={cancel} look={look} />
+        </EditorStage>
+        <Toolbar state={state} send={send} look={lookId ? () => showLook(true) : undefined} />
         <Inspector state={state} send={send} jump={jump} />
       </div>
+      <LookBar look={look} />
+      {looking && <LookDialog look={look} yard={doc.yard} close={() => showLook(false)} />}
       {issues && (
         <Dialog title={t(blocking.length ? 'notices.blocking' : 'notices.title')} close={() => show(false)}>
           <div className="object-list issues">

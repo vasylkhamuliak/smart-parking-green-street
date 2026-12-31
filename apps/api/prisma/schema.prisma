@@ -26,6 +26,8 @@ model Yard {
   members     Membership[]
   cars        Car[]
   invitations Invitation[]
+  scene       YardScene?
+  photo       YardPhoto?
 
   @@unique([creatorId, creationKey])
   @@index([updatedAt(sort: Desc), id])
@@ -164,4 +166,28 @@ model ParkingSession {
   @@index([yardId, layoutRevision])
   @@index([yardId, carId])
   @@map("parking_sessions")
+}
+
+model YardScene {
+  yardId    String   @id @map("yard_id") @db.Uuid
+  scene     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  yard      Yard     @relation(fields: [yardId], references: [id], onDelete: Cascade)
+
+  @@map("yard_scenes")
+}
+
+model YardPhoto {
+  yardId         String   @id @map("yard_id") @db.Uuid
+  image          Bytes
+  width          Int
+  height         Int
+  x              Float
+  y              Float
+  metresPerPixel Float    @map("metres_per_pixel")
+  rotationDeg    Float    @map("rotation_deg")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  yard           Yard     @relation(fields: [yardId], references: [id], onDelete: Cascade)
+
+  @@map("yard_photos")
 }

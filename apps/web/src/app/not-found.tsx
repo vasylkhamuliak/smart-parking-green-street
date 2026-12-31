@@ -18,7 +18,9 @@ export default function NotFound() {
         <div>
           <h1>{t('title')}</h1>
           <p>{t('text')}</p>
-          <Link href="/">{t('back')}</Link>
+          <Link className="public-action" href="/">
+            {t('back')}
+          </Link>
         </div>
       </section>
     </main>

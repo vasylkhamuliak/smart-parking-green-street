@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./demo.json": "./fixtures/valid/demo.json"
+    "./demo.json": "./fixtures/valid/demo.json",
+    "./demo-scene.json": "./fixtures/scene/demo.json"
   }
 }

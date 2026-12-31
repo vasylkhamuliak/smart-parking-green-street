@@ -10,6 +10,8 @@ import { coords } from './Symbols';
 import { Scene } from './Scene';
 import { RowPanel, RowPreview, useRowTool } from './RowTool';
 import type { State, Send } from './state';
+import { PhotoLayer } from '../look/PhotoLayer';
+import type { Look } from '../look/use-look';
 
 export interface Controls {
   jump: (t: Target) => void;
@@ -22,8 +24,9 @@ interface Props {
   send: Send;
   ref: Ref<Controls>;
   cancel: () => void;
+  look: Look;
 }
-export function Canvas({ state, send, ref, cancel }: Props) {
+export function Canvas({ state, send, ref, cancel, look }: Props) {
   const t = useTranslations();
   const numbers = useNumbers();
   const svg = useRef<SVGSVGElement>(null);
@@ -198,6 +201,7 @@ export function Canvas({ state, send, ref, cancel }: Props) {
         }}
       >
         <Scene doc={doc} target={state.target} view={view} />
+        {look.photo && <PhotoLayer photo={look.photo} view={view} measure={look.measure} mark={look.setMeasure} />}
         {row && (
           <RowPreview
             spaces={rowTool.spaces}
