@@ -43,6 +43,17 @@ function lawn(assets: Assets, tint: T.Color, center: T.Vector3, span: number) {
   return mesh;
 }
 
+export interface Controller {
+  update(view: View): void;
+  /** Flies back to the view of the plan. */
+  leave(done: () => void): void;
+  dispose(): void;
+}
+
+/** A turn of the camera around the middle of the yard. Zero polar angle looks straight down. */
+type Pose = { polar: number; azimuth: number; distance: number };
+const FLIGHT_MS = 900;
+
 export function mount(
   canvas: HTMLCanvasElement,
   context: WebGL2RenderingContext,
@@ -50,7 +61,7 @@ export function mount(
   assets: Assets,
   ready: () => void,
   failed: () => void,
-) {
+): Controller {
   const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
   const scene = new T.Scene();
   const { minX, minY, width, depth } = boundsOf(view.yard.boundary.vertices);
@@ -59,13 +70,13 @@ export function mount(
   const camera = new T.PerspectiveCamera(FOV, 1, 1, span * 40 + 500);
   const controls = new OrbitControls(camera, canvas);
 
-  // A phone shows the long side of the yard from top to bottom.
-  const portrait = canvas.clientWidth < canvas.clientHeight;
-  const from = portrait !== depth > width ? new T.Vector3(1, 1.5, 0.22) : new T.Vector3(0.2, 1.05, 1);
+  // A phone shows the long side of the yard from top to bottom, as the plan does.
+  const portrait = canvas.clientHeight > canvas.clientWidth;
+  const turned = portrait !== depth > width;
+  const from = turned ? new T.Vector3(1, 1.5, 0.22) : new T.Vector3(0.2, 1.05, 1);
+  const angled = new T.Spherical().setFromVector3(from);
   controls.target.copy(center);
-  camera.position.copy(from.normalize()).add(center);
   controls.maxPolarAngle = Math.PI * 0.42;
-  controls.minPolarAngle = 0.04;
   controls.screenSpacePanning = false;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -89,6 +100,7 @@ export function mount(
       if (first) {
         first = false;
         ready();
+        fly(flat(), perspective());
       }
     } catch {
       failed();
@@ -97,7 +109,53 @@ export function mount(
   function invalidate() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  let fitted = false;
+  /** The pose that shows the ground exactly as the flat plan does, with its margin of a metre. */
+  function flat(): Pose {
+    const [across, down] = turned ? [depth, width] : [width, depth];
+    const scale = Math.min(canvas.clientWidth / (across + 2), canvas.clientHeight / (down + 2));
+    const distance = canvas.clientHeight / scale / 2 / Math.tan((FOV * Math.PI) / 360);
+    return { polar: 0.001, azimuth: turned ? Math.PI / 2 : 0, distance };
+  }
+  /** Far enough for the yard to fill the narrower side of the screen, its far side foreshortened. */
+  function perspective(): Pose {
+    const [across, down] = turned ? [depth, width] : [width, depth];
+    const half = Math.tan((FOV * Math.PI) / 360);
+    const distance = Math.max((across * 0.56) / (half * camera.aspect), (down * 0.54) / half);
+    return { polar: angled.phi, azimuth: angled.theta, distance };
+  }
+  function place({ polar, azimuth, distance }: Pose) {
+    camera.position.setFromSphericalCoords(distance, polar, azimuth).add(center);
+    camera.lookAt(center);
+  }
+  let flight = 0;
+  function fly(start: Pose, end: Pose, done?: () => void) {
+    cancelAnimationFrame(flight);
+    controls.enabled = false;
+    controls.target.copy(center);
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FLIGHT_MS;
+    let began: number | undefined;
+    function step(time: number) {
+      began ??= time;
+      const passed = duration ? Math.min(1, (time - began) / duration) : 1;
+      const eased = passed * passed * (3 - 2 * passed);
+      const between = (a: number, b: number) => a + (b - a) * eased;
+      place({
+        polar: between(start.polar, end.polar),
+        azimuth: between(start.azimuth, end.azimuth),
+        distance: between(start.distance, end.distance),
+      });
+      invalidate();
+      if (passed < 1) flight = requestAnimationFrame(step);
+      else if (done) done();
+      else {
+        controls.enabled = true;
+        controls.minDistance = end.distance / 5;
+        controls.maxDistance = end.distance * 1.8;
+        controls.update();
+      }
+    }
+    flight = requestAnimationFrame(step);
+  }
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -105,18 +163,6 @@ export function mount(
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
-    if (!fitted) {
-      fitted = true;
-      // Far enough for the yard to fill the narrower side of the screen.
-      const half = Math.tan((FOV * Math.PI) / 360);
-      // The sides of the yard as they look on the screen, the far one foreshortened.
-      const [across, deep] = portrait !== depth > width ? [depth, width] : [width, depth];
-      const distance = Math.max((across * 0.56) / (half * camera.aspect), (deep * 0.54) / half);
-      camera.position.sub(center).setLength(distance).add(center);
-      controls.minDistance = distance / 5;
-      controls.maxDistance = distance * 1.8;
-      controls.update();
-    }
     invalidate();
   }
   function relight() {
@@ -196,7 +242,22 @@ export function mount(
   canvas.addEventListener('webglcontextlost', failed);
   resize();
   relight();
-  return () => {
+  place(flat());
+  let shown = JSON.stringify(view);
+  function update(next: View) {
+    const content = JSON.stringify(next);
+    if (content === shown) return;
+    shown = content;
+    view = next;
+    relight();
+  }
+  function leave(done: () => void) {
+    const offset = camera.position.clone().sub(controls.target);
+    const { phi, theta, radius } = new T.Spherical().setFromVector3(offset);
+    fly({ polar: phi, azimuth: theta, distance: radius }, flat(), done);
+  }
+  function dispose() {
+    cancelAnimationFrame(flight);
     cancelAnimationFrame(frame);
     theme.disconnect();
     size.disconnect();
@@ -209,5 +270,6 @@ export function mount(
     environment?.dispose();
     generator.dispose();
     renderer.dispose();
-  };
+  }
+  return { update, leave, dispose };
 }

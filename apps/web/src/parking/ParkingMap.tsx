@@ -20,6 +20,8 @@ import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from '../editor/AccountButton';
 import { Dialog, useYardPages } from '../editor/Dialogs';
 import { ParkingPlan } from './ParkingPlan';
+import { Stage } from '../scene3d/Stage';
+import { useScene } from '../scene3d/use-scene';
 import { ChooseCar, MarkDetails, YardList, useAge } from './sheets';
 import { useParking, type ParkingError } from './use-parking';
 
@@ -31,6 +33,7 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
   const t = useTranslations('parking');
   const locale = useLocale();
   const { yard, state, failure, busy, reload, change } = useParking(yardId);
+  const scene = useScene(yardId);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [placing, setPlacing] = useState<{ draft: Draft | null } | null>(null);
   const [error, setError] = useState<ParkingError | null>(null);
@@ -129,22 +132,25 @@ export function ParkingMap({ yardId, account }: { yardId: string; account: Accou
           {t('offline', { time: new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
       )}
-      <ParkingPlan
-        yard={layout}
-        spaces={spaces}
-        showSpaces={markings}
-        marks={marks}
-        ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
-        placing={!!placing}
-        pick={(target) => {
-          if ('mark' in target) open({ kind: 'mark', id: target.mark });
-          else if ('space' in target) {
-            const { center, headingDeg } = spaces[target.space]!;
-            open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
-          } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
-        }}
-        nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
-      />
+      <Stage yard={layout} scene={scene} cars={state.marks} free={spaces.filter((space) => space.state === 'free')}>
+        <ParkingPlan
+          yard={layout}
+          scene={scene}
+          spaces={spaces}
+          showSpaces={markings}
+          marks={marks}
+          ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
+          placing={!!placing}
+          pick={(target) => {
+            if ('mark' in target) open({ kind: 'mark', id: target.mark });
+            else if ('space' in target) {
+              const { center, headingDeg } = spaces[target.space]!;
+              open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
+            } else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
+          }}
+          nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
+        />
+      </Stage>
       <section className="parking-panel">
         {placing ? (
           <>

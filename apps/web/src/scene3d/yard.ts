@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { boundsOf, parkingSpaces, type Point, type Yard, type YardScene } from '@spgs/yard';
+import { boundsOf, parkingSpaces, type MapSpace, type Point, type Yard, type YardScene } from '@spgs/yard';
 import { tree } from './trees';
 import type { Assets } from './assets';
 import { world, yaw } from './coordinates';
@@ -13,10 +13,13 @@ export interface ParkedCar {
   length: number;
   width: number;
 }
+export type Placed = Pick<MapSpace, 'center' | 'headingDeg' | 'length' | 'width'>;
 export interface View {
   yard: Yard;
   scene: YardScene | null;
   cars: readonly ParkedCar[];
+  /** Places that the map offers now. */
+  free: readonly Placed[];
 }
 
 /** Body colours of real car parks: mostly white, grey and black. */
@@ -95,7 +98,7 @@ function edge({ add, paint }: Parts, { boundary, entrances }: Yard) {
 
 export function populate(
   scene: T.Scene,
-  { yard, scene: look, cars: parked }: View,
+  { yard, scene: look, cars: parked, free }: View,
   assets: Assets,
   paint: Paint,
   evening: boolean,
@@ -159,6 +162,8 @@ export function populate(
     if (evening) add('pool', paint('lit'), world(at, 0.08), [height * 2.4, 1, height * 2.4]);
   }
   bays(batch, yard);
+  for (const { center, headingDeg, length, width } of free)
+    add('box', paint('free'), world(center, 0.035), [width - 0.5, 0.01, length - 0.5], yaw(headingDeg));
   edge(batch, yard);
   cars(scene, batch, assets.cars, parked);
   batch.finish();

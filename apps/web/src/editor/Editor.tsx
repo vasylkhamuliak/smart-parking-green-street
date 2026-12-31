@@ -12,7 +12,11 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { Check, ChevronDown, CloudOff, Layers, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
-import { WARNING_LIMIT, parseYardDocument, type YardDocument } from '@spgs/yard';
+import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
+import { EditorStage, demoScene } from '../scene3d/EditorStage';
+import { LookBar } from '../look/LookBar';
+import { LookDialog } from '../look/LookDialog';
+import { useLook } from '../look/use-look';
 import { saveYard } from './save';
 import { Canvas, type Controls } from './Canvas';
 import { Dialog } from './Dialogs';
@@ -28,7 +32,6 @@ import { address } from './view';
 interface Props {
   source: Source;
   guest?: boolean;
-  preview?: { visible: boolean; render: (doc: YardDocument) => ReactNode } | undefined;
   /** Renders the shared controls with what leads to other pages around them. */
   accountMenu: (yardId: string, controls: ReactNode) => ReactNode;
   busy: boolean;
@@ -37,7 +40,7 @@ interface Props {
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, preview, guest = false }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, guest = false }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
@@ -55,6 +58,10 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
     };
   }, [busy]);
   const [issues, show] = useState(false);
+  const [looking, showLook] = useState(false);
+  // Only the administrator of a stored yard has a look to edit.
+  const lookId = !guest && revision && !readOnly ? state.id : '';
+  const look = useLook(lookId);
   const stable = state.drag?.doc ?? doc;
   const validation = useMemo(() => parseYardDocument(stable), [stable]);
   const blocking = creating
@@ -122,7 +129,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
   const back = () => (drawing.length ? send({ type: 'draw', drawing: drawing.slice(0, -1) }) : send({ type: 'undo' }));
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (preview?.visible || document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
+      if (document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
       const command = e.metaKey || e.ctrlKey;
       const input =
         e.target instanceof HTMLInputElement ||
@@ -277,12 +284,15 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           )}
         </div>
       )}
-      <div className="work" inert={busy || preview?.visible}>
-        <Canvas ref={canvas} state={state} send={send} cancel={cancel} />
-        <Toolbar state={state} send={send} />
+      <div className="work" inert={busy}>
+        <EditorStage doc={doc} scene={guest ? demoScene : (look.draft ?? look.scene)}>
+          <Canvas ref={canvas} state={state} send={send} cancel={cancel} look={look} />
+        </EditorStage>
+        <Toolbar state={state} send={send} look={lookId ? () => showLook(true) : undefined} />
         <Inspector state={state} send={send} jump={jump} />
       </div>
-      {preview?.render(doc)}
+      <LookBar look={look} />
+      {looking && <LookDialog look={look} yard={doc.yard} close={() => showLook(false)} />}
       {issues && (
         <Dialog title={t(blocking.length ? 'notices.blocking' : 'notices.title')} close={() => show(false)}>
           <div className="object-list issues">

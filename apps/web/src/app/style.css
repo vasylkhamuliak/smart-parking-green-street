@@ -10,7 +10,8 @@
   src: url('/fonts/Golos-latin.woff2') format('woff2');
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
 }
 @font-face {
   font-family: 'Noto Serif Display';
@@ -24,7 +25,8 @@
   src: url('/fonts/NotoSerifDisplay-latin.woff2') format('woff2');
   font-weight: 300 500;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
 }
 /* Each color holds its light and dark value. DESIGN.md explains the roles. */
 :root {
@@ -107,6 +109,7 @@
   --scene-kerb: light-dark(#b9b6ad, #8d8c89);
   --scene-tint-asphalt: light-dark(#d4d8de, #aab4c8);
   --scene-tint-grass: light-dark(#b9e0a4, #86b094);
+  --scene-free: light-dark(#2f9e5c, #3fae6c);
   --scene-tint-paving: light-dark(#e6e2da, #b4b6bc);
   --radius: 2px;
   --display: 'Noto Serif Display', Georgia, serif;
@@ -2192,27 +2195,55 @@ header:has(> .brand) {
   flex: none;
 }
 
-.guest-demo {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-}
-.guest-demo header {
-  grid-area: 1/1;
-}
-.guest-demo .work,
-.scene-wrap,
-.view-switch,
-.scene-message {
-  grid-area: 2/1;
-}
-.scene-wrap {
+/* The plan and the 3D view share one box, so that the camera can start where the plan is. */
+.stage {
   position: relative;
-  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
+.stage-plan {
+  display: contents;
+}
+/* In the editor the stage takes the cell of the drawing, beside the inspector and under the tools. */
+.work > .stage {
+  grid-area: 1/1;
+}
+.stage .map {
+  position: relative;
+  inset: auto;
+  flex: 1;
+}
+/* A failed save is more urgent than the view switch. */
+.failure {
+  z-index: 4;
+}
+.work .view-switch {
+  left: auto;
+  right: 12px;
+  translate: none;
+}
+@media (max-width: 760px) {
+  .work > .stage {
+    position: absolute;
+    inset: 0 0 54px;
+  }
+  /* The tools of the phone editor lie along the top. */
+  .work .view-switch {
+    top: 64px;
+  }
+}
+.scene-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.35s;
+}
 .scene-wrap[data-ready='false'] {
-  visibility: hidden;
+  opacity: 0;
 }
 .yard3d {
   display: block;
@@ -2227,37 +2258,127 @@ header:has(> .brand) {
 }
 .view-switch,
 .scene-message {
-  place-self: start center;
-  position: relative;
+  position: absolute;
   z-index: 3;
-  margin-top: 14px;
+  left: 50%;
+  translate: -50% 0;
 }
 .view-switch {
+  top: 12px;
   display: flex;
   gap: 4px;
   padding: 4px;
 }
 .view-switch button {
-  min-width: 44px;
+  min-width: 56px;
 }
 .scene-message {
-  margin: calc(var(--tap) + 32px) 14px 0;
+  top: calc(var(--tap) + 32px);
+  width: max-content;
+  max-width: calc(100% - 28px);
   padding: 10px 14px;
 }
-
-/* The phone editor already has a horizontal toolbar at the top of the plan. */
-@media (max-width: 760px) {
-  .guest-demo {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
-  .guest-demo .work {
-    grid-area: 4/1;
-  }
+@media (prefers-reduced-motion: reduce) {
   .scene-wrap {
-    grid-area: 2/1/-1;
+    transition: none;
   }
-  .scene-message {
-    grid-area: 3/1;
-    margin-top: 4px;
-  }
+}
+
+/* The colours of the 3D view, so that both views of a yard are one drawing. */
+.scene-fill.asphalt {
+  fill: var(--scene-asphalt);
+}
+.scene-fill.paving {
+  fill: var(--scene-paving);
+}
+.scene-fill.concrete {
+  fill: var(--scene-concrete);
+}
+.scene-fill.grass {
+  fill: var(--scene-grass);
+}
+.scene-fill.gravel {
+  fill: var(--scene-gravel);
+}
+.scene-fill.soil {
+  fill: var(--scene-soil);
+}
+.scene-fill.playground {
+  fill: var(--scene-playground);
+}
+.parking-plan.scenic {
+  background: var(--scene-grass);
+}
+.scene-layer {
+  pointer-events: none;
+}
+.scene-house:not([fill]) {
+  fill: var(--mass);
+}
+.scene-house {
+  stroke: var(--line);
+  stroke-width: 0.15;
+}
+.scene-lamp {
+  fill: var(--scene-lamp);
+  stroke: var(--scene-metal);
+  stroke-width: 0.12;
+}
+.scene-crown {
+  fill: var(--scene-leaf);
+  opacity: 0.72;
+}
+.scene-crown.conifer {
+  fill: var(--scene-pine);
+}
+
+.underlay {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.measure-target {
+  fill: transparent;
+  cursor: crosshair;
+}
+.measure-point {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3;
+  pointer-events: none;
+}
+.look-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.look-actions .field {
+  width: 112px;
+}
+.look-errors {
+  margin: 0;
+  padding-left: 18px;
+}
+.look-bar {
+  position: fixed;
+  z-index: 5;
+  bottom: 72px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  translate: -50% 0;
+}
+.look-bar input {
+  width: 96px;
+  min-height: var(--tap);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 8px;
 }

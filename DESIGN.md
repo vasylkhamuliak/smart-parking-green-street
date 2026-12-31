@@ -84,6 +84,7 @@ Live 3D yard materials and lights. Explicit scene wall and roof colors override 
 | `--scene-kerb` | `#b9b6ad` | `#8d8c89` |
 | `--scene-tint-asphalt` | `#d4d8de` | `#aab4c8` |
 | `--scene-tint-grass` | `#b9e0a4` | `#86b094` |
+| `--scene-free` | `#2f9e5c` | `#3fae6c` |
 | `--scene-tint-paving` | `#e6e2da` | `#b4b6bc` |
 
 Home model only:

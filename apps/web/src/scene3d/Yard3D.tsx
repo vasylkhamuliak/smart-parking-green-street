@@ -2,19 +2,30 @@
 import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import type { View } from './yard';
+import type { Controller } from './renderer';
 
 interface Props extends View {
+  /** Turns the camera back to the plan and then calls onLeft. */
+  leaving: boolean;
   onReady: () => void;
+  onLeft: () => void;
   onFailure: (reason: 'webgl' | 'failed') => void;
 }
 
-export function Yard3D({ yard, scene, cars, onReady, onFailure }: Props) {
+export function Yard3D({ yard, scene, cars, free, leaving, onReady, onLeft, onFailure }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const t = useTranslations('scene3d');
+  const controller = useRef<Controller>(null);
+  const view = useRef<View>({ yard, scene, cars, free });
+
+  useEffect(() => {
+    view.current = { yard, scene, cars, free };
+    controller.current?.update(view.current);
+  }, [yard, scene, cars, free]);
+
   useEffect(() => {
     const canvas = ref.current!;
     let cancelled = false;
-    let dispose: (() => void) | undefined;
     function fail() {
       if (!cancelled) onFailure('failed');
     }
@@ -26,13 +37,19 @@ export function Yard3D({ yard, scene, cars, onReady, onFailure }: Props) {
       }
       const [{ mount }, { loadAssets }] = await Promise.all([import('./renderer'), import('./assets')]);
       const assets = await loadAssets();
-      if (!cancelled) dispose = mount(canvas, context, { yard, scene, cars }, assets, onReady, fail);
+      if (!cancelled) controller.current = mount(canvas, context, view.current, assets, onReady, fail);
     }
     void start().catch(fail);
     return () => {
       cancelled = true;
-      dispose?.();
+      controller.current?.dispose();
+      controller.current = null;
     };
-  }, [yard, scene, cars, onReady, onFailure]);
+  }, [onReady, onFailure]);
+
+  useEffect(() => {
+    if (leaving) controller.current?.leave(onLeft);
+  }, [leaving, onLeft]);
+
   return <canvas className="yard3d" tabIndex={0} aria-label={t('help')} ref={ref} />;
 }

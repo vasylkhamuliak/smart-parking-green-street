@@ -1,7 +1,16 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { boundsOf, type MapSpace, type Placement, type Point, type SpaceState, type Yard } from '@spgs/yard';
+import {
+  boundsOf,
+  type MapSpace,
+  type Placement,
+  type Point,
+  type SpaceState,
+  type Yard,
+  type YardScene,
+} from '@spgs/yard';
+import { SceneLayer, SceneTrees } from './SceneLayer';
 import type { ParkingMark } from '@spgs/shared';
 import { coords } from '../editor/Symbols';
 import { SpaceSign } from '../editor/SpaceSign';
@@ -11,6 +20,7 @@ export type Space = MapSpace & { state: SpaceState };
 
 interface Props {
   yard: Yard;
+  scene: YardScene | null;
   spaces: Space[];
   showSpaces: boolean;
   marks: (ParkingMark & { name: string })[];
@@ -39,7 +49,7 @@ function Body({ length, width }: { length: number; width: number }) {
   );
 }
 
-export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, pick, nudge }: Props) {
+export function ParkingPlan({ yard, scene, spaces, showSpaces, marks, ghost, placing, pick, nudge }: Props) {
   const t = useTranslations('parking');
   const svg = useRef<SVGSVGElement>(null);
   const draft = useRef<SVGGElement>(null);
@@ -84,9 +94,20 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
   }
 
   return (
-    <svg ref={svg} className="parking-plan" viewBox={viewBox} role="group" aria-label={t('map')} onClick={tap}>
+    <svg
+      ref={svg}
+      className={'parking-plan' + (scene ? ' scenic' : '')}
+      viewBox={viewBox}
+      role="group"
+      aria-label={t('map')}
+      onClick={tap}
+    >
       <g ref={plan} transform={turned ? 'rotate(90)' : undefined}>
-        <polygon className="yard-ground" points={coords(yard.boundary.vertices)} />
+        <polygon
+          className={'yard-ground' + (scene ? ' scene-fill ' + scene.ground : '')}
+          points={coords(yard.boundary.vertices)}
+        />
+        {scene && <SceneLayer scene={scene} />}
         {yard.entrances.map((e) => (
           <line key={e.id} className="yard-entrance" x1={e.start.x} y1={e.start.y} x2={e.end.x} y2={e.end.y} />
         ))}
@@ -164,6 +185,7 @@ export function ParkingPlan({ yard, spaces, showSpaces, marks, ghost, placing, p
             </g>
           );
         })}
+        {scene && <SceneTrees scene={scene} />}
         {ghost && (
           <g
             ref={draft}

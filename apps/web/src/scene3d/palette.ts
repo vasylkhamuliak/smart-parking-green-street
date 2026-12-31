@@ -24,6 +24,7 @@ type Finish =
   | 'marking'
   | 'kerb'
   | 'horizon'
+  | 'free'
   | 'tint-asphalt'
   | 'tint-grass'
   | 'tint-paving';
