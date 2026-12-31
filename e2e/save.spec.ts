@@ -168,7 +168,7 @@ test.describe('a write succeeds but its response is lost', () => {
     await button(page, 'Спробувати ще раз').click();
     await expect(status(page, 'Збережено')).toBeVisible();
     const { items: list }: { items: { name: string; id: string; revision: number }[] } = await (
-      await request.get('/api/yards?limit=100')
+      await request.get('/api/yards?recent=1&limit=100')
     ).json();
     const matching = list.filter((item) => item.name === name);
     expect(matching).toHaveLength(1);
