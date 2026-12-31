@@ -83,10 +83,23 @@ the reasons behind the main decisions.
 The owner sets the goals, makes product and design decisions and accepts the result.
 Claude Code and Codex write most of the code, and it has to pass the same checks as any other code.
 
-[Orca](https://orca.dev), a desktop app that runs several coding agents side by side, is used for larger stages.
-A coordinating agent turns the goal into acceptance criteria and shared contracts, then gives workers separate files.
-Independent agents review significant changes. In the editor stage these reviews found failures that the first tests had
-missed. The [case studies](docs/ai/case-studies.md) describe two of them.
+`AGENTS.md` holds the shared project rules. Claude Code also reads `CLAUDE.md`, which imports those rules.
+
+| Step | What a new chat does |
+| --- | --- |
+| Start | Check Git status and `make ai-status`. Keep the Mac awake. Preserve local changes and private data. |
+| Find and plan | Use CodeGraph before code searches and apply the relevant [task skills](.claude/skills). A new route, table, permission or save format gets a spec first. |
+| Build | Work in the real app on a task branch. A new design starts with two or three options for the owner to choose from. |
+| Verify | Run the affected checks (`make check`, `make test-api`, `make test-e2e`). Extra reviewers and model security scans are not routine. |
+| Finish | Report what passed and what was not checked. Merging into `master` needs the owner's approval. |
+
+Quotas are checked before substantial work and after each step. At 30% remaining the scope shrinks; at 20% or less the
+chat saves a safe checkpoint and pauses.
+
+[Orca](https://orca.dev), a desktop app that runs several coding agents side by side, is used on request. A
+coordinating agent turns the goal into acceptance criteria and shared contracts, then gives workers separate files.
+In the editor stage independent reviews found failures that the first tests had missed. The
+[case studies](docs/ai/case-studies.md) describe two of them.
 
 | Model | Used for |
 | --- | --- |

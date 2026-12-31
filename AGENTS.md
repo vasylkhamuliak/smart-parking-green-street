@@ -31,6 +31,8 @@ Follow skill references only when their trigger applies. Explicitly requested sk
 - **Large** (stage or cross-component change). Also check the [roadmap](docs/roadmap.html)
   against the code and [project decisions](docs/ai/tasks.md#project). Follow
   [stage completion](docs/ai/tasks.md#stage-completion) at the end of a stage.
+- After changing `AGENTS.md`, `CLAUDE.md`, a skill or `docs/ai/`, update
+  [Working with AI](README.md#working-with-ai) if the behavior it describes changed.
 - At any size, write a `spec` first for a new module, route, table, permission or save format.
   Apply [security policy](docs/ai/security.md) before any scan. No routine scans or extra reviewers.
 
