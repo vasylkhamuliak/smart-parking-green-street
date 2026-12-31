@@ -3,7 +3,7 @@ import { parseYardDocument } from '@spgs/yard';
 import { createTranslator } from 'next-intl';
 import { demoYard as create } from '../src/editor/demo';
 import type { Locale } from '../src/i18n/locale';
-import { catalogs } from '../src/i18n/messages';
+import { catalogs } from '../src/i18n/locale';
 
 const demoYard = (locale: Locale = 'uk') =>
   create(createTranslator({ locale, messages: catalogs[locale], namespace: 'demo' }));

@@ -29,10 +29,11 @@ test('a person parks an own and an unknown car, confirms and leaves @phone', asy
 
   await spaces(page).first().click();
   const sheet = page.getByRole('dialog', { name: tr('Яке авто?') });
-  await sheet.getByRole('button', { name: tr('Додати авто') }).click();
+  await sheet.getByRole('button', { name: tr('Інше авто') }).click();
   await sheet.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Синя вигадана');
   await sheet.getByRole('button', { name: tr('Додати авто') }).click();
-  await sheet.getByRole('button', { name: 'Синя вигадана' }).click();
+  await expect(sheet.getByRole('button', { name: 'Синя вигадана' })).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Я припаркувався').click();
   await expect(sheet).toHaveCount(0);
   await expect(cars(page)).toHaveCount(1);
   await expect(summary(page)).toHaveText(String(total - 1));
@@ -41,6 +42,7 @@ test('a person parks an own and an unknown car, confirms and leaves @phone', asy
   // A car without details, also reachable with the keyboard.
   await spaces(page).first().press('Enter');
   await sheet.getByRole('button', { name: tr('Невідоме авто') }).click();
+  await button(page, 'Я припаркувався').click();
   await expect(cars(page)).toHaveCount(2);
 
   await cars(page).first().press('Enter');
@@ -57,7 +59,7 @@ test('a person parks an own and an unknown car, confirms and leaves @phone', asy
 test('a car can stand anywhere it fits, and not on a building @phone', async ({ page, request, hasTouch }) => {
   const yard = await createViaApi(request, parkingYard());
   await page.goto('/yards/' + yard.id);
-  await button(page, 'Я припаркувався').click();
+  await button(page, 'Поставити вручну').click();
   const tapOn = async (selector: string) => {
     const box = (await plan(page).locator(selector).first().boundingBox())!;
     const x = box.x + box.width / 2;
@@ -76,7 +78,7 @@ test('a car can stand anywhere it fits, and not on a building @phone', async ({ 
     .getByRole('button', { name: tr('Я припаркувався') })
     .click();
   await expect(cars(page)).toHaveCount(1);
-  await expect(button(page, 'Я припаркувався')).toBeVisible();
+  await expect(button(page, 'Поставити вручну')).toBeVisible();
 });
 
 test('a place taken meanwhile is refused, and an old mark is shown as unknown', async ({
@@ -160,7 +162,7 @@ test('keyboard placement starts without any marked bays @phone', async ({ page, 
   document.yard.parkingZones = [];
   const yard = await createViaApi(request, document);
   await page.goto('/yards/' + yard.id);
-  await button(page, 'Я припаркувався').press('Enter');
+  await button(page, 'Поставити вручну').press('Enter');
   const ghost = plan(page).locator('.ghost');
   await expect(ghost).toBeFocused();
   const before = await ghost.getAttribute('transform');
@@ -208,7 +210,7 @@ test('car labels survive refusal and fit in the chooser and departure row @phone
   await page.goto('/yards/' + yard.id);
   await spaces(page).first().click();
   const dialog = page.getByRole('dialog');
-  await button(page, 'Додати авто').click();
+  await button(page, 'Інше авто').click();
   const label = 'ЕлектромобільПівнічноЗахідногоКварталу';
   const input = dialog.getByLabel(tr('Назва авто, її побачать сусіди'));
   await input.fill(label);
@@ -221,6 +223,7 @@ test('car labels survive refusal and fit in the chooser and departure row @phone
   await expect(car).toBeVisible();
   expect(await car.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   await car.click();
+  await button(page, 'Я припаркувався').click();
   const mine = page.locator('.parking-own button').first();
   await expect(mine).toContainText(label);
   expect(await mine.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -229,20 +232,20 @@ test('car labels survive refusal and fit in the chooser and departure row @phone
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
-test('hidden spaces let a pointer place a car and cancelling a bay keeps the draft @phone', async ({
+test('manual placement works over visible spaces and cancelling a bay keeps the draft @phone', async ({
   page,
   request,
 }) => {
   const yard = await createViaApi(request, parkingYard());
   await page.goto('/yards/' + yard.id);
-  await button(page, 'Місця').click();
-  await button(page, 'Я припаркувався').click();
+  await expect(button(page, 'Місця')).toHaveCount(0);
+  await button(page, 'Поставити вручну').click();
   const box = (await plan(page).locator('.bay').first().boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(plan(page).locator('.ghost')).toBeVisible();
   await button(page, 'Не зараз').click();
-  await button(page, 'Місця').click();
-  await button(page, 'Я припаркувався').press('Enter');
+  await expect(spaces(page).first()).toBeVisible();
+  await button(page, 'Поставити вручну').press('Enter');
   await spaces(page).first().press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -275,7 +278,7 @@ test('unnamed parked cars have distinct locations and keyboard focus stays scree
   }
   const labels = await page.locator('.parking-own span').allTextContents();
   expect(new Set(labels).size).toBe(2);
-  await button(page, 'Список').click();
+  await button(page, 'Хто припаркувався').click();
   const listed = page.locator('dialog .mark-list').first().locator('.entry > span:first-child > span');
   await expect(listed).toHaveText(labels);
 });
@@ -301,15 +304,17 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   request,
   allowedErrors,
   browser,
+  locale,
   baseURL,
 }) => {
   allowedErrors.push(/400/);
   const yard = await createViaApi(request, parkingYard());
   await page.goto('/yards/' + yard.id);
-  await button(page, 'Список').click();
-  const sheet = page.getByRole('dialog', { name: tr('Список') });
+  await button(page, 'Мої авто').click();
+  const sheet = page.getByRole('dialog', { name: tr('Мої авто') });
   await sheet.getByRole('button', { name: tr('Додати авто') }).click();
   await sheet.getByLabel(tr('Назва авто, її побачать сусіди')).fill('Біла вигадана');
+  await sheet.getByText(tr('Номер і розмір')).click();
   await sheet.getByLabel(tr('Номер авто (необов’язково)')).fill('<>');
   await sheet.getByRole('button', { name: tr('Додати авто') }).click();
   await expect(sheet.getByRole('alert')).toHaveText(tr('Номер: до 16 літер, цифр, пробілів і дефісів'));
@@ -328,6 +333,7 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   await button(page, 'Закрити').click();
   await spaces(page).first().click();
   await button(page, 'Біла вигадана').click();
+  await button(page, 'Я припаркувався').click();
   await expect(cars(page)).toHaveCount(1);
 
   // The owner changes the car and the phone switch from the details of the parked car.
@@ -341,7 +347,7 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   await button(page, 'Закрити').click();
 
   // And renames it back from the list.
-  await button(page, 'Список').click();
+  await button(page, 'Мої авто').click();
   await sheet
     .getByRole('button', { name: /Срібна вигадана/ })
     .last()
@@ -354,7 +360,11 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   const headers = { Origin: new URL(baseURL!).origin };
   const issued = await request.post(`/api/yards/${yard.id}/invitations`, { headers, data: {} });
   const { token } = (await issued.json()) as { token: string };
-  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({
+    locale: locale!,
+    baseURL: baseURL!,
+    storageState: { cookies: [], origins: [] },
+  });
   const account = {
     name: 'Вигаданий сусід',
     email: `${crypto.randomUUID()}@example.test`,
@@ -368,5 +378,84 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   const call = neighbour.getByRole('dialog').locator('a.call');
   await expect(call).toHaveAttribute('href', 'tel:+380000000000');
   await expect(neighbour.getByRole('dialog')).toContainText('ТЕСТ 001');
+  // The new member has a separate account, so removing the phone cannot affect parallel runs.
+  await button(neighbour, 'Закрити').click();
+  await button(neighbour, 'Мої авто').click();
+  await button(neighbour, 'Додати телефон').click();
+  await neighbour.getByLabel(tr('Мій телефон (необов’язково)')).fill('+38 000 000 00 01');
+  await button(neighbour, 'Зберегти телефон').click();
+  await button(neighbour, 'Змінити телефон').click();
+  await button(neighbour, 'Прибрати телефон').click();
+  await button(neighbour, 'Зберегти телефон').click();
+  await expect(button(neighbour, 'Додати телефон')).toBeVisible();
+  await neighbour.reload();
+  await button(neighbour, 'Мої авто').click();
+  await expect(button(neighbour, 'Додати телефон')).toBeVisible();
   await context.close();
+});
+
+test('two taps park the last car and one tap leaves @phone', async ({ page, request, hasTouch }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await button(page, 'Мої авто').click();
+  for (const label of ['Липа', 'Клен']) {
+    await button(page, 'Додати авто').click();
+    await field(page, 'Назва авто, її побачать сусіди').fill(label);
+    await button(page, 'Додати авто').click();
+    await expect(page.getByRole('dialog').getByText(label)).toBeVisible();
+  }
+  await button(page, 'Закрити').click();
+  await spaces(page).first().click();
+  const option = page.getByRole('dialog').locator('button[aria-pressed=false]').first();
+  const label = await option.innerText();
+  await option.click();
+  await button(page, 'Я припаркувався').click();
+  await button(page, 'Я виїхав').click();
+  await expect(cars(page)).toHaveCount(0);
+  await page.reload();
+  const tap = async (target: ReturnType<typeof button>) => (hasTouch ? target.tap() : target.click());
+  await tap(spaces(page).first());
+  await expect(button(page, label)).toHaveAttribute('aria-pressed', 'true');
+  await tap(button(page, 'Я припаркувався'));
+  await expect(cars(page)).toHaveCount(1);
+  await expect(page.locator('.parking-own')).toContainText(label);
+  await expect(button(page, 'Ще тут')).toBeVisible();
+  await tap(button(page, 'Я виїхав'));
+  await expect(cars(page)).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('large space buttons work at 320px and a removed car is never proposed @phone', async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await summary(page).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName(tr('Вільні місця'));
+  const bay = dialog.getByRole('button', { name: tr('місце 1'), exact: true });
+  const box = await bay.boundingBox();
+  expect(Math.min(box!.height, box!.width)).toBeGreaterThanOrEqual(44);
+  await bay.press('Enter');
+  await expect(dialog).toHaveCount(1);
+  await button(page, 'Інше авто').click();
+  const name = field(page, 'Назва авто, її побачать сусіди');
+  await expect(name).toBeFocused();
+  await name.fill('Клен');
+  await button(page, 'Додати авто').click();
+  await expect(button(page, 'Я припаркувався')).toBeFocused();
+  await button(page, 'Я припаркувався').click();
+  await button(page, 'Ще тут').click();
+  await expect(dialog).toHaveCount(0);
+  await button(page, 'Я виїхав').click();
+  await button(page, 'Мої авто').click();
+  await dialog.getByRole('button', { name: /Клен/ }).click();
+  await button(page, 'Прибрати авто').click();
+  await button(page, 'Прибрати авто').click();
+  await expect(dialog.getByText('Клен')).toHaveCount(0);
+  await expect(dialog.getByText(tr('Додайте авто, щоб сусіди бачили, чиє воно.'))).toBeVisible();
+  await button(page, 'Закрити').click();
+  await page.reload();
+  await spaces(page).first().press('Enter');
+  await expect(button(page, 'Невідоме авто')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText('Клен')).toHaveCount(0);
 });

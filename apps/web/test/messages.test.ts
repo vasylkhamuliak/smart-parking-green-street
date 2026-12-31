@@ -3,8 +3,7 @@ import { join } from 'node:path';
 import { createTranslator } from 'next-intl';
 import { describe, expect, it, test } from 'vitest';
 import { format } from '../src/editor/view';
-import { locales, pickLocale } from '../src/i18n/locale';
-import { catalogs } from '../src/i18n/messages';
+import { catalogs, locales, pickLocale } from '../src/i18n/locale';
 
 type Tree = { [key: string]: string | Tree };
 const flat = (tree: Tree, prefix = ''): [string, string][] =>
@@ -15,15 +14,17 @@ const parameters = (message: string) => [...new Set([...message.matchAll(/\{(\w+
 
 describe('message files', () => {
   const uk = new Map(flat(catalogs.uk));
-  const en = new Map(flat(catalogs.en));
-
-  it('have the same keys', () => expect([...en.keys()].sort()).toEqual([...uk.keys()].sort()));
-  it('have no empty text', () => expect([...uk.values(), ...en.values()].filter((text) => !text.trim())).toEqual([]));
-  it('use the same parameters', () => {
-    for (const [key, text] of uk) expect(parameters(en.get(key)!), key).toEqual(parameters(text));
+  it.each(locales)('has matching keys, values and parameters in %s', (locale) => {
+    const messages = new Map(flat(catalogs[locale]));
+    expect([...messages.keys()].sort()).toEqual([...uk.keys()].sort());
+    for (const [key, source] of uk) {
+      const text = messages.get(key)!;
+      expect(text.trim(), key).not.toBe('');
+      expect(parameters(text), key).toEqual(parameters(source));
+    }
   });
   it('have no Ukrainian text in English', () => {
-    for (const [key, text] of en) expect(text, key).not.toMatch(/\p{Script=Cyrillic}/u);
+    for (const [key, text] of flat(catalogs.en)) expect(text, key).not.toMatch(/\p{Script=Cyrillic}/u);
   });
   it.each(locales)('have every plural form in %s', (locale) => {
     const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
@@ -37,8 +38,7 @@ test('interface text stays in the message files', () => {
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name));
   expect(files.length).toBeGreaterThan(20);
   const found = files.filter((name) => /\p{Script=Cyrillic}/u.test(readFileSync(join(root, name), 'utf8')));
-  // The language switch names each language in that language.
-  expect(found).toEqual([join('i18n', 'Language.tsx')]);
+  expect(found).toEqual([]);
 });
 
 test('plurals follow the language', () => {

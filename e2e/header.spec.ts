@@ -1,4 +1,4 @@
-import { createViaApi, expect, invented, test } from './support.ts';
+import { chooseLanguage, createViaApi, expect, invented, test } from './support.ts';
 
 // Theme, language and account stand at one place on every screen and in both languages.
 test('the header keeps its controls in place between screens and languages @phone', async ({ page, request }) => {
@@ -13,8 +13,7 @@ test('the header keeps its controls in place between screens and languages @phon
     await page.goto(path);
     await expect(page.locator(ready)).toBeVisible();
     for (const language of ['Українська', 'English']) {
-      const other = page.locator('header .languages').getByRole('button', { name: language });
-      if (await other.isVisible()) await other.click();
+      await chooseLanguage(page, language);
       const boxes = [];
       for (const selector of ['.theme', '.languages', '.account-button']) {
         const box = (await page.locator('header ' + selector).boundingBox())!;

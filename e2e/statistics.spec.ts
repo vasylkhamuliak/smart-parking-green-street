@@ -1,9 +1,10 @@
+import type { YardDocument } from '../packages/yard/src/model.ts';
 import demo from '../packages/yard/fixtures/valid/demo.json' with { type: 'json' };
 import { createViaApi, expect, test, tr } from './support.ts';
 
 test('an administrator reads observed and unknown minutes in both themes @phone', async ({ page, request }) => {
-  const document = { yard: { ...structuredClone(demo.yard), id: crypto.randomUUID() } };
-  const yard = await createViaApi(request, document);
+  const { yard: layout } = structuredClone(demo) as YardDocument;
+  const yard = await createViaApi(request, { yard: { ...layout, id: crypto.randomUUID() } });
   const metric = (observed: number) => ({
     occupiedMinutes: observed,
     unknownMinutes: 60 - observed,

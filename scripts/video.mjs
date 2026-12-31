@@ -175,9 +175,11 @@ if (await button('Back to the object').isVisible()) await click(button('Back to 
 
 await say('Switch the language at any time. Unsaved edits stay', 0.8);
 await type('Yard name', 'Maple Court 2');
-await click(button('Українська'));
+await click(page.locator('header .languages'));
+await click(page.getByRole('menuitemradio', { name: 'Українська' }));
 await wait(2);
-await click(button('English'));
+await click(page.locator('header .languages'));
+await click(page.getByRole('menuitemradio', { name: 'English' }));
 await wait(0.8);
 await click(button('Save'));
 await page.getByRole('status', { name: 'Saved', exact: true }).waitFor();

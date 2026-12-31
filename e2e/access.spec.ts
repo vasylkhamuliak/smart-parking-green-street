@@ -50,7 +50,10 @@ test('an invitation link opens a private yard and sign-out returns to the locali
     await button(guest, 'Обліковий запис').click();
     await button(guest, 'Вийти').click();
     await expect(guest).toHaveURL('/');
-    await guest.getByRole('link', { name: tr('Увійти'), exact: true }).click();
+    await guest
+      .locator('header')
+      .getByRole('link', { name: tr('Увійти'), exact: true })
+      .click();
     await expect(guest).toHaveURL('/login');
     await field(guest, 'Email або ім’я користувача').fill(email);
     await guest.getByLabel(tr('Пароль'), { exact: true }).fill('fictional-resident-password');
@@ -79,7 +82,14 @@ test.describe('public pages', () => {
   test('home links to registration, login and an editable guest demo @phone', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('img', { name: tr('План вигаданого Липового двору') })).toBeVisible();
-    await page.getByRole('link', { name: tr('Зареєструватися'), exact: true }).click();
+    await expect(page.getByRole('link', { name: tr('Увійти'), exact: true })).toHaveCount(2);
+    const yard = page.getByRole('img', { name: tr('Вигаданий двір з рівня вулиці') });
+    await expect(yard).toHaveAttribute('src', '/home/hero-day.webp');
+    await button(page, 'Вечір').click();
+    await expect(yard).toHaveAttribute('src', '/home/hero-dusk.webp');
+    await button(page, 'День').click();
+    await expect(yard).toHaveAttribute('src', '/home/hero-day.webp');
+    await page.getByRole('link', { name: tr('Створити свій двір'), exact: true }).click();
     await expect(page).toHaveURL('/register');
     await expect(field(page, 'Email')).toBeVisible();
     await expect(field(page, 'Посилання-запрошення')).toHaveCount(0);
@@ -187,7 +197,7 @@ test.describe('public pages', () => {
       await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
       await button(admin, 'Вийти').click();
       await expect(admin).toHaveURL('/');
-      await expect(admin.getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
+      await expect(admin.locator('header').getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
     } finally {
       await context.close();
     }

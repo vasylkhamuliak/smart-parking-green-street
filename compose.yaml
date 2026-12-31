@@ -94,6 +94,7 @@ services:
     # Only sources are mounted: node_modules and .next stay inside the container.
     volumes:
       - ./apps/web/src:/app/apps/web/src:ro
+      - ./apps/web/public:/app/apps/web/public:ro
       - ./apps/web/next.config.ts:/app/apps/web/next.config.ts:ro
       - ./packages:/app/packages:ro
     depends_on:

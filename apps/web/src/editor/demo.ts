@@ -1,7 +1,7 @@
 import demo from '@spgs/yard/demo.json';
 import { parseYardDocument, type YardDocument } from '@spgs/yard';
 import type { useTranslations } from 'next-intl';
-import { catalogs } from '../i18n/messages';
+import { catalogs } from '../i18n/locale';
 import { forServer } from './state';
 
 type Text = ReturnType<typeof useTranslations<'demo'>>;

@@ -132,10 +132,12 @@ Golos for text and Noto Serif Display (regular weight) for headings and the bran
 
 | Size | Use |
 | --- | --- |
-| 38 px, 400 display | Desktop parking summary and resident list titles |
-| 23 px, 400 display | Section headings in the resident list |
+| 38 px, 400 display | Desktop parking summary, administration and statistics |
+| 28 px, 400 display | Mobile administration and statistics titles |
+| 28 px, 700 text | Free count on the phone |
+| 23 px, 400 display | Sheet titles and mobile administration section headings |
 | 18 px, 500 text | Admin counts |
-| 16 px, 500 text | Yard links and admin names |
+| 16 px, 500 text | Yard links, list names, phone heading and car choices |
 | 23 px, 600 | Heading of the start screen |
 | 18 px, 620 | Dialog heading |
 | 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
@@ -151,27 +153,32 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 - Radius: 2 px everywhere, as in the chosen «Address» look. Avatars, dots and count pills stay round.
 - Space: 4 px between buttons in a bar, 10 px between paired fields, 14 px between blocks, 18 px inside a panel, 22 px inside a dialog.
 - The side panel is 292 px wide. Below 760 px it becomes a bottom sheet of up to 48% of the screen height.
-- Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
+- The editor uses 34 px controls with a mouse and 44 px on touch screens. Resident and administration actions
+  have a 44 px minimum target. Choose a dense map feature from the free count or the parked list at the same size.
 - Hairlines separate areas. Only elements over the map have a shadow: `0 2px 5px` in `--shadow`.
 
 ## Public home
 
-The home page shows the fictional demo yard as a small architectural model: the plan turned 30 degrees, with solids of
-a fixed height for buildings, trees and cars. The owner chose it from three directions on the same yard. The
-`--model-*` colors are only for this picture. Its blue cars are decoration and do not mean a state.
+The Address home presents the same invented yard from the street and above. Use the portrait WebP files below
+760 px, the wide renders above it and a CSS crop of the wide street view for the example car. Day and evening
+initially follow the active theme. The local switch changes the illustrations together. Reserve the image size
+and defer loading below the fold. A signed-in resident can go directly to their yards.
 
-A large heading (38 to 68 px, 800, broken after the comma) and one sentence stand beside the model, with actions of 48 px and radius 12 px.
-On narrow screens the order is heading, model, actions. The buildings rise once when the page opens, and stay still
-with `prefers-reduced-motion`. Sign-in, registration and the wait for approval share the model, the large heading and the 48 px controls. On phones a
-smaller model stands above the form. The editor and administration keep the quiet style above.
+The home page uses a 20 px gutter and 84 px between sections on phones, then 40 px and 140 px on wider screens.
+Display type uses weight 340 on this page. The display heading scales from 38–54 px on phones and 48–96 px above, with 38–60 px section titles. Use 1.08
+line height and -0.012em letter spacing. Body text is 18 px with 1.5 line height, 17 px for the desktop introduction.
+Actions are 54 px high, 16 px, weight 600, with a 2 px radius. The light selector has 3 px inset around 44 px buttons.
+Use 12–24 px for text and action gaps, 38–44 px around the wide introduction and 60–64 px between columns.
+The footer sits 90 px below the last mobile section with 24 px above and 34 px below its text.
 
-Buildings have rows of windows, some of them lit at night, trees are rounded and cars have cabins. The model casts a
-soft shadow.
+Sign-in, registration and the wait for approval retain the architectural demo model. The plan turns 30 degrees
+and the buildings rise once unless reduced motion is requested. The model uses the `--model-*` colors. Put the
+form first on phones and use 48 px controls with 16 px input text.
 
 ## Pages outside a yard
 
-The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, language and either sign-in
-and registration or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
+The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, a language menu and either sign-in
+or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
 and Sign out. Administration adds a section row with icons and an accent underline, a `--paper` background with cards
 sections (a serif head ruled off by a hairline, no box), and a footer with links. Overview shows the waiting
 requests as a stack of sheets, at most five, next to the exact number. Cards become one column under 860 px.
@@ -197,7 +204,16 @@ stays available in the object list. The rule is in [labels.ts](apps/web/src/edit
 The owner chose the plain plan (K1) from three directions: the whole yard on the screen, turned when that makes it
 larger, with a panel below. The panel holds the number of free spaces, a legend, the person's own marks and one main
 action of at least 44 px. From 1200 × 620 px the panel moves to the left, with 22 px padding and state counts in
-the legend. Keep the view switch in this panel so it cannot cover cars. The resident list puts parked cars next to the owner's cars and phone from 860 px, with a 22 px gap.
+the legend. Keep the view switch in this panel so it cannot cover cars. The free count opens large numbered
+targets for closely spaced bays. Each own mark has confirmation and departure
+actions on the map. The parked list and the resident's cars and phone have separate entrances. Manual placement
+is secondary except in an unmarked yard.
+
+The owner chose direct taps on a space to keep the map visible and avoid a separate placement step. Parking sheets
+use the surface and scrim tokens. Below 860 px they sit against the bottom safe area. The car chooser uses at most
+48dvh and forms or long lists use at most 76dvh. Wider screens center the same sheet. The close action stays
+at the top. Use 18 px horizontal padding, 14 px between blocks and 10 px between choices. Selected cars use
+the tint and a 2 px ink border. Only the submit action uses a solid accent fill. Use text type for list entries.
 Links use weight, outlines or a hover background. Only the current navigation tab has a line below it.
 
 | State | Drawing |
@@ -205,7 +221,7 @@ Links use weight, outlines or a hover background. Only the current navigation ta
 | Free space | `--free` outline and dot on `--free-fill` |
 | Taken | Car body with a window toward the front; an own car is `--accent` |
 | Unknown | Dashed car on `--mass` without a window, with a question mark |
-| Virtual space | Dash-dotted outline, which can be hidden |
+| Virtual space | Dash-dotted outline, always visible |
 | New car | `--tint` with an accent outline; dashed `--error` where it cannot stand |
 
 A space kept in the plan shows its kind with a sign: a wheelchair for accessible, a bolt for electric. In the editor a row

@@ -3,6 +3,7 @@ import en from '../apps/web/src/messages/en.json' with { type: 'json' };
 import uk from '../apps/web/src/messages/uk.json' with { type: 'json' };
 import {
   button,
+  chooseLanguage,
   createViaApi,
   expect,
   field,
@@ -39,7 +40,7 @@ for (const [browser, language] of [
       await expect(status(page, catalogs[language].status.saved)).toBeAttached();
       expect(await cookie(page), 'the browser language is not stored').toBeUndefined();
 
-      await button(page, other === 'en' ? 'English' : 'Українська').click();
+      await chooseLanguage(page, other === 'en' ? 'English' : 'Українська');
       await expect(html).toHaveAttribute('lang', other);
       await expect(page).toHaveTitle(catalogs[other].app.title);
       expect(await cookie(page)).toBe(other);
@@ -81,7 +82,7 @@ test('switching keeps unsaved edits, history, selection and the address after th
   const place = await page.getByTestId('vehicle-car-1').boundingBox();
   await field(page, uk.inspector.label).fill('Синя');
 
-  await button(page, 'English').click();
+  await chooseLanguage(page, 'English');
   await expect(status(page, en.status.unsaved)).toBeVisible();
   await expect(yardName(page)).toHaveCount(0);
   await expect(button(page, en.yards.title)).toHaveText(name);
@@ -117,7 +118,7 @@ test('switching keeps an unfinished drawing', async ({ page }) => {
     await page.mouse.click(p.x, p.y);
   }
   await expect(map(page).locator('g > circle[fill="var(--surface)"]')).toHaveCount(3);
-  await button(page, 'English').click();
+  await chooseLanguage(page, 'English');
   await expect(map(page)).toHaveCount(0);
   await button(page, en.canvas.done).click();
   await expect(page.getByTestId(/^vertex-/)).toHaveCount(3);
@@ -132,7 +133,7 @@ test.describe('a failed save', () => {
     await fill(page, uk.inspector.yardName, 'Нова назва');
     await button(page, uk.header.save).click();
     await expect(page.locator('.failure')).toContainText(uk.saveError.internal);
-    await button(page, 'English').click();
+    await chooseLanguage(page, 'English');
     await expect(page.locator('.failure')).toContainText(en.saveError.internal);
     await expect(button(page, en.saveError.again)).toBeVisible();
   });
@@ -144,7 +145,7 @@ test('both decimal separators work in both languages', async ({ page, request })
     ['uk', '2,5'],
     ['en', '2.5'],
   ] as const) {
-    if (language === 'en') await button(page, 'English').click();
+    if (language === 'en') await chooseLanguage(page, 'English');
     const text = catalogs[language].inspector;
     for (const typed of ['2,5', '2.5']) {
       await button(page, text.vertex.replace('{n}', '1')).click();
@@ -257,25 +258,44 @@ test('the unsaved demo follows the language, and its untouched copy closes witho
   await page.goto('/demo');
   const name = page.locator('.yard-name');
   await expect(name).toHaveText('Липовий двір');
-  await page.getByRole('button', { name: 'English' }).click();
+  await chooseLanguage(page, 'English');
   await expect(name).toHaveText('Linden Yard');
   await expect(page.getByRole('application')).toContainText('Playground');
   await expect(page.getByRole('application')).not.toContainText(/[а-яіїєґ]/i);
-  await page.getByRole('button', { name: 'Українська' }).click();
+  await chooseLanguage(page, 'Українська');
   await expect(name).toHaveText('Липовий двір');
   await name.click();
   await expect(page).toHaveURL('/');
 });
 
-test('the switch marks the language, or on a narrow screen offers the other one @phone', async ({ page }) => {
+test('the language menu marks the selection and supports keyboard and outside dismissal @phone', async ({ page }) => {
   await page.goto('/');
-  const html = page.locator('html');
-  const english = page.getByRole('button', { name: 'English' });
-  const ukrainian = page.getByRole('button', { name: 'Українська' });
+  const trigger = page.getByRole('button', { name: 'Мова, Українська' });
+  const menu = page.getByRole('menu');
+  const ukItem = page.getByRole('menuitemradio', { name: 'Українська' });
+  const enItem = page.getByRole('menuitemradio', { name: 'English' });
+  const box = await trigger.boundingBox();
+  expect(Math.min(box!.height, box!.width)).toBeGreaterThanOrEqual(44);
+  await trigger.press('Enter');
+  await expect(ukItem).toBeFocused();
+  await expect(ukItem).toHaveAttribute('aria-checked', 'true');
+  await expect(enItem).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(menu).toBeHidden();
+  await trigger.press('ArrowDown');
+  await expect(ukItem).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(enItem).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const english = page.getByRole('button', { name: 'Language, English' });
+  await expect(english).toBeFocused();
   await english.click();
-  await expect(html).toHaveAttribute('lang', 'en');
-  if (page.viewportSize()!.width > 860) await expect(english).toHaveAttribute('aria-pressed', 'true');
-  else await expect(english).toBeHidden();
-  await ukrainian.click();
-  await expect(html).toHaveAttribute('lang', 'uk');
+  await expect(enItem).toHaveAttribute('aria-checked', 'true');
+  await ukItem.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 });
