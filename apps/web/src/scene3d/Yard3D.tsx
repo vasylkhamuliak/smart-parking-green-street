@@ -24,8 +24,9 @@ export function Yard3D({ yard, scene, cars, onReady, onFailure }: Props) {
         onFailure('webgl');
         return;
       }
-      const { mount } = await import('./renderer');
-      if (!cancelled) dispose = mount(canvas, context, { yard, scene, cars }, onReady, fail);
+      const [{ mount }, { loadAssets }] = await Promise.all([import('./renderer'), import('./assets')]);
+      const assets = await loadAssets();
+      if (!cancelled) dispose = mount(canvas, context, { yard, scene, cars }, assets, onReady, fail);
     }
     void start().catch(fail);
     return () => {

@@ -1,22 +1,26 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Polygon, SurfaceMaterial, WallMaterial } from '@spgs/yard';
 import type { Paint } from './palette';
+import type { Assets, GroundTexture } from './assets';
 
-type Shape = 'box' | 'body' | 'crown' | 'cone' | 'wheel' | 'light' | 'shade' | 'pool';
+type Shape = 'box' | 'trunk' | 'leaf' | 'light' | 'shade' | 'pool';
 type Triple = [number, number, number];
 type Part = { matrix: T.Matrix4; color: T.Color };
 
+/** The part of the leaf picture that holds two leafy twigs. */
+const TWIGS = { left: 0.41, right: 0.8, bottom: 0.4, top: 0.96 };
+
 function geometry(kind: Shape) {
   switch (kind) {
-    case 'body':
-      return new RoundedBoxGeometry(1, 1, 1, 2, 0.16);
-    case 'crown':
-      return new T.IcosahedronGeometry(0.5, 1);
-    case 'cone':
-      return new T.ConeGeometry(0.5, 1, 10);
-    case 'wheel':
-      return new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2);
+    case 'trunk':
+      return new T.CylinderGeometry(0.35, 0.6, 1, 7);
+    case 'leaf': {
+      // Tilted cards catch the sun from above and are seen from any side.
+      const card = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 3);
+      const { left, right, bottom, top } = TWIGS;
+      card.setAttribute('uv', new T.Float32BufferAttribute([left, top, right, top, left, bottom, right, bottom], 2));
+      return card;
+    }
     case 'shade':
     case 'pool':
       return new T.PlaneGeometry().rotateX(-Math.PI / 2);
@@ -58,7 +62,7 @@ function grain(finish: Finish) {
       finish === 'brick'
         ? y % 8 === 0 || (x + Math.floor(y / 8) * 8) % 16 === 0
         : finish === 'paving' && (x % 32 === 0 || y % 32 === 0);
-    const light = joint ? 161 : 204 + Math.floor((51 * seed) / 2147483647);
+    const light = joint ? 150 : 200 + Math.floor((55 * seed) / 2147483647);
     pixels.set([light, light, light, 255], i * 4);
   }
   const texture = new T.DataTexture(pixels, 256, 256);
@@ -72,7 +76,7 @@ function grain(finish: Finish) {
 }
 
 // All repeated details of the same shape share one draw, including the window frames.
-export function parts(scene: T.Scene, paint: Paint) {
+export function parts(scene: T.Scene, paint: Paint, assets: Assets) {
   const textures = new Map<Finish, T.DataTexture>();
   const batches = new Map<Shape, Part[]>();
   // Bound generated details even for very long facades in a small input file.
@@ -88,15 +92,22 @@ export function parts(scene: T.Scene, paint: Paint) {
     batch.push({ matrix, color });
     batches.set(kind, batch);
   }
+  function material(kind: Shape) {
+    if (kind === 'shade' || kind === 'pool') return falloff(kind);
+    if (kind === 'light') return new T.MeshBasicMaterial();
+    if (kind !== 'leaf') return new T.MeshStandardMaterial({ roughness: 0.86 });
+    return new T.MeshStandardMaterial({
+      map: assets.leaves,
+      alphaMap: assets.leafShape,
+      alphaTest: 0.5,
+      side: T.DoubleSide,
+      roughness: 0.8,
+    });
+  }
   function finish() {
     for (const [kind, batch] of batches) {
       const flat = kind === 'shade' || kind === 'pool';
-      const material = flat
-        ? falloff(kind)
-        : kind === 'light'
-          ? new T.MeshBasicMaterial()
-          : new T.MeshStandardMaterial({ roughness: kind === 'body' ? 0.32 : 0.86 });
-      const mesh = new T.InstancedMesh(geometry(kind), material, batch.length);
+      const mesh = new T.InstancedMesh(geometry(kind), material(kind), batch.length);
       batch.forEach(({ matrix, color }, index) => {
         mesh.setMatrixAt(index, matrix);
         mesh.setColorAt(index, color);
@@ -108,11 +119,17 @@ export function parts(scene: T.Scene, paint: Paint) {
   function slab(outline: Polygon, base: number, height: number, color: T.Color, finish?: Finish) {
     const shape = new T.Shape(outline.map(({ x, y }) => new T.Vector2(x, -y)));
     const geometry = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);
-    if (finish && !textures.has(finish)) textures.set(finish, grain(finish));
-    const mesh = new T.Mesh(
-      geometry,
-      new T.MeshStandardMaterial({ color, map: finish ? textures.get(finish)! : null }),
-    );
+    let map: T.Texture | null = null;
+    let tint = color;
+    if (finish && finish in assets.ground) {
+      map = assets.ground[finish as GroundTexture];
+      // The photograph gives the colour, and the light of the day or evening shades it.
+      tint = paint(`tint-${finish as GroundTexture}`);
+    } else if (finish) {
+      if (!textures.has(finish)) textures.set(finish, grain(finish));
+      map = textures.get(finish)!;
+    }
+    const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: tint, map, roughness: 0.92 }));
     mesh.position.y = base;
     mesh.castShadow = height > 0.1;
     mesh.receiveShadow = true;
@@ -129,6 +146,7 @@ export function clearScene(scene: T.Scene) {
     if (object instanceof T.InstancedMesh) object.dispose();
     object.geometry.dispose();
     object.material.map?.dispose();
+    object.material.alphaMap?.dispose();
     object.material.dispose();
   });
   scene.clear();

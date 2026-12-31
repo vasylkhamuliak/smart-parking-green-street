@@ -2,13 +2,52 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { boundsOf } from '@spgs/yard';
 import { populate, type View } from './yard';
-import { palette } from './palette';
+import { palette, type Paint } from './palette';
+import type { Assets } from './assets';
 import { clearScene } from './parts';
+
+const FOV = 24;
+
+/** A sky above and warm ground below, for the reflections on cars and windows. */
+function reflections(generator: T.PMREMGenerator, color: Paint) {
+  const geometry = new T.SphereGeometry(10, 24, 16);
+  const [up, horizon, down] = [color('sky'), color('horizon'), color('bounce')];
+  const colors = new Float32Array(geometry.attributes.position!.count * 3);
+  for (let i = 0; i < geometry.attributes.position!.count; i++) {
+    const y = geometry.attributes.position!.getY(i) / 10;
+    horizon
+      .clone()
+      .lerp(y > 0 ? up : down, Math.min(1, Math.abs(y) * 2.5))
+      .toArray(colors, i * 3);
+  }
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  const material = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide });
+  const sky = new T.Scene().add(new T.Mesh(geometry, material));
+  const target = generator.fromScene(sky, 0.04);
+  geometry.dispose();
+  material.dispose();
+  return target;
+}
+
+/** Grass around the yard, out to the haze. */
+function lawn(assets: Assets, tint: T.Color, center: T.Vector3, span: number) {
+  const size = span * 30;
+  const geometry = new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+  // The ground textures are mapped in metres.
+  const uv = geometry.attributes.uv!;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * size, uv.getY(i) * size);
+  const material = new T.MeshStandardMaterial({ color: tint, map: assets.ground.grass, roughness: 0.95 });
+  const mesh = new T.Mesh(geometry, material);
+  mesh.position.copy(center).y = -0.32;
+  mesh.receiveShadow = true;
+  return mesh;
+}
 
 export function mount(
   canvas: HTMLCanvasElement,
   context: WebGL2RenderingContext,
   view: View,
+  assets: Assets,
   ready: () => void,
   failed: () => void,
 ) {
@@ -17,26 +56,24 @@ export function mount(
   const { minX, minY, width, depth } = boundsOf(view.yard.boundary.vertices);
   const span = Math.max(width, depth, 1);
   const center = new T.Vector3(minX + width / 2, 0, minY + depth / 2);
-  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, span * 10 + 500);
+  const camera = new T.PerspectiveCamera(FOV, 1, 1, span * 40 + 500);
   const controls = new OrbitControls(camera, canvas);
 
+  // A phone shows the long side of the yard from top to bottom.
   const portrait = canvas.clientWidth < canvas.clientHeight;
-  controls.target.copy(center).add(new T.Vector3(portrait ? -span * 0.07 : -span * 0.12, span * 0.17, -span * 0.055));
-  camera.position
-    .set(portrait ? 1 : 0.47, portrait ? 1.35 : 0.98, portrait ? 0.27 : 1)
-    .normalize()
-    .multiplyScalar(span * 3 + 160)
-    .add(controls.target);
-  controls.minZoom = 0.55;
-  controls.maxZoom = 6;
-  controls.maxPolarAngle = Math.PI * 0.44;
+  const from = portrait !== depth > width ? new T.Vector3(1, 1.5, 0.22) : new T.Vector3(0.2, 1.05, 1);
+  controls.target.copy(center);
+  camera.position.copy(from.normalize()).add(center);
+  controls.maxPolarAngle = Math.PI * 0.42;
   controls.minPolarAngle = 0.04;
   controls.screenSpacePanning = false;
-  controls.update();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  const generator = new T.PMREMGenerator(renderer);
+  let environment: T.WebGLRenderTarget | undefined;
   let shaderFailed = false;
   renderer.debug.onShaderError = () => {
     shaderFailed = true;
@@ -60,30 +97,45 @@ export function mount(
   function invalidate() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  let fitted = false;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const aspect = w / h;
-    const half = Math.max(span * (portrait ? 0.67 : 0.6), (span * (portrait ? 0.48 : 0.73)) / aspect);
-    camera.left = -half * aspect;
-    camera.right = half * aspect;
-    camera.top = half;
-    camera.bottom = -half;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (!fitted) {
+      fitted = true;
+      // Far enough for the yard to fill the narrower side of the screen.
+      const half = Math.tan((FOV * Math.PI) / 360);
+      // The sides of the yard as they look on the screen, the far one foreshortened.
+      const [across, deep] = portrait !== depth > width ? [depth, width] : [width, depth];
+      const distance = Math.max((across * 0.56) / (half * camera.aspect), (deep * 0.54) / half);
+      camera.position.sub(center).setLength(distance).add(center);
+      controls.minDistance = distance / 5;
+      controls.maxDistance = distance * 1.8;
+      controls.update();
+    }
     invalidate();
   }
   function relight() {
     const colors = palette(canvas.parentElement!);
     try {
       clearScene(scene);
+      environment?.dispose();
       const evening = (document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
       const { color } = colors;
-      const sky = new T.HemisphereLight(color('sky'), color('bounce'), evening ? 1.08 : 1.85);
-      const sun = new T.DirectionalLight(color('sun'), evening ? 0.66 : 2.55);
+      renderer.toneMappingExposure = evening ? 1.25 : 0.95;
+      environment = reflections(generator, color);
+      scene.environment = environment.texture;
+      scene.environmentIntensity = evening ? 0.45 : 0.55;
+      scene.background = color('horizon');
+      scene.fog = new T.Fog(color('horizon'), span * 4, span * 14);
+      const sky = new T.HemisphereLight(color('sky'), color('bounce'), evening ? 1 : 0.9);
+      const sun = new T.DirectionalLight(color('sun'), evening ? 1.1 : 3.1);
       sun.target.position.copy(center);
-      sun.position.copy(center).addScaledVector(new T.Vector3(0.72, 1.24, 0.58), span * 2);
+      sun.position.copy(center).addScaledVector(new T.Vector3(-0.75, 1.05, 0.55), span * 2);
       sun.castShadow = true;
       const radius = span * 1.1;
       Object.assign(sun.shadow.camera, {
@@ -98,15 +150,8 @@ export function mount(
       sun.shadow.normalBias = 0.045;
       sun.shadow.bias = -0.00008;
       sun.shadow.radius = 3.5;
-      const base = new T.Mesh(
-        new T.PlaneGeometry(span * 24, span * 24),
-        new T.MeshStandardMaterial({ color: color('panel') }),
-      );
-      base.rotation.x = -Math.PI / 2;
-      base.position.copy(center).y = -0.36;
-      base.receiveShadow = true;
-      scene.add(sky, sun, sun.target, base);
-      populate(scene, view, color, evening);
+      scene.add(sky, sun, sun.target, lawn(assets, color('tint-grass'), center, span));
+      populate(scene, view, assets, color, evening);
       renderer.shadowMap.needsUpdate = true;
       invalidate();
     } catch {
@@ -161,6 +206,8 @@ export function mount(
     controls.removeEventListener('change', invalidate);
     controls.dispose();
     clearScene(scene);
+    environment?.dispose();
+    generator.dispose();
     renderer.dispose();
   };
 }

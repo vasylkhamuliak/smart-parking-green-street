@@ -259,7 +259,7 @@ test('the unsaved demo follows the language, and its untouched copy closes witho
   await expect(name).toHaveText('Липовий двір');
   await page.getByRole('button', { name: 'English' }).click();
   await expect(name).toHaveText('Linden Yard');
-  await expect(page.getByRole('application')).toContainText('Building 2');
+  await expect(page.getByRole('application')).toContainText('Playground');
   await expect(page.getByRole('application')).not.toContainText(/[а-яіїєґ]/i);
   await page.getByRole('button', { name: 'Українська' }).click();
   await expect(name).toHaveText('Липовий двір');

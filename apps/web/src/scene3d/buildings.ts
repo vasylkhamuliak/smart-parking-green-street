@@ -60,6 +60,12 @@ export function building(scene: T.Scene, parts: Parts, outline: Polygon, look: S
       );
   }
   const floors = Math.floor(height / 3);
+  // The winding of the outline tells which side of a wall faces the street.
+  const winding = outline.reduce((sum, a, i) => {
+    const b = outline[(i + 1) % outline.length]!;
+    return sum + a.x * b.y - b.x * a.y;
+  }, 0);
+  const out = winding > 0 ? -1 : 1;
   for (const [index, a] of outline.entries()) {
     const b = outline[(index + 1) % outline.length]!;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
@@ -76,6 +82,12 @@ export function building(scene: T.Scene, parts: Parts, outline: Polygon, look: S
         const variation = Math.abs(Math.sin(floor * 38.7 + column * 17.3 + index * 6.9 + height) * 43758.5453) % 1;
         const h = entrance ? 2.4 : 1.55;
         const center = entrance ? h / 2 : y;
+        if (!entrance && floor > 0 && column % 3 === 1) {
+          add('box', paint('concrete'), [x, y - 0.95, out * 0.5], [2.1, 0.14, 0.95], 0, edge);
+          add('box', paint('metal'), [x, y - 0.06, out * 0.94], [2.1, 0.07, 0.07], 0, edge);
+          for (let bar = 0; bar <= 8; bar++)
+            add('box', paint('metal'), [x - 1.02 + bar * 0.255, y - 0.48, out * 0.94], [0.045, 0.84, 0.045], 0, edge);
+        }
         add('box', paint('trim'), [x, center, 0], [1.77, h + 0.18, 0.125], 0, edge);
         add(
           'light',

@@ -6,6 +6,13 @@ import { button, createViaApi, expect, field, test, tr, unique } from './support
 /** The fictional demo yard with its zones and no cars. */
 function parkingYard(): YardDocument {
   const { yard } = structuredClone(demo) as YardDocument;
+  const house = [
+    { x: 6, y: 9.6 },
+    { x: 23.5, y: 9.6 },
+    { x: 23.5, y: 16 },
+    { x: 6, y: 16 },
+  ];
+  yard.obstacles.push({ id: 'house', kind: 'building', polygon: house });
   return { yard: { ...yard, id: crypto.randomUUID(), name: unique('Двір для паркування') } };
 }
 const plan = (page: Page) => page.getByRole('group', { name: tr('План паркування') });

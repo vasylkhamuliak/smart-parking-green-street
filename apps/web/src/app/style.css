@@ -45,9 +45,9 @@
   --model-trunk: light-dark(#6d5b4e, #53473f);
   --free: light-dark(#1b7440, #5fd08c);
   --free-fill: light-dark(#d7f0e0, #1f4330);
-  --scene-sky: light-dark(#e6efff, #839edd);
-  --scene-sun: light-dark(#ffe5be, #96b6ff);
-  --scene-bounce: light-dark(#ead7c3, #766a79);
+  --scene-sky: light-dark(#e6efff, #9aa9d6);
+  --scene-sun: light-dark(#ffe5be, #c9b8e8);
+  --scene-bounce: light-dark(#ead7c3, #8d7a74);
   --scene-asphalt: light-dark(#858991, #727983);
   --scene-paving: light-dark(#cbc4b7, #b9b8b2);
   --scene-grass: light-dark(#91ac62, #6a945f);
@@ -74,6 +74,12 @@
   --scene-blue: light-dark(#265481, #386593);
   --scene-white: light-dark(#f6f5ef, #f6f5ef);
   --scene-shadow: light-dark(#222733, #080f20);
+  --scene-horizon: light-dark(#cfd8df, #3d4a68);
+  --scene-marking: light-dark(#f2f2ee, #aab0bd);
+  --scene-kerb: light-dark(#b9b6ad, #8d8c89);
+  --scene-tint-asphalt: light-dark(#d4d8de, #aab4c8);
+  --scene-tint-grass: light-dark(#b9e0a4, #86b094);
+  --scene-tint-paving: light-dark(#e6e2da, #b4b6bc);
   --radius: 6px;
   --panel: 292px;
   --tap: 34px;

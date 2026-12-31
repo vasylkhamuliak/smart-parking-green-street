@@ -1040,7 +1040,15 @@ describe('parking marks', () => {
   });
 
   test('refuses places that do not fit, hostile input and more than the limits', async () => {
-    const yard = await create(fixture('demo'));
+    const input = fixture('demo');
+    const house = [
+      { x: 6, y: 9.6 },
+      { x: 23.5, y: 9.6 },
+      { x: 23.5, y: 16 },
+      { x: 6, y: 16 },
+    ];
+    input.yard.obstacles.push({ id: 'house', kind: 'building', polygon: house });
+    const yard = await create(input);
     const cookie = await neighbour(yard.id);
     for (const place of [
       { x: -10, y: 3, headingDeg: 0 },

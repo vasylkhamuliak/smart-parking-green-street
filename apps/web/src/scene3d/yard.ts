@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { boundsOf, type Point, type SceneTree, type Yard, type YardScene } from '@spgs/yard';
+import { boundsOf, parkingSpaces, type Point, type Yard, type YardScene } from '@spgs/yard';
+import { tree } from './trees';
+import type { Assets } from './assets';
 import { world, yaw } from './coordinates';
 import { building } from './buildings';
 import { parts, type Parts } from './parts';
@@ -17,57 +19,90 @@ export interface View {
   cars: readonly ParkedCar[];
 }
 
-function tree({ add, paint }: Parts, { at, kind, height: h, crown: w }: SceneTree) {
-  const bush = kind === 'bush';
-  add('shade', paint('shadow'), world(at, 0.065), [w * 1.45, 1, w * 1.45]);
-  if (!bush) add('box', paint('wood'), world(at, h * 0.27), [0.22, h * 0.54, 0.22]);
-  if (kind === 'conifer') {
-    for (let i = 0; i < 3; i++) {
-      const diameter = w * (1 - i * 0.22);
-      add('cone', paint('pine'), world(at, h * (0.38 + i * 0.18)), [diameter, h * 0.52, diameter]);
-    }
-    return;
-  }
-  const base = bush ? 0 : 0.35;
-  const span = h * (1 - base);
-  add('crown', paint('leaf'), world(at, h - span * 0.36), [w * 0.77, span * 0.72, w * 0.77]);
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3 + at.x;
-    const color = paint('leaf')
-      .clone()
-      .multiplyScalar(0.65 + 0.13 * (i % 4));
-    add(
-      'crown',
-      color,
-      [at.x + Math.cos(a) * w * 0.23, h - span * (0.62 + (i % 2) * 0.08), at.y + Math.sin(a) * w * 0.23],
-      [w * 0.55, span * 0.6, w * 0.55],
-      a,
+/** Body colours of real car parks: mostly white, grey and black. */
+const BODIES = ['white', 'silver', 'tire', 'blue', 'white', 'silver', 'red'] as const;
+
+/** One instanced mesh per model and material, stretched to the size of each car. */
+function cars(scene: T.Scene, { add, paint }: Parts, models: Assets['cars'], parked: readonly ParkedCar[]) {
+  const fleet = parked.map((car, index) => ({ car, index }));
+  for (const [kind, model] of models.entries()) {
+    const own = fleet.filter(({ index }) => index % models.length === kind);
+    if (!own.length) continue;
+    const matrices = own.map(({ car }) =>
+      new T.Matrix4()
+        .makeRotationY(yaw(car.headingDeg))
+        .scale(new T.Vector3(car.width / model.width, car.length / model.length, car.length / model.length))
+        .setPosition(...world(car.center, 0.02)),
     );
+    for (const part of model.parts) {
+      const material = part.material.clone();
+      if (part.paint) {
+        material.color.set(0xffffff);
+        material.metalness = 0.35;
+        material.roughness = 0.28;
+      }
+      const mesh = new T.InstancedMesh(part.geometry.clone(), material, own.length);
+      own.forEach(({ index }, i) => {
+        mesh.setMatrixAt(i, matrices[i]!);
+        if (part.paint) mesh.setColorAt(i, paint(BODIES[index % BODIES.length]!));
+      });
+      mesh.castShadow = mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
   }
+  for (const { center, headingDeg, width, length } of parked)
+    add('shade', paint('shadow'), world(center, 0.07), [width * 1.5, 1, length * 1.3], yaw(headingDeg));
 }
 
-function car({ add, paint }: Parts, { center, headingDeg, width: w, length: l }: ParkedCar, index: number) {
-  const transform = new T.Matrix4().makeRotationY(yaw(headingDeg)).setPosition(...world(center));
-  const paints = ['white', 'blue', 'silver', 'red', 'metal', 'white'] as const;
-  const body = paint(paints[index % paints.length]!);
-  add('shade', paint('shadow'), [0, 0.07, 0], [w * 1.7, 1, l * 1.45], 0, transform);
-  add('body', body, [0, 0.61, 0], [w, 0.82, l], 0, transform);
-  add('body', paint('glass'), [0, 1.06, l * 0.045], [w * 0.88, 0.7, l * 0.63], 0, transform);
-  add('body', body, [0, 1.41, l * 0.068], [w * 0.81, 0.14, l * 0.43], 0, transform);
-  for (const side of [-1, 1]) {
-    add('box', paint('white'), [side * w * 0.32, 0.76, -l * 0.49], [w * 0.21, 0.16, 0.12], 0, transform);
-    add('box', paint('red'), [side * w * 0.32, 0.76, l * 0.49], [w * 0.22, 0.19, 0.12], 0, transform);
-    for (const end of [-1, 1]) {
-      add('wheel', paint('tire'), [side * (w / 2 - 0.09), 0.35, end * l * 0.31], [0.24, 0.63, 0.63], 0, transform);
-      add('wheel', paint('silver'), [side * (w / 2 + 0.035), 0.35, end * l * 0.31], [0.03, 0.4, 0.4], 0, transform);
+/** Painted lines between the places that the map offers. */
+function bays({ add, paint }: Parts, yard: Yard) {
+  for (const space of parkingSpaces(yard)) {
+    const angle = yaw(space.headingDeg);
+    for (const side of [-1, 1]) {
+      const offset = (side * space.width) / 2;
+      add(
+        'box',
+        paint('marking'),
+        [space.center.x + Math.cos(angle) * offset, 0.04, space.center.y - Math.sin(angle) * offset],
+        [0.09, 0.02, space.length],
+        angle,
+      );
     }
   }
 }
 
-export function populate(scene: T.Scene, { yard, scene: look, cars }: View, paint: Paint, evening: boolean) {
-  const batch = parts(scene, paint);
+/** A kerb around the yard and a hedge behind it, open where cars drive in. */
+function edge({ add, paint }: Parts, { boundary, entrances }: Yard) {
+  const { vertices } = boundary;
+  for (const [i, a] of vertices.entries()) {
+    const b = vertices[(i + 1) % vertices.length]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const angle = -Math.atan2(b.y - a.y, b.x - a.x);
+    const steps = Math.ceil(length);
+    for (let step = 0; step < steps; step++) {
+      const at = (step + 0.5) / steps;
+      const x = a.x + (b.x - a.x) * at;
+      const y = a.y + (b.y - a.y) * at;
+      const open = entrances.some(({ start, end }) => {
+        const half = Math.hypot(end.x - start.x, end.y - start.y) / 2;
+        return Math.hypot(x - (start.x + end.x) / 2, y - (start.y + end.y) / 2) < half + 0.4;
+      });
+      if (open) continue;
+      add('box', paint('kerb'), [x, 0.05, y], [length / steps, 0.14, 0.22], angle);
+    }
+  }
+}
+
+export function populate(
+  scene: T.Scene,
+  { yard, scene: look, cars: parked }: View,
+  assets: Assets,
+  paint: Paint,
+  evening: boolean,
+) {
+  const batch = parts(scene, paint, assets);
   const { add, slab } = batch;
-  slab(yard.boundary.vertices, -0.6, 0.6, paint(look?.ground ?? 'asphalt'), look?.ground ?? 'asphalt');
+  slab(yard.boundary.vertices, -0.3, 0.3, paint(look?.ground ?? 'asphalt'), look?.ground ?? 'asphalt');
   look?.surfaces.forEach(({ polygon, material }, i) => slab(polygon, 0, 0.022 + i * 0.0001, paint(material), material));
   for (const item of look?.buildings ?? []) {
     if (item.polygon) building(scene, batch, item.polygon, item);
@@ -123,6 +158,8 @@ export function populate(scene: T.Scene, { yard, scene: look, cars }: View, pain
     add('light', paint('lamp'), world(at, height - 0.17), [0.63, 0.23, 0.48]);
     if (evening) add('pool', paint('lit'), world(at, 0.08), [height * 2.4, 1, height * 2.4]);
   }
-  cars.forEach((item, index) => car(batch, item, index));
+  bays(batch, yard);
+  edge(batch, yard);
+  cars(scene, batch, assets.cars, parked);
   batch.finish();
 }

@@ -20,7 +20,13 @@ type Finish =
   | 'red'
   | 'blue'
   | 'white'
-  | 'shadow';
+  | 'shadow'
+  | 'marking'
+  | 'kerb'
+  | 'horizon'
+  | 'tint-asphalt'
+  | 'tint-grass'
+  | 'tint-paving';
 
 // Resolve light-dark() in the browser before converting sRGB to linear light.
 export function palette(host: HTMLElement) {

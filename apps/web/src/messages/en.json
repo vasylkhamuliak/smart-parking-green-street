@@ -228,7 +228,6 @@
   },
   "demo": {
     "name": "Linden Yard",
-    "building": "Building 2",
     "playground": "Playground",
     "guests": "Guests",
     "noParking": "No parking"

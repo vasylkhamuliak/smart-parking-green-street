@@ -52,9 +52,9 @@ Live 3D yard materials and lights. Explicit scene wall and roof colors override 
 
 | Token | Day | Evening |
 | --- | --- | --- |
-| `--scene-sky` | `#e6efff` | `#839edd` |
-| `--scene-sun` | `#ffe5be` | `#96b6ff` |
-| `--scene-bounce` | `#ead7c3` | `#766a79` |
+| `--scene-sky` | `#e6efff` | `#9aa9d6` |
+| `--scene-sun` | `#ffe5be` | `#c9b8e8` |
+| `--scene-bounce` | `#ead7c3` | `#8d7a74` |
 | `--scene-asphalt` | `#858991` | `#727983` |
 | `--scene-paving` | `#cbc4b7` | `#b9b8b2` |
 | `--scene-grass` | `#91ac62` | `#6a945f` |
@@ -81,6 +81,12 @@ Live 3D yard materials and lights. Explicit scene wall and roof colors override 
 | `--scene-blue` | `#265481` | `#386593` |
 | `--scene-white` | `#f6f5ef` | `#f6f5ef` |
 | `--scene-shadow` | `#222733` | `#080f20` |
+| `--scene-horizon` | `#cfd8df` | `#3d4a68` |
+| `--scene-marking` | `#f2f2ee` | `#aab0bd` |
+| `--scene-kerb` | `#b9b6ad` | `#8d8c89` |
+| `--scene-tint-asphalt` | `#d4d8de` | `#aab4c8` |
+| `--scene-tint-grass` | `#b9e0a4` | `#86b094` |
+| `--scene-tint-paving` | `#e6e2da` | `#b4b6bc` |
 
 Home model only:
 

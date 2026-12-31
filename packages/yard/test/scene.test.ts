@@ -59,7 +59,7 @@ test('a building that the plan does not have is a warning', () => {
 test('the AI prompt carries the geometry and the schema, and no names or cars', () => {
   assert.ok(yard);
   const prompt = scenePrompt(yard);
-  assert.ok(prompt.includes('"building-1"'));
+  assert.ok(prompt.includes('"playground-1"'));
   assert.ok(prompt.includes(JSON.stringify(sceneSchema())));
   assert.ok(!prompt.includes(yard.name));
   for (const { label } of yard.obstacles) if (label) assert.ok(!prompt.includes(label));
