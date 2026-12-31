@@ -415,7 +415,31 @@
     "noCars": "Add a car so neighbours know whose it is.",
     "removeCar": "Remove car",
     "spotShort": "space {number}",
-    "editCar": "Change “{label}”"
+    "editCar": "Change “{label}”",
+    "statistics": "Statistics"
+  },
+  "statistics": {
+    "title": "Yard statistics",
+    "back": "Back to yard",
+    "explanation": "Observed parking by hour. Missing observations are unknown, not free.",
+    "day": "Day",
+    "area": "Area",
+    "yard": "Whole yard",
+    "space": "Space {number}",
+    "timezone": "Europe/Kyiv time",
+    "chart": "Hourly parking observations",
+    "observed": "Observed occupied",
+    "unknown": "Unknown",
+    "unknownMeaning": "Unknown means no current observation.",
+    "sessionLength": "Average completed session: {minutes} min",
+    "hourValue": "{hour}: {observed} minutes observed occupied, {unknown} minutes unknown",
+    "minutes": "min",
+    "counts": "{count} clock hours",
+    "loading": "Loading statistics…",
+    "suppressed": "Statistics are hidden to protect privacy in this small yard or with too few reporters.",
+    "unavailable": "Statistics are unavailable. Parking still works; try again later.",
+    "forbidden": "You cannot view statistics for this yard.",
+    "failed": "Could not load statistics. Try another day or reload."
   },
   "spaces": {
     "tool": "Parking spaces",

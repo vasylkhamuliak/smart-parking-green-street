@@ -38,7 +38,7 @@ reindex: codegraph-install
 codegraph-install:
 	@command -v codegraph >/dev/null || npm install -g @colbymchenry/codegraph@1.6.2
 
-.PHONY: install test typecheck lint format format-check validate-yard validate-pilot check
+.PHONY: install test typecheck lint format format-check validate-yard validate-pilot check test-analytics
 install:
 	npm ci
 	npm ci --prefix tools/lint
@@ -67,6 +67,9 @@ validate-pilot:
 
 check:
 	@$(MAKE) -j5 typecheck test validate-yard lint format-check
+
+test-analytics:
+	cd services/analytics && uv run --locked python -m pytest -q
 
 .PHONY: up down restart logs migrate migrate-rollback migrate-status migration
 up:

@@ -3817,6 +3817,151 @@
           }
         }
       }
+    },
+    "/yards/{id}/statistics": {
+      "get": {
+        "operationId": "statistics_get",
+        "tags": ["statistics"],
+        "summary": "Read private hourly yard statistics as a yard administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read private hourly yard statistics as a yard administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YardStatistics"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HTTP 400",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "HTTP 404",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4420,6 +4565,89 @@
           }
         },
         "required": ["now", "layoutRevision", "marks", "cars", "contact"],
+        "additionalProperties": false
+      },
+      "StatisticsMetric": {
+        "type": "object",
+        "properties": {
+          "occupiedMinutes": {
+            "type": "number"
+          },
+          "unknownMinutes": {
+            "type": "number"
+          },
+          "coverage": {
+            "type": "number"
+          },
+          "averageOccupied": {
+            "type": "number"
+          }
+        },
+        "required": ["occupiedMinutes", "unknownMinutes", "coverage", "averageOccupied"],
+        "additionalProperties": false
+      },
+      "StatisticsHour": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "localHour": {
+            "type": "string"
+          },
+          "offsetMinutes": {
+            "type": "integer"
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "yard": {
+            "$ref": "#/components/schemas/StatisticsMetric"
+          },
+          "spaces": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatisticsMetric"
+            }
+          }
+        },
+        "required": ["start", "localHour", "offsetMinutes", "durationMinutes", "yard", "spaces"],
+        "additionalProperties": false
+      },
+      "YardStatistics": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "suppressed", "unavailable"]
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": ["Europe/Kyiv"]
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsHour"
+            }
+          },
+          "meanSessionMinutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["status", "day", "timezone", "hours", "meanSessionMinutes"],
         "additionalProperties": false
       },
       "Park": {

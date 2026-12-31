@@ -1,6 +1,6 @@
 # Threat model
 
-Reviewed: 2026-12-30, stage 01. Update it at the end of every stage with new data, roles and entry points.
+Reviewed: 2026-12-31, stage 03. Update it at the end of every stage with new data, roles and entry points.
 
 ## What is protected
 
@@ -8,6 +8,7 @@ Reviewed: 2026-12-30, stage 01. Update it at the end of every stage with new dat
 | --- | --- |
 | Yard plans | A real plan shows entrances, fences and a real address |
 | Cars and their positions | With license plates, contacts or history they would show when a resident is away |
+| Parking history | Even counts can identify a resident in a small yard or at a single space |
 | Correctness of the plan | A silent change could send a driver into a closed exit |
 | The repository and the owner's accounts | A leaked secret or a malicious dependency reaches everything else |
 
@@ -28,6 +29,7 @@ graph LR
     browser["Browser"] -->|"1: HTTP"| web["Next.js"]
     web -->|"2: /api"| api["NestJS"]
     api -->|"3: SQL"| db[("PostgreSQL")]
+    api -->|"5: anonymous intervals"| analytics["Private FastAPI"]
     github["Dependencies, images, Actions"] -->|"4: build"| web
     github --> api
 ```
@@ -36,6 +38,7 @@ graph LR
 2. The API trusts nothing from the browser. It repeats every check, because the browser can be bypassed.
 3. The database accepts connections only from the Compose network.
 4. Versions are fixed in lock files. GitHub Actions are pinned to commits.
+5. Analytics has no published port. NestJS checks the yard role and privacy threshold before sending opaque space tokens and time intervals. It sends no person, vehicle, mark or yard ID, label, plate or contact.
 
 ## Threats and answers
 
@@ -51,6 +54,10 @@ graph LR
 | A resident swaps yard or car IDs | Membership and role guards authorize yard routes. Composite keys scope car reads and parking session relations | `api.test.ts` |
 | A resident ends or moves a neighbour's car | Only the maker and a yard administrator change a fresh mark. Cars are read and removed by their owner | `api.test.ts` |
 | Marks tell who is away or fill the map | Members see car labels only, no names, reporters or history. A member holds 3 fresh marks and 5 cars, a yard 200 marks | `api.test.ts` |
+| A statistics route exposes another yard or a resident's history | Yard membership and administrator role guard every request. Five spaces and five distinct reporters are required before any summary is returned | `api.test.ts` |
+| Analytics receives identifying data or becomes a public endpoint | The API maps space IDs to per-request tokens; a test inspects its outbound payload. Compose gives FastAPI no host port | `api.test.ts`, `compose.yaml` |
+| Analytics is slow, broken or absent | NestJS aborts after 1500 ms and returns `unavailable`. Parking operations never call analytics | `api.test.ts` |
+| A Python package has a known vulnerability | `uv.lock` fixes every transitive version; CI runs `pip-audit` and Python tests | `.github/workflows/ci.yml` |
 | Two cars are marked on one place | Each change locks the yard row and checks the outlines in the same transaction | `api.test.ts` |
 | Session fixation, replay after sign-out or guessed invitations | Opaque random tokens are stored as digests. Sign-in revokes the previous cookie session. Redemption claims one unexpired invite in a transaction | `api.test.ts` |
 | Anyone registers and creates yards | A new account waits for an application administrator. The API checks the approval on every creation | `api.test.ts` |
@@ -71,6 +78,7 @@ graph LR
 
 ## Dependency decisions
 
+- FastAPI 0.165.2 supports Starlette 1.11.2. The initial older Starlette resolution had seven known advisories; the updated lockfile passed the local `pip-audit` check. CI repeats the audit on the frozen production dependency export.
 - `overrides` in the root `package.json` raise `effect` and `mysql2`, which the Prisma command line tool pins to versions with high
   findings. We never use MySQL or Effect schemas, so the findings did not apply, but a clean audit makes a new one visible.
   Remove the overrides after an update of Prisma that no longer needs them.

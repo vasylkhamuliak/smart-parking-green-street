@@ -6,6 +6,7 @@ import { AdminController } from '../admin/admin.module.ts';
 import { HealthController } from '../health.controller.ts';
 import { MembersController } from '../members/members.module.ts';
 import { ParkingController } from '../parking/parking.module.ts';
+import { StatisticsController } from '../statistics/statistics.module.ts';
 import { YardsController } from '../yards.controller.ts';
 import { ref, schemas, uuid } from './schemas.ts';
 
@@ -100,6 +101,14 @@ const operations = {
     },
     removeCar: { auth: true, body: 'Empty', response: 'ParkingState', summary: 'Remove an own car', errors: [404] },
   },
+  statistics: {
+    get: {
+      auth: true,
+      response: 'YardStatistics',
+      summary: 'Read private hourly yard statistics as a yard administrator',
+      errors: [400, 403, 404],
+    },
+  },
   yards: {
     list: { auth: true, response: 'YardPage', summary: 'List yards in the current account', errors: [400] },
     create: {
@@ -142,6 +151,7 @@ for (const [tag, controller] of Object.entries({
   yards: YardsController,
   admin: AdminController,
   parking: ParkingController,
+  statistics: StatisticsController,
 })) {
   const base: string = Reflect.getMetadata(PATH_METADATA, controller);
   const contracts: Record<string, Contract> = operations[tag as keyof typeof operations];
@@ -170,6 +180,8 @@ for (const [tag, controller] of Object.entries({
       });
     if (tag === 'admin' && operation === 'list')
       parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED'] } });
+    if (tag === 'statistics')
+      parameters.push({ in: 'query', name: 'day', required: true, schema: { type: 'string', format: 'date' } });
     if (operation === 'list' || operation === 'users')
       parameters.push(
         { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
