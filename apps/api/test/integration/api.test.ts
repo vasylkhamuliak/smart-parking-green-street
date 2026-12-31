@@ -710,6 +710,100 @@ describe('approval to create yards', () => {
   });
 });
 
+describe('the look of a yard', () => {
+  const scene = () =>
+    JSON.parse(readFileSync(new URL('../../../../packages/yard/fixtures/scene/demo.json', import.meta.url), 'utf8'));
+  const placement = { x: 0, y: 0, metresPerPixel: 0.05, rotationDeg: 0 };
+  /** A 4 by 3 pixel JPEG with a comment that must not be stored. */
+  const image = Buffer.from(
+    'ffd8' +
+      'fffe00097365637265742e' +
+      'ffdb0005000102' +
+      'ffc0000b080003000401011100' +
+      'ffda0008010100003f0012' +
+      'ffd9',
+    'hex',
+  ).toString('base64');
+
+  async function resident(yardId: string) {
+    const invited = await send('POST', '/yards/' + yardId + '/invitations', {});
+    const { token } = (await invited.json()) as InvitationLink;
+    const account = {
+      name: 'Fictional Neighbour',
+      email: randomUUID() + '@example.test',
+      password: 'fictional-pass-1',
+    };
+    return cookieOf(await send('POST', '/auth/join', { token, account }, ''));
+  }
+  const status = async (...args: Parameters<typeof send>) => (await send(...args)).status;
+
+  test('an administrator stores and removes a scene, and a resident only reads it', async () => {
+    const yard = await create(fixture('demo'));
+    const path = `/yards/${yard.id}/scene`;
+    assert.deepEqual((await call('GET', path)).body, { scene: null, warnings: [] });
+    const stored = await call('PUT', path, { scene: scene() });
+    assert.deepEqual(stored, { status: 200, body: { scene: scene(), warnings: [] } });
+    const cookie = await resident(yard.id);
+    assert.deepEqual(await (await send('GET', path, undefined, cookie)).json(), stored.body);
+    assert.equal(await status('PUT', path, { scene: scene() }, cookie), 403);
+    assert.equal(await status('DELETE', path, undefined, cookie), 403);
+    assert.equal((await call('DELETE', path)).body.scene, null);
+    assert.equal((await call('GET', path)).body.scene, null);
+  });
+
+  test('a scene with errors is refused with the fields, and nothing is stored', async () => {
+    const yard = await create(fixture('demo'));
+    const path = `/yards/${yard.id}/scene`;
+    const refused = await call('PUT', path, { scene: { ...scene(), ground: 'lava' } });
+    assertError(refused, 422, 'invalid_scene');
+    assert.equal(refused.body.error.issues[0].path, 'ground');
+    assertError(await call('PUT', path, { scene: { ...scene(), extra: 'x'.repeat(300_000) } }), 422, 'invalid_scene');
+    assertError(await call('PUT', path, {}), 400, 'invalid_request');
+    assert.equal((await call('GET', path)).body.scene, null);
+  });
+
+  test('a photo is stored without metadata, moved, and removed', async () => {
+    const yard = await create();
+    const path = `/yards/${yard.id}/photo`;
+    assertError(await call('PUT', path, { placement }), 404, 'not_found');
+    const stored = await call('PUT', path, { image, placement });
+    assert.equal(stored.status, 200, JSON.stringify(stored.body));
+    assert.partialDeepStrictEqual(stored.body.photo, { width: 4, height: 3, placement });
+    assert.ok(!Buffer.from(stored.body.photo.image, 'base64').includes('secret'));
+    const moved = await call('PUT', path, { placement: { ...placement, x: 5 } });
+    assert.equal(moved.body.photo.placement.x, 5);
+    assert.equal(moved.body.photo.image, stored.body.photo.image);
+    assert.equal((await call('DELETE', path)).body.photo, null);
+  });
+
+  test('wrong photos and placements are refused', async () => {
+    const yard = await create();
+    const path = `/yards/${yard.id}/photo`;
+    const svg = Buffer.from('<svg/>').toString('base64');
+    assertError(await call('PUT', path, { image: svg, placement }), 422, 'invalid_photo');
+    assertError(await call('PUT', path, { image: 'A'.repeat(990_000), placement }), 422, 'invalid_photo');
+    assertError(
+      await call('PUT', path, { image, placement: { ...placement, metresPerPixel: 0 } }),
+      400,
+      'invalid_request',
+    );
+    assertError(await call('PUT', path, { image }), 400, 'invalid_request');
+  });
+
+  test('the look of one yard is closed to people of another and to visitors', async () => {
+    const own = await create();
+    const other = await create();
+    await call('PUT', `/yards/${other.id}/photo`, { image, placement });
+    const cookie = await resident(own.id);
+    for (const part of ['scene', 'photo']) {
+      const path = `/yards/${other.id}/${part}`;
+      assert.equal(await status('GET', path, undefined, cookie), 404);
+      assert.equal(await status('DELETE', path, undefined, cookie), 404);
+      assert.equal(await status('GET', path, undefined, ''), 401);
+    }
+  });
+});
+
 test('authentication guesses are bounded independent of username', async () => {
   const bad = { username: 'fictional-admin', password: 'incorrect-password' };
   assert.equal((await send('POST', '/auth/sign-in', bad, '')).status, 401);

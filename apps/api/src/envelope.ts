@@ -1,9 +1,18 @@
 /** Checks of request envelopes. The document itself is checked by @spgs/yard. */
 import { isDeepStrictEqual } from 'node:util';
-import type { AddCarRequest, ChangeCarRequest, Contact, ParkRequest } from '@spgs/shared';
-import { CAR_SIZES, type CarSize, COORDINATE_LIMIT_M, parseYardDocument } from '@spgs/yard';
-import type { Issue, YardDocument } from '@spgs/yard';
+import { PHOTO_LIMITS } from '@spgs/shared';
+import type { AddCarRequest, ChangeCarRequest, Contact, ParkRequest, PhotoPlacement } from '@spgs/shared';
+import {
+  CAR_SIZES,
+  type CarSize,
+  COORDINATE_LIMIT_M,
+  SCENE_LIMITS,
+  parseYardDocument,
+  parseYardScene,
+} from '@spgs/yard';
+import type { Issue, Yard, YardDocument, YardScene } from '@spgs/yard';
 import { RequestError } from './errors.ts';
+import { cleanJpeg, type Jpeg } from './scene/jpeg.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The column is a 32-bit integer and a save adds one. */
@@ -164,4 +173,39 @@ export function readContact(body: unknown): Contact {
   const { phone, share } = exactBody(body, ['phone', 'share']);
   if (typeof share !== 'boolean') throw invalid('Invalid consent');
   return { phone: readPhone(phone), share };
+}
+
+export function readScene(body: unknown, yard: Yard): { scene: YardScene; warnings: Issue[] } {
+  const { scene } = exactBody(body, ['scene']);
+  const refused = (issues: Issue[]) => new RequestError(422, 'invalid_scene', 'The yard scene has errors', { issues });
+  if (Buffer.byteLength(JSON.stringify(scene) ?? '') > SCENE_LIMITS.bytes) throw refused([]);
+  const result = parseYardScene(scene, yard);
+  if (!result.ok) throw refused(result.errors);
+  return { scene: result.scene, warnings: result.warnings };
+}
+
+/** Metres per pixel from one millimetre to ten metres. */
+const SCALE = [0.001, 10] as const;
+
+export function readPhoto(body: unknown): { placement: PhotoPlacement; jpeg?: Jpeg } {
+  const hasImage = isObject(body) && 'image' in body;
+  const { image, placement } = exactBody(body, hasImage ? ['image', 'placement'] : ['placement']);
+  const { x, y, metresPerPixel, rotationDeg } = exactBody(placement, ['x', 'y', 'metresPerPixel', 'rotationDeg']);
+  const within = (value: unknown, min: number, max: number): value is number =>
+    typeof value === 'number' && value >= min && value <= max;
+  if (
+    !within(x, -COORDINATE_LIMIT_M, COORDINATE_LIMIT_M) ||
+    !within(y, -COORDINATE_LIMIT_M, COORDINATE_LIMIT_M) ||
+    !within(metresPerPixel, ...SCALE) ||
+    !within(rotationDeg, -360, 360)
+  ) {
+    throw invalid('Invalid photo placement');
+  }
+  const stored = { x, y, metresPerPixel, rotationDeg };
+  if (!hasImage) return { placement: stored };
+  const refused = new RequestError(422, 'invalid_photo', 'The photo must be a small JPEG');
+  if (typeof image !== 'string' || image.length > Math.ceil(PHOTO_LIMITS.bytes / 3) * 4) throw refused;
+  const jpeg = cleanJpeg(Buffer.from(image, 'base64'));
+  if (!jpeg || Math.max(jpeg.width, jpeg.height) > PHOTO_LIMITS.side) throw refused;
+  return { placement: stored, jpeg };
 }

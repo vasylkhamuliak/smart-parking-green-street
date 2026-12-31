@@ -25,6 +25,8 @@ const ALL = [
   'memberships',
   'parking_sessions',
   'users',
+  'yard_photos',
+  'yard_scenes',
   'yards',
 ];
 const PRISMA = [
@@ -88,5 +90,6 @@ test('a database that Prisma migrated keeps its tables and data', async () => {
 test('a database that stopped between Prisma migrations is left alone', async () => {
   await prismaHistory(PRISMA.slice(0, 3));
   await assert.rejects(latest(db), /previous version/);
-  assert.deepEqual(await tables(), ['_prisma_migrations', ...ALL]);
+  // The tables of stage 02.7 come from a later migration.
+  assert.deepEqual(await tables(), ['_prisma_migrations', ...ALL.filter((table) => !table.startsWith('yard_'))]);
 });

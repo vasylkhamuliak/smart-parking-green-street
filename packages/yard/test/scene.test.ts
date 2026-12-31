@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SCENE_LIMITS, parseYardDocument, parseYardScene } from '../src/index.ts';
+import { SCENE_LIMITS, parseYardDocument, parseYardScene, scenePrompt, sceneSchema } from '../src/index.ts';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const demo = () => read('../fixtures/scene/demo.json') as Record<string, unknown>;
@@ -54,4 +54,17 @@ test('a building that the plan does not have is a warning', () => {
     result.warnings.map((w) => w.code),
     ['scene_unknown_building'],
   );
+});
+
+test('the AI prompt carries the geometry and the schema, and no names or cars', () => {
+  assert.ok(yard);
+  const prompt = scenePrompt(yard);
+  assert.ok(prompt.includes('"building-1"'));
+  assert.ok(prompt.includes(JSON.stringify(sceneSchema())));
+  assert.ok(!prompt.includes(yard.name));
+  for (const { label } of yard.obstacles) if (label) assert.ok(!prompt.includes(label));
+});
+
+test('the schema asks for the fields that the validator reads', () => {
+  assert.deepEqual(Object.keys(sceneSchema().properties), Object.keys(demo()));
 });

@@ -12,6 +12,7 @@ export type { ErrorCode, Issue, WarningCode } from './reader.ts';
 export { parseYardDocument, summarize } from './validate.ts';
 export type { ParseResult } from './validate.ts';
 export * from './scene.ts';
+export * from './scene-prompt.ts';
 export { importDraft } from './import-draft.ts';
 export * from './edit.ts';
 export * from './parking.ts';
