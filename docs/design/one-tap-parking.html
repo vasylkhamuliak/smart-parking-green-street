@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-tap parking: screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=Noto+Serif+Display:wght@400&display=swap">
+<style>
+body{margin:0;padding:24px;background:#eff1f2;color:#15181c;font:15px/1.4 'Golos Text',system-ui,sans-serif}
+h1{font:400 28px 'Noto Serif Display',serif;margin:0 0 4px}
+main{display:flex;flex-wrap:wrap;gap:28px;margin-top:20px}
+figure{margin:0;width:320px}
+figcaption{margin-bottom:8px;font-weight:600}
+figcaption small{display:block;font-weight:400;color:#565d65;min-height:40px}
+.phone{background:#fff;border:1px solid #c9ced3}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #dcdfe2;font-weight:700}
+header i{margin-left:auto;font-style:normal;font-weight:400;color:#565d65}
+svg{display:block;width:100%;height:auto}
+.panel{padding:12px 14px 14px;min-height:178px}
+.count{font-size:13px}.count b{font-size:26px}
+.where{margin:6px 0 0;font:400 22px 'Noto Serif Display',serif}
+.note{margin:0;font-size:12px;color:#565d65}
+.row{display:flex;gap:8px;margin-top:10px}
+.b{box-sizing:border-box;min-height:48px;padding:0 14px;display:flex;align-items:center;justify-content:center;border:1px solid #dcdfe2;font-weight:600;text-align:center}
+.main{flex:1;background:#15181c;border-color:#15181c;color:#fff}
+.chip{min-height:44px;font-weight:400;flex:1}
+.on{border:2px solid #15181c}
+.toast{display:flex;justify-content:space-between;background:#15181c;color:#fff;padding:12px 14px;margin-bottom:10px}
+.toast u{font-weight:700}
+.demo{background:#eff1f2;padding:6px 14px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Паркування в один дотик</h1>
+<div>Вигаданий двір. Наявний вигляд «Адреса»: білі панелі, чорна головна дія, прямі кути. Screens for <a href="../specs/one-tap-parking.md">the spec</a>.</div>
+<main id="screens"></main>
+<script>
+const bay=(x,y,kind,label)=>{
+  const free=kind!=='car'&&kind!=='mine';
+  let s=`<rect x="${x}" y="${y}" width="42" height="25" fill="${free?'#c5e6d0':'none'}" stroke="${free?'#fff':'#5b646d'}" stroke-dasharray="${free?'':'4 3'}"/>`;
+  if(!free) s+=`<rect x="${x+3}" y="${y+4}" width="36" height="17" rx="6" fill="${kind==='mine'?'#15181c':'#fff'}" stroke="#3a454e" stroke-width="1.5"/><rect x="${x+9}" y="${y+7}" width="7" height="11" rx="2" fill="#758593"/>`;
+  else s+=`<circle cx="${x+21}" cy="${y+12.5}" r="2.5" fill="#1b7440"/>`;
+  if(kind==='pick') s+=`<rect x="${x-3}" y="${y-3}" width="48" height="31" fill="none" stroke="#15181c" stroke-width="3"/>`;
+  if(label) s+=`<text x="${x+32}" y="${y+17}" font-size="10" text-anchor="middle">${label}</text>`;
+  return s;
+};
+const car=(x,y,a,kind)=>`<g transform="translate(${x} ${y}) rotate(${a})">${kind==='pick'
+  ?'<rect x="-21" y="-11" width="42" height="22" rx="7" fill="none" stroke="#15181c" stroke-width="3" stroke-dasharray="6 3"/>'
+  :`<rect x="-18" y="-9" width="36" height="17" rx="6" fill="${kind==='mine'?'#15181c':'#fff'}" stroke="#3a454e" stroke-width="1.5"/><rect x="-11" y="-6" width="7" height="11" rx="2" fill="#758593"/>`}</g>`;
+const ground='<rect width="320" height="250" fill="#839a5e"/><path d="M28 14H292V196L260 236H28Z" fill="#a4a7ad" stroke="#c9c6bd" stroke-width="2"/><rect x="130" y="70" width="56" height="96" fill="#839a5e" stroke="#cbc4b4" stroke-width="7"/><circle cx="158" cy="100" r="19" fill="#739748"/><circle cx="158" cy="142" r="15" fill="#739748"/><rect x="120" y="14" width="34" height="5" fill="#fff"/>';
+// Marked yard: states of the bays on the left and on the right.
+const marked=(left,right,labels={})=>ground+left.map((k,i)=>bay(40,32+i*31,k,labels['l'+i])).join('')+right.map((k,i)=>bay(238,32+i*31,k,labels['r'+i])).join('');
+// Yard without markings or zones: cars stand where people leave them.
+const loose=extra=>ground+car(62,52,8,'car')+car(64,86,-5,'car')+car(255,60,96,'car')+car(262,128,84,'car')+car(90,205,3,'car')+extra;
+const count=n=>`<div class="count"><b>${n}</b> вільних місць із 12</div>`;
+const chips='<div class="row"><div class="b chip on">Білий кросовер</div><div class="b chip">Сірий седан</div></div>';
+const screens=[
+ ['1. Повернувся додому','Звичне місце вже вибране. Один дотик зберігає. Інше місце вибирають тапом по карті.',
+  marked(['car','free','pick','car','free','free'],['car','car','free','free','car','free'],{l2:'3'}),
+  `${count(7)}<p class="where">Ваше звичне місце 3</p>${chips}<div class="row"><div class="b main">Припаркуватись тут</div></div>`],
+ ['2. Збережено','Видно свою відмітку. «Скасувати» кілька секунд, «Я виїхав» завжди.',
+  marked(['car','free','mine','car','free','free'],['car','car','free','free','car','free']),
+  `<div class="toast"><span>Збережено: місце 3</span><u>Скасувати</u></div>${count(6)}<p class="where">Білий кросовер стоїть</p><div class="row"><div class="b">Ще тут</div><div class="b main">Я виїхав</div></div>`],
+ ['3. Звичне зайняте','Пропонується найближче вільне, із поясненням.',
+  marked(['car','free','car','pick','free','free'],['car','car','free','free','car','free'],{l3:'4'}),
+  `${count(6)}<p class="where">Найближче вільне: 4</p><p class="note">Ваше місце 3 зайняте.</p>${chips}<div class="row"><div class="b main">Припаркуватись тут</div></div>`],
+ ['4. Перший раз','Без історії застосунок не вгадує. Тап по карті вибирає місце, друга дія зберігає.',
+  marked(['car','free','free','car','free','free'],['car','car','free','free','car','free']),
+  `${count(8)}<p class="where">Де ви стоїте?</p><p class="note">Торкніться місця на карті. Наступного разу запропонуємо його самі.</p>${chips}`],
+ ['5. Двір без розмітки','Пропонується останнє положення й напрямок авто.',
+  loose(car(70,128,-4,'pick')),
+  `<p class="where">Там, де минулого разу</p><p class="note">Стоїте інакше? Торкніться карти.</p>${chips}<div class="row"><div class="b">Повернути</div><div class="b main">Припаркуватись тут</div></div>`],
+ ['6. Демо','Той самий екран і ті самі дії. Нічого не зберігається, перезавантаження скидає.',
+  marked(['car','free','pick','car','free','free'],['car','car','free','free','car','free'],{l2:'3'}),
+  `${count(7)}<p class="where">Ваше звичне місце 3</p>${chips}<div class="row"><div class="b main">Припаркуватись тут</div></div>`,true],
+];
+document.getElementById('screens').innerHTML=screens.map(([title,text,map,panel,demo])=>
+ `<figure><figcaption>${title}<small>${text}</small></figcaption><div class="phone"><header>${demo?'Демо-двір':'Липовий двір'} ⌄<i>UK</i></header>${demo?'<div class="demo">Демо: зміни не зберігаються</div>':''}<svg viewBox="0 0 320 250" role="img" aria-label="План вигаданого двору">${map}</svg><div class="panel">${panel}</div></div></figure>`).join('');
+</script>
+</body>
+</html>
