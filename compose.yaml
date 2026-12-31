@@ -51,6 +51,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Started with the API and not waited for: parking works without it.
+      analytics:
+        condition: service_started
     healthcheck:
       test:
         [

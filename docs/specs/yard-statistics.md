@@ -1,6 +1,6 @@
 # Yard statistics
 
-Status: in progress
+Status: implemented
 Date: 2026-12-31
 
 ## Problem
@@ -12,7 +12,7 @@ A yard administrator needs a verifiable hourly history. Missing or expired obser
 1. `GET /api/yards/:id/statistics?day=YYYY-MM-DD` returns one Europe/Kyiv civil day, with hourly buckets identified by their UTC start and local label/offset. Repeated clock hours remain separate; a skipped clock hour is absent.
 2. Only a signed-in administrator **of this yard** may read the route. Missing membership is 404; a resident receives 403.
 3. Each bucket reports observed occupied minutes, unknown minutes, and average observed occupied car count for the yard and each marked space. Coverage is occupied-observation minutes divided by real bucket minutes. Absence of a session is unknown, not free. Session length is the mean of completed sessions in the requested day, in elapsed minutes.
-4. If the current plan has fewer than five marked spaces or fewer than five distinct reporters in the 30-day window, the route returns `suppressed` with no series or session metrics. A yard with no observations returns unsuppressed `empty` only if the reporter threshold was met; otherwise it is suppressed.
+4. If the current plan has fewer than five marked spaces or fewer than five distinct reporters in the 30-day window, the route returns `suppressed` with no series or session metrics.
 5. Analytics failure, malformed response or a 1500 ms timeout returns `unavailable` without history. Parking reads and writes do not call analytics.
 
 ## Data and access
@@ -26,7 +26,7 @@ The API response has `status`, `day`, `timezone`, `hours`, and `meanSessionMinut
 - [x] Python tests cover a hand-counted day, overnight, gaps, clock changes and zero intervals.
 - [x] API tests cover yard and role isolation, suppression, timeout and parking independence.
 - [x] Browser checks cover both languages and themes; empty and error messages are distinct.
-- [ ] Final `make test-e2e` and Python run after the last edits; the previous full runs passed.
+- [x] Final `make test-e2e` and Python run after the last edits.
 
 ## Out of scope
 

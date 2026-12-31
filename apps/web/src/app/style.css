@@ -1753,7 +1753,6 @@ header:has(> .brand) {
   }
 }
 
-/* The parking map: the plan takes the screen, the panel below holds the actions. */
 .statistics-page {
   max-width: 760px;
   margin: 0 auto;
@@ -1778,7 +1777,7 @@ header:has(> .brand) {
   gap: 14px;
 }
 .statistics-page h1 {
-  font-size: 23px;
+  font-size: 38px;
   margin: 22px 0 10px;
 }
 .statistics-page p,
@@ -1796,7 +1795,7 @@ header:has(> .brand) {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 6px;
   font: inherit;
 }
@@ -1824,6 +1823,7 @@ header:has(> .brand) {
 .statistics-hour {
   display: grid;
   grid-template-columns: 100px minmax(80px, 1fr) 105px;
+  white-space: nowrap;
   gap: 10px;
   align-items: center;
   min-height: 38px;
@@ -1854,10 +1854,11 @@ header:has(> .brand) {
     padding: 14px;
   }
   .statistics-hour {
-    grid-template-columns: 78px minmax(70px, 1fr) 80px;
+    grid-template-columns: 88px minmax(60px, 1fr) 72px;
     gap: 6px;
   }
 }
+/* The parking map: the plan takes the screen, the panel below holds the actions. */
 .parking header {
   flex-wrap: nowrap;
 }

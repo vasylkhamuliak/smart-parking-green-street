@@ -57,7 +57,9 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
   return (
     <main className="statistics-page">
       <header className="statistics-head">
-        <Link href={`/yards/${yardId}`}>{t('back')}</Link>
+        <Link className="access-link" href={`/yards/${yardId}`}>
+          {t('back')}
+        </Link>
         <div>
           <LanguageSwitch />
           <ThemeSwitch />

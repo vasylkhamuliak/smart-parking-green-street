@@ -41,11 +41,18 @@ The Parking Layout Editor:
 - the interface works in Ukrainian and English, and switching keeps unsaved edits;
 - a light and a dark theme follow the system setting or the user's choice.
 
-Planned: statistics in Python, live updates, a 3D view and photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
+The yard can look like the real one, and an administrator sees how full it was:
+
+- an imported description gives the plan and a 3D view the yard's surfaces, buildings, trees and lamps;
+- a top-down photo can be laid under the plan and traced over;
+- hourly statistics, computed in Python, keep unknown time apart from free time.
+
+Planned: live updates and photo recognition. All of this is built and checked locally first. A server on AWS follows, and Telegram notifications come last.
 Every stage applies [secure coding and focused checks](docs/ai/security.md); separate model scans are optional and limited to stage changes. See the [roadmap](docs/roadmap.html), which opens
 in a browser from a local clone in Ukrainian or English, the [milestones](https://github.com/vasylkhamuliak/smart-parking-green-street/milestones) and the [idea and decisions](docs/ideas/parking-map.md).
 
-**Stack:** TypeScript, Next.js, React, NestJS, Prisma, Knex, PostgreSQL, Docker Compose, Playwright.
+**Stack:** TypeScript, Next.js, React, Three.js, NestJS, Prisma, Knex, PostgreSQL, Python, FastAPI, Pandas,
+Docker Compose, Playwright.
 
 ## Engineering highlights
 
