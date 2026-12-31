@@ -15,7 +15,8 @@ also without markings."
 1. Opening the application signed in leads to the map of the yard visited last. The home screen icon does the same.
 2. The offer is for a saved car of the driver. When the chosen car has no mark, the panel offers a place and one button "Park here". One tap stores the mark.
    Opening a page never stores a mark by itself.
-3. The car is the one used last on this device. Other own cars are one tap away. With no saved car, the panel asks once for a
+3. The car is the one used last on this device. Other own cars are one tap away. While the car used last stands
+   in the yard, another one is offered only after the driver chooses it. With no saved car, the panel asks once for a
    car name. An unnamed mark is an observation of somebody's car: it stays a secondary action, never counts as the
    driver's parked car, and is ended on the map by its own mark.
 4. The offered place is chosen in this order: the last place of this car if no fresh mark overlaps it and the car still

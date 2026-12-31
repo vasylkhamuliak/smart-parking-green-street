@@ -1,10 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, ChevronDown, ChevronRight, Car, Layers, Users, Pencil, RotateCcw, RotateCw } from 'lucide-react';
 import {
-  CAR_SIZES,
   boundsOf,
   coveredSpaceIndex,
   carsOverlap,
@@ -12,6 +11,7 @@ import {
   spaceState,
   parkingSpaces,
   vehicleFootprint,
+  zoneHeading,
   type Placement,
 } from '@spgs/yard';
 import type { Account, AddCarRequest, ParkingMark, StoredYard } from '@spgs/shared';
@@ -21,11 +21,15 @@ import { AccountButton } from '../editor/AccountButton';
 import { Dialog, useYardPages } from '../editor/Dialogs';
 import { ParkingPlan } from './ParkingPlan';
 import { Stage } from '../scene3d/Stage';
+import { FirstCar, OfferPanel } from './OfferPanel';
+import { useOffer, type Draft } from './use-offer';
 import { ChooseCar, MarkDetails, ParkedCars, MyCars, useAge } from './sheets';
+import { DEMO_SCOPE } from './demo-source';
+import { lastCar } from './memory';
 import { apiSource, useParking, type ParkingError, type ParkingSource } from './use-parking';
 
-/** A new mark keeps its id until it is stored, so a repeated tap cannot park twice. */
-type Draft = Placement & { id: string };
+/** How long a stored mark can be taken back with one button. */
+const UNDO_MS = 8000;
 type Sheet =
   { kind: 'park'; draft: Draft } | { kind: 'mark'; id: string } | { kind: 'standing' | 'cars' | 'free' } | null;
 
@@ -39,14 +43,22 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const locale = useLocale();
   const { yard, scene, state, failure, busy, reload, change } = useParking(source);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [placing, setPlacing] = useState<{ draft: Draft | null } | null>(null);
+  /** The car is being placed by hand, with the buttons that turn it. */
+  const [placing, setPlacing] = useState(false);
+  const [done, setDone] = useState<{ id: string; number: string | null } | null>(null);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [done]);
   const [error, setError] = useState<ParkingError | null>(null);
-  const preference = `parking:${account?.id ?? 'demo'}:${yardId}`;
+  const preference = account ? `parking:${account.id}:${yardId}` : DEMO_SCOPE;
 
   const layout = yard?.document.yard;
   const places = useMemo(() => (layout ? parkingSpaces(layout) : []), [layout]);
   const now = state ? Date.parse(state.now) : 0;
   const age = useAge(now);
+  const offer = useOffer({ yard: layout, spaces: places, state, memory: source.memory, scope: preference });
 
   const open = (next: Sheet) => {
     setError(null);
@@ -62,22 +74,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     else if (!refused) done();
     return refused;
   }
-  const park = (draft: Draft, carId: string | null) =>
-    void run(
-      'parking',
-      { id: draft.id, carId, x: draft.center.x, y: draft.center.y, headingDeg: draft.headingDeg },
-      () => {
-        try {
-          localStorage.setItem(preference, carId ?? '');
-        } catch {
-          // Parking also works when the browser blocks storage.
-        }
-        setPlacing(null);
-        close();
-      },
-    );
   const addCar = (car: AddCarRequest) => run('cars', car, () => {});
-  const draftAt = (place: Placement): Draft => ({ ...place, id: crypto.randomUUID() });
 
   if (!yard || !state || !layout)
     return (
@@ -95,7 +92,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
       </Frame>
     );
 
-  const spaceOf = (mark: ParkingMark) => {
+  const spaceOf = (mark: Placement & { length: number; width: number }) => {
     const index = coveredSpaceIndex(places, vehicleFootprint(mark, mark));
     return index >= 0 ? String(places[index]?.label || index + 1) : null;
   };
@@ -120,25 +117,64 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const parkedCars = new Set(state.marks.map((mark) => mark.carId));
   // The car that is not in the yard yet comes first.
   const cars = [...state.cars].sort((a, b) => Number(parkedCars.has(a.id)) - Number(parkedCars.has(b.id)));
-  const own = marks.filter((mark) => mark.own);
-
-  const draft = placing?.draft;
+  // A mark without a car is an observation of somebody's car, not the car of the driver.
+  const own = marks.filter((mark) => mark.own && mark.carId);
   const named = cars.filter((car) => car.label !== null);
-  const size = named.find((car) => !parkedCars.has(car.id)) ?? CAR_SIZES.medium;
+
+  const { size } = offer;
+  // By hand only the shown place counts; otherwise the suggestion stands in until another place is tapped.
+  const draft = placing && !offer.picked ? null : offer.draft;
   const shape = draft && vehicleFootprint(size, draft);
   const blocked =
     !!shape &&
     (!fitsYard(layout, shape) ||
-      state.marks.some((mark) => mark.fresh && !mark.own && carsOverlap(shape, vehicleFootprint(mark, mark))));
-  const move = (next: Partial<Placement>) =>
-    setPlacing((current) =>
-      current?.draft ? { draft: { ...current.draft, ...next, id: crypto.randomUUID() } } : current,
-    );
+      state.marks.some(
+        (mark) =>
+          mark.fresh &&
+          (!mark.carId || mark.carId !== offer.car?.id) &&
+          carsOverlap(shape, vehicleFootprint(mark, mark)),
+      ));
+  const replaces =
+    !!shape && state.marks.some((mark) => !mark.fresh && carsOverlap(shape, vehicleFootprint(mark, mark)));
+  const numberAt = (place: Placement) => spaceOf({ ...place, length: size.length, width: size.width });
+  const move = (next: Partial<Placement>) => draft && offer.pick({ ...draft, ...next });
+  /** The heading of the zone under a tapped point, else of the car as it was turned or last stood. */
+  const at = (center: Placement['center']): Placement => ({
+    center,
+    headingDeg: zoneHeading(layout, center) ?? offer.picked?.headingDeg ?? offer.usual?.headingDeg ?? 0,
+  });
+  const stopPlacing = () => {
+    setPlacing(false);
+    offer.pick(null);
+  };
 
+  const park = async (at: Draft, carId: string | null) => {
+    setDone(null);
+    const number = numberAt(at);
+    const refused = await run(
+      'parking',
+      { id: at.id, carId, x: at.center.x, y: at.center.y, headingDeg: at.headingDeg },
+      () => {
+        if (carId) {
+          offer.remember(carId, at);
+          setDone({ id: at.id, number });
+        }
+        stopPlacing();
+        close();
+      },
+    );
+    // The place may be gone: the next offer comes from the reloaded yard.
+    if (refused && !sheet) stopPlacing();
+  };
   const chooseSpace = (index: number) => {
     const { center, headingDeg } = spaces[index]!;
-    open({ kind: 'park', draft: draftAt({ center, headingDeg }) });
+    // With a car of one's own to park the panel confirms; otherwise the dialog asks whose car it is.
+    if (offer.car) {
+      offer.pick({ center, headingDeg });
+      close();
+    } else open({ kind: 'park', draft: { center, headingDeg, id: crypto.randomUUID() } });
   };
+  const other = () => draft && open({ kind: 'park', draft });
   const chosen = sheet?.kind === 'mark' ? marks.find((mark) => mark.id === sheet.id) : undefined;
 
   return (
@@ -158,7 +194,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
             {placing ? (
               <>
                 <div className="placement-status">
-                  <p role="status">{blocked ? t('blocked') : t('place')}</p>
+                  <p role="status">{blocked ? t('blocked') : replaces ? t('replaces') : t('place')}</p>
                   {switcher}
                 </div>
                 <div className="row">
@@ -166,7 +202,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     className="outline-btn"
                     aria-label={t('turnLeft')}
                     disabled={!draft}
-                    onClick={() => draft && move({ headingDeg: (draft.headingDeg - 15) % 360 })}
+                    onClick={() => move({ headingDeg: ((draft?.headingDeg ?? 0) - 15) % 360 })}
                   >
                     <RotateCcw />
                   </button>
@@ -174,18 +210,18 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     className="outline-btn"
                     aria-label={t('turnRight')}
                     disabled={!draft}
-                    onClick={() => draft && move({ headingDeg: (draft.headingDeg + 15) % 360 })}
+                    onClick={() => move({ headingDeg: ((draft?.headingDeg ?? 0) + 15) % 360 })}
                   >
                     <RotateCw />
                   </button>
                   <div className="spacer" />
-                  <button onClick={() => setPlacing(null)}>{t('cancel')}</button>
+                  <button onClick={stopPlacing}>{t('cancel')}</button>
                   <button
                     className="primary"
                     disabled={!draft || blocked}
-                    onClick={() => draft && open({ kind: 'park', draft })}
+                    onClick={() => draft && (offer.car ? void park(draft, offer.car.id) : other())}
                   >
-                    {t('parkHere')}
+                    {t(offer.car ? 'parkNow' : 'parkHere')}
                   </button>
                 </div>
               </>
@@ -214,7 +250,27 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     ))}
                   </ul>
                 </div>
-                {free.length > 0 && !own.length && <p className="tap-hint">{t('tap')}</p>}
+                {done && (
+                  <div className="parking-done" role="status">
+                    <span>{done.number ? t('savedAtSpace', { number: done.number }) : t('saved')}</span>
+                    <button
+                      disabled={busy}
+                      onClick={() => void run(`parking/${done.id}/leave`, {}, () => setDone(null))}
+                    >
+                      {t('undo')}
+                    </button>
+                  </div>
+                )}
+                {!state.cars.length && !sheet && <FirstCar busy={busy} add={addCar} />}
+                <OfferPanel
+                  offer={offer}
+                  numberAt={numberAt}
+                  usualNumber={offer.usual && numberAt(offer.usual)}
+                  blocked={blocked}
+                  busy={busy}
+                  park={() => draft && offer.car && void park(draft, offer.car.id)}
+                  other={other}
+                />
                 {own.map((mark) => (
                   <div key={mark.id} className="parking-own">
                     <button onClick={() => open({ kind: 'mark', id: mark.id })}>
@@ -260,12 +316,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   )}
                   <div className="spacer" />
                   <button
-                    className={spaces.length ? 'outline-btn park' : 'primary park'}
+                    className={offer.car || spaces.length ? 'outline-btn park' : 'primary park'}
                     onClick={(event) => {
                       setError(null);
                       const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
-                      const center = { x: minX + width / 2, y: minY + depth / 2 };
-                      setPlacing({ draft: event.detail === 0 ? draftAt({ center, headingDeg: 0 }) : null });
+                      // A keyboard cannot tap the map, so its car starts in the middle and is moved from there.
+                      offer.pick(event.detail === 0 ? at({ x: minX + width / 2, y: minY + depth / 2 }) : null);
+                      setPlacing(true);
                     }}
                   >
                     {t('manual')}
@@ -282,13 +339,21 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           spaces={spaces}
           marks={marks}
           ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
-          placing={!!placing}
+          placing={placing}
+          ground={placing || !!offer.car}
           pick={(target) => {
             if ('mark' in target) open({ kind: 'mark', id: target.mark });
             else if ('space' in target) chooseSpace(target.space);
-            else setPlacing({ draft: draftAt({ center: target.point, headingDeg: draft?.headingDeg ?? 0 }) });
+            else {
+              offer.pick(at(target.point));
+              setPlacing(true);
+            }
           }}
-          nudge={(dx, dy) => draft && move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } })}
+          nudge={(dx, dy) => {
+            if (!draft) return;
+            move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } });
+            setPlacing(true);
+          }}
         />
       </Stage>
       {sheet?.kind === 'free' && (
@@ -308,13 +373,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
       )}
       {sheet?.kind === 'park' && (
         <ChooseCar
-          preference={preference}
+          last={lastCar(source.memory, preference)}
           cars={named}
           parked={parkedCars}
           busy={busy}
           error={error}
           close={close}
-          park={(carId) => park(sheet.draft, carId)}
+          park={(carId) => void park(sheet.draft, carId)}
           add={addCar}
         />
       )}

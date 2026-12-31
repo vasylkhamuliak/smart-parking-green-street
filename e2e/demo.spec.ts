@@ -12,12 +12,8 @@ test('the demo is the parking screen, and nothing in it reaches the server @phon
   await expect(title()).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: tr(uk.status.demo) })).toBeAttached();
 
-  await page.locator('.free-count').click();
-  await page.getByRole('dialog').locator('.free-spaces button').first().click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: tr(uk.parking.park), exact: true })
-    .click();
+  // The visitor has a usual place, so one tap parks.
+  await button(page, uk.parking.parkNow).click();
   await expect(own).toBeVisible();
 
   await page.getByRole('link', { name: tr(uk.parking.edit) }).click();

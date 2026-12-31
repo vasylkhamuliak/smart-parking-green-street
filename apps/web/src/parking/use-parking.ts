@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError, ParkingState, StoredYard, YardSceneState } from '@spgs/shared';
 import type { YardScene } from '@spgs/yard';
+import { browserMemory, type Memory } from './memory';
 
 /** How often an open map asks for news, until live events arrive. */
 const REFRESH_MS = 60_000;
@@ -19,6 +20,7 @@ const known: ParkingError[] = [
 
 /** Where the parking screen reads and changes a yard: the server, or the memory of the demo. */
 export interface ParkingSource {
+  memory: Memory;
   yard: () => Promise<StoredYard>;
   state: () => Promise<ParkingState>;
   /** null for the plain look. */
@@ -30,6 +32,7 @@ export interface ParkingSource {
 export function apiSource(yardId: string): ParkingSource {
   const id = encodeURIComponent(yardId);
   return {
+    memory: browserMemory,
     yard: () => request<StoredYard>(id),
     state: () => request<ParkingState>(id + '/parking'),
     scene: () =>

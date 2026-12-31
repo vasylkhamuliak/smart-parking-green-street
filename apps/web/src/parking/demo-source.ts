@@ -8,6 +8,8 @@ import {
   displacedMarks,
   fitsYard,
   isFresh,
+  parkingSpaces,
+  spaceState,
   vehicleFootprint,
   type CarSize,
   type YardDocument,
@@ -16,6 +18,7 @@ import type { Contact, ParkingMark, ParkingState, ParkRequest, YardCar } from '@
 import { catalogs } from '../i18n/locale';
 import { demoYard, translateDemo } from '../editor/demo';
 import { demoScene } from '../scene3d/EditorStage';
+import { rememberParking, type Memory } from './memory';
 import type { ParkingSource } from './use-parking';
 
 type Text = ReturnType<typeof useTranslations<'demo'>>;
@@ -33,11 +36,16 @@ interface Demo {
   marks: Row[];
   cars: YardCar[];
   contact: Contact;
+  /** Instead of the browser storage, so a reload also forgets the usual place. */
+  memory: Map<string, string>;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Every so many cars was marked too long ago to be trusted, to show what unknown looks like. */
 const EVERY_OLD = 7;
+
+/** Where the parking screen keeps what it remembers of a visitor without an account. */
+export const DEMO_SCOPE = 'parking:demo:';
 
 /** Lives as long as the tab: moving between the demo map and its editor keeps it, a reload starts over. */
 let demo: Demo | undefined;
@@ -51,14 +59,19 @@ function start(t: Text): Demo {
     const confirmedAt = Date.now() - age;
     return { id: crypto.randomUUID(), center, headingDeg, length, width, own: false, carId: null, confirmedAt };
   });
-  return {
-    doc: { yard },
-    revision: 1,
-    marks,
-    cars: [{ id: crypto.randomUUID(), label: t('myCar'), plate: null, ...CAR_SIZES.medium }],
-    contact: { phone: null, share: false },
-  };
+  const car = { id: crypto.randomUUID(), label: t('myCar'), plate: null, ...CAR_SIZES.medium };
+  const memory = new Map<string, string>();
+  // The visitor comes home: a usual place is known, and one tap parks there.
+  const standing = marks.map((mark) => ({ ...mark, fresh: true }));
+  const usual = parkingSpaces(yard).find((space) => spaceState(space, standing) === 'free');
+  if (usual) rememberParking(memoryOf(memory), DEMO_SCOPE, car.id, usual);
+  return { doc: { yard }, revision: 1, marks, cars: [car], contact: { phone: null, share: false }, memory };
 }
+
+const memoryOf = (map: Map<string, string>): Memory => ({
+  read: (key) => map.get(key) ?? null,
+  write: (key, value) => void map.set(key, value),
+});
 
 const current = (t: Text) => (demo ??= start(t));
 
@@ -180,6 +193,7 @@ function apply(store: Demo, path: string, body: object, method: string): void {
 /** The parking screen on an invented yard. Nothing leaves the browser. */
 export function demoSource(t: Text): ParkingSource {
   return {
+    memory: memoryOf(current(t).memory),
     yard: async () => {
       const store = current(t);
       const document = demoPlan(t);

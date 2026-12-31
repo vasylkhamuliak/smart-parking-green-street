@@ -2250,6 +2250,8 @@ header:has(> .brand) {
   fill: var(--tint);
   stroke: var(--accent);
   stroke-width: 0.3;
+  /* Not a car yet: a broken outline keeps it apart from the parked ones. */
+  stroke-dasharray: 0.7 0.35;
 }
 .ghost.blocked .body {
   stroke: var(--error);
@@ -2301,6 +2303,52 @@ header:has(> .brand) {
 .parking-panel .view-switch button {
   min-width: 44px;
   min-height: 44px;
+}
+.parking-offer,
+.first-car {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.parking-offer:empty {
+  display: none;
+}
+.parking-offer p {
+  margin: 0;
+}
+.parking-offer .offer-title {
+  font: 400 22px var(--display);
+  color: var(--ink);
+}
+.parking-offer .row .primary {
+  flex: 1;
+}
+.car-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.car-chips button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.car-chips button[aria-pressed='true'] {
+  border: 2px solid var(--ink);
+}
+.parking-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 0 14px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.parking-done button {
+  min-height: 44px;
+  color: var(--surface);
 }
 .placement-status {
   display: flex;

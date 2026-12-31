@@ -276,11 +276,12 @@ test('unnamed parked cars have distinct locations and keyboard focus stays scree
       .click();
     await expect(cars(page)).toHaveCount(i + 1);
   }
-  const labels = await page.locator('.parking-own span').allTextContents();
-  expect(new Set(labels).size).toBe(2);
+  // Somebody's car is not the car of the driver, so none is offered to leave.
+  await expect(page.locator('.parking-own')).toHaveCount(0);
   await button(page, 'Хто припаркувався').click();
   const listed = page.locator('dialog .mark-list').first().locator('.entry > span:first-child > span');
-  await expect(listed).toHaveText(labels);
+  await expect(listed).toHaveCount(2);
+  expect(new Set(await listed.allTextContents()).size).toBe(2);
 });
 
 test('account popover follows its button on the wide map and public header @phone', async ({ page, request }) => {
@@ -335,8 +336,7 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   // The neighbour joins by invitation and calls from the details of the parked car.
   await button(page, 'Закрити').click();
   await spaces(page).first().click();
-  await button(page, 'Біла вигадана').click();
-  await button(page, 'Я припаркувався').click();
+  await button(page, 'Паркуватися тут').click();
   await expect(cars(page)).toHaveCount(1);
 
   // The owner changes the car and the phone switch from the details of the parked car.
@@ -397,35 +397,128 @@ test('a plate and a phone are added, and a neighbour can call @phone', async ({
   await context.close();
 });
 
-test('two taps park the last car and one tap leaves @phone', async ({ page, request, hasTouch }) => {
-  const yard = await createViaApi(request, parkingYard());
-  await page.goto('/yards/' + yard.id);
+/** Saved cars of the signed-in account in a new yard. */
+async function addCars(page: Page, ...labels: string[]) {
   await button(page, 'Мої авто').click();
-  for (const label of ['Липа', 'Клен']) {
+  for (const label of labels) {
     await button(page, 'Додати авто').click();
     await field(page, 'Назва авто, її побачать сусіди').fill(label);
     await button(page, 'Додати авто').click();
     await expect(page.getByRole('dialog').getByText(label)).toBeVisible();
   }
   await button(page, 'Закрити').click();
-  await spaces(page).first().click();
-  const option = page.getByRole('dialog').locator('button[aria-pressed=false]').first();
-  const label = await option.innerText();
-  await option.click();
-  await button(page, 'Я припаркувався').click();
-  await button(page, 'Я виїхав').click();
-  await expect(cars(page)).toHaveCount(0);
-  await page.reload();
+}
+const title = (page: Page) => page.locator('.offer-title');
+const own = (page: Page) => page.locator('.parking-own');
+
+test('the first car is named once, then one tap parks and one tap leaves @phone', async ({
+  page,
+  request,
+  hasTouch,
+}) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
   const tap = async (target: ReturnType<typeof button>) => (hasTouch ? target.tap() : target.click());
+  await field(page, 'Назва авто, її побачать сусіди').fill('Липа');
+  await button(page, 'Зберегти').click();
+  // Without history nothing is guessed: the driver shows the place.
+  await expect(title(page)).toHaveText(tr('Де ви стоїте?'));
+  await expect(button(page, 'Паркуватися тут')).toHaveCount(0);
   await tap(spaces(page).first());
-  await expect(button(page, label)).toHaveAttribute('aria-pressed', 'true');
-  await tap(button(page, 'Я припаркувався'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cars(page)).toHaveCount(0);
+  await tap(button(page, 'Паркуватися тут'));
+  await expect(own(page)).toContainText('Липа');
+  await tap(button(page, 'Я виїхав'));
+  await expect(cars(page)).toHaveCount(0);
+
+  await page.reload();
+  await expect(title(page)).toHaveText(tr('Ваше звичне місце 1'));
+  await expect(cars(page)).toHaveCount(0);
+  await tap(button(page, 'Паркуватися тут'));
   await expect(cars(page)).toHaveCount(1);
-  await expect(page.locator('.parking-own')).toContainText(label);
-  await expect(button(page, 'Ще тут')).toBeVisible();
+  await tap(button(page, 'Скасувати'));
+  await expect(cars(page)).toHaveCount(0);
+  // The same place a second time is a new mark, not a repeat of the old one.
+  await tap(button(page, 'Паркуватися тут'));
+  await expect(cars(page)).toHaveCount(1);
   await tap(button(page, 'Я виїхав'));
   await expect(cars(page)).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('two cars: the last used is offered, the other is one tap away @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await addCars(page, 'Липа', 'Клен');
+  await button(page, 'Клен').click();
+  await spaces(page).first().click();
+  await button(page, 'Паркуватися тут').click();
+  await expect(own(page)).toContainText('Клен');
+  // The car used last stands in the yard: the other one is not offered unasked.
+  await expect(button(page, 'Паркуватися тут')).toHaveCount(0);
+  await button(page, 'Липа').click();
+  await spaces(page).first().click();
+  await button(page, 'Паркуватися тут').click();
+  await expect(own(page)).toHaveCount(2);
+});
+
+test('a place taken before the tap is refused, and the nearest one is offered @phone', async ({
+  page,
+  request,
+  allowedErrors,
+}) => {
+  allowedErrors.push(/409/);
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await addCars(page, 'Липа');
+  await spaces(page).first().click();
+  await button(page, 'Паркуватися тут').click();
+  await button(page, 'Я виїхав').click();
+  await expect(title(page)).toHaveText(tr('Ваше звичне місце 1'));
+  const taken = await request.post(`/api/yards/${yard.id}/parking`, {
+    headers: { Origin: new URL(test.info().project.use.baseURL!).origin },
+    data: { id: crypto.randomUUID(), carId: null, x: 4.25, y: 3, headingDeg: 180 },
+  });
+  expect(taken.status()).toBe(200);
+  await button(page, 'Паркуватися тут').click();
+  // The framework announces routes in an alert of its own.
+  await expect(page.getByRole('alert').filter({ hasText: tr('Це місце щойно зайняли. Виберіть інше.') })).toBeVisible();
+  await expect(title(page)).toHaveText(tr('Найближче вільне: 2'));
+  await expect(cars(page)).toHaveCount(1);
+  await button(page, 'Паркуватися тут').click();
+  await expect(cars(page)).toHaveCount(2);
+});
+
+test('with blocked storage the driver taps the place each time @phone', async ({ page, request }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = Storage.prototype.setItem = () => {
+      throw new Error('blocked');
+    };
+  });
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await addCars(page, 'Липа');
+  await spaces(page).first().click();
+  await button(page, 'Паркуватися тут').click();
+  await button(page, 'Я виїхав').click();
+  await expect(title(page)).toHaveText(tr('Де ви стоїте?'));
+});
+
+test('a yard without spaces or zones offers where the car stood last @phone', async ({ page, request }) => {
+  const document = parkingYard();
+  document.yard.parkingZones = [];
+  // Open ground in the middle, where a car placed with the keyboard appears.
+  document.yard.obstacles = [];
+  const yard = await createViaApi(request, document);
+  await page.goto('/yards/' + yard.id);
+  await addCars(page, 'Липа');
+  await button(page, 'Поставити вручну').press('Enter');
+  await button(page, 'Паркуватися тут').click();
+  await button(page, 'Я виїхав').click();
+  await expect(title(page)).toHaveText(tr('Там, де минулого разу'));
+  await button(page, 'Паркуватися тут').click();
+  await expect(cars(page)).toHaveCount(1);
 });
 
 test('large space buttons work at 320px and a removed car is never proposed @phone', async ({ page, request }) => {
