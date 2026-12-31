@@ -12,7 +12,7 @@ A yard administrator needs a verifiable hourly history. Missing or expired obser
 1. `GET /api/yards/:id/statistics?day=YYYY-MM-DD` returns one Europe/Kyiv civil day, with hourly buckets identified by their UTC start and local label/offset. Repeated clock hours remain separate; a skipped clock hour is absent.
 2. Only a signed-in administrator **of this yard** may read the route. Missing membership is 404; a resident receives 403.
 3. Each bucket reports observed occupied minutes, unknown minutes, and average observed occupied car count for the yard and each marked space. Coverage is occupied-observation minutes divided by real bucket minutes. Absence of a session is unknown, not free. Session length is the mean of completed sessions in the requested day, in elapsed minutes.
-4. If the current plan has fewer than five marked spaces or fewer than five distinct reporters in the 30-day window, the route returns `suppressed` with no series or session metrics.
+4. If the current plan has fewer than five spaces or fewer than five distinct reporters in the 30-day window, the route returns `suppressed` with no series or session metrics.
 5. Analytics failure, malformed response or a 1500 ms timeout returns `unavailable` without history. Parking reads and writes do not call analytics.
 
 ## Data and access
@@ -34,6 +34,7 @@ Forecasts, free-space inference, historical layout changes, and statistics for o
 
 ## Decisions
 
+- Spaces are those of the map. A plan without drawn spaces counts the ones computed from its allowed zones, and a session counts toward the one its car covers.
 - Current plan space IDs are used; sessions from older layouts count toward the yard but toward a space only when its ID remains in the current plan.
 - Observations expire 12 hours after confirmation, matching the parking map. An ended session stops at `endedAt`.
 - The privacy threshold is checked in NestJS before calling Python; FastAPI receives no reporter identity.

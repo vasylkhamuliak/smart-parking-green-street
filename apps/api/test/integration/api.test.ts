@@ -19,6 +19,7 @@ import type {
   StoredYard,
   YardPage,
 } from '@spgs/shared';
+import { parkingSpaces } from '@spgs/yard';
 import pg from 'pg';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -883,6 +884,38 @@ describe('parking marks', () => {
       hours,
     ]);
   const activeRows = async () => (await db.query('SELECT 1 FROM parking_sessions WHERE ended_at IS NULL')).rowCount;
+
+  test('statistics count the computed spaces of a plan without drawn ones', async () => {
+    const yard = await create(fixture('demo'));
+    const spaces = parkingSpaces(yard.document.yard);
+    for (let index = 0; index < 5; index++) await neighbour(yard.id);
+    const reporters = await db.query(
+      "SELECT user_id FROM memberships WHERE yard_id = $1 AND role = 'RESIDENT' ORDER BY user_id LIMIT 5",
+      [yard.id],
+    );
+    for (const [index, row] of reporters.rows.entries()) {
+      const { center, headingDeg } = spaces[index]!;
+      await db.query(
+        'INSERT INTO parking_sessions (id, yard_id, layout_revision, x, y, heading_deg, source, confidence, started_at, ended_at, confirmed_at, reported_by_id) VALUES ($1,$2,1,$3,$4,$5,$6,1,$7,$8,$7,$9)',
+        [
+          randomUUID(),
+          yard.id,
+          center.x,
+          center.y,
+          headingDeg,
+          'PERSON',
+          '2026-01-01T00:00:00Z',
+          '2026-01-01T01:00:00Z',
+          row.user_id,
+        ],
+      );
+    }
+    const counted = await call('GET', `/yards/${yard.id}/statistics?day=2026-01-01`);
+    assert.equal(counted.body.status, 'ok', JSON.stringify(counted.body));
+    const sent = JSON.parse(analyticsPayload) as { spaces: string[]; intervals: { space_id: string }[] };
+    assert.equal(sent.spaces.length, spaces.length);
+    assert.deepEqual(sent.intervals.map((item) => item.space_id).sort(), sent.spaces.slice(0, 5));
+  });
 
   test('statistics use only this yard, hide small groups and survive an analytics timeout', async () => {
     const yard = await create(fixture('demo'));

@@ -74,6 +74,8 @@ def summary(request: SummaryRequest) -> dict:
                 rows.append({"space": item.space_id, "start": max(start, day_start), "end": min(end, day_end)})
     frame = pd.DataFrame(rows, columns=["space", "start", "end"])
     if not frame.empty:
+        # Parsed input and the bounds of the day name UTC differently; pandas needs one type per column.
+        frame = frame.assign(start=pd.to_datetime(frame.start, utc=True), end=pd.to_datetime(frame.end, utc=True))
         frame = frame.loc[frame.end > frame.start]
     completed = [
         (item.end - item.start).total_seconds() / 60
@@ -85,8 +87,8 @@ def summary(request: SummaryRequest) -> dict:
         duration = (end - start).total_seconds() / 60
         if selected.empty:
             return {"occupiedMinutes": 0, "unknownMinutes": duration, "coverage": 0, "averageOccupied": 0}
-        begins = selected.start.map(lambda value: max(value, start))
-        ends = selected.end.map(lambda value: min(value, end))
+        begins = selected.start.clip(lower=start)
+        ends = selected.end.clip(upper=end)
         valid = ends > begins
         spans = list(zip(begins[valid], ends[valid]))
         occupied = merged_minutes(spans)
