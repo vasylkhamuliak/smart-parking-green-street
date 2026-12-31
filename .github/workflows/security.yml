@@ -59,6 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      # One failing image must not hide the result of the others.
+      fail-fast: false
       matrix:
         image: [api, web, analytics]
     steps:
