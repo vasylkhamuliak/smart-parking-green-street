@@ -14,8 +14,11 @@ export class MembersController {
   ) {}
 
   @Get('account')
-  async account(@Req() request: Request): Promise<{ account: Account | null }> {
-    return { account: (await this.sessions.account(request)) ?? null };
+  async account(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ account: Account | null }> {
+    return { account: (await this.sessions.account(request, response)) ?? null };
   }
 
   @Post('sign-in')

@@ -533,6 +533,69 @@ test('sign-in rotates sessions, expiry and sign-out revoke access', async () => 
   assert.equal((await send('GET', '/yards', undefined, third)).status, 401);
 });
 
+describe('session renewal', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const hashOf = (cookie: string) => createHash('sha256').update(cookie.split('=')[1]!).digest('hex');
+  const signIn = async () => cookieOf(await send('POST', '/auth/sign-in', admin, ''));
+  /** Stands in for a clock: moves the end of a session. */
+  const expireIn = (cookie: string, ms: number) =>
+    db.query('UPDATE login_sessions SET expires_at = $2 WHERE digest = $1', [
+      hashOf(cookie),
+      new Date(Date.now() + ms),
+    ]);
+  const daysLeft = async (cookie: string) => {
+    const { rows } = await db.query(
+      'SELECT EXTRACT(EPOCH FROM expires_at - CURRENT_TIMESTAMP) AS left FROM login_sessions WHERE digest = $1',
+      [hashOf(cookie)],
+    );
+    return rows[0] ? Math.round((Number(rows[0].left) * 1000) / day) : null;
+  };
+
+  test('a session in use lasts 60 days and is renewed at most once a day', async () => {
+    const cookie = await signIn();
+    assert.equal(await daysLeft(cookie), 60);
+    for (const path of ['/yards', '/auth/account']) {
+      await expireIn(cookie, 59 * day + 60_000);
+      assert.equal((await send('GET', path, undefined, cookie)).headers.get('set-cookie'), null, path);
+      await expireIn(cookie, 5 * day);
+      const renewed = await send('GET', path, undefined, cookie);
+      assert.equal(cookieOf(renewed), cookie, path);
+      assert.match(renewed.headers.get('set-cookie')!, /Max-Age=5184000/);
+      assert.equal(await daysLeft(cookie), 60);
+    }
+  });
+
+  test('neither an expired nor a signed-out session comes back', async () => {
+    const expired = await signIn();
+    await expireIn(expired, -1000);
+    const refused = await send('GET', '/yards', undefined, expired);
+    assert.equal(refused.status, 401);
+    assert.equal(refused.headers.get('set-cookie'), null);
+    assert.ok((await daysLeft(expired))! <= 0);
+
+    const cookie = await signIn();
+    await expireIn(cookie, 5 * day);
+    await Promise.all([
+      send('GET', '/yards', undefined, cookie),
+      send('POST', '/auth/sign-out', {}, cookie),
+      send('GET', '/auth/account', undefined, cookie),
+    ]);
+    assert.equal(await daysLeft(cookie), null);
+    assert.equal((await send('GET', '/yards', undefined, cookie)).status, 401);
+  });
+
+  test('parallel requests renew once', async () => {
+    const cookie = await signIn();
+    await expireIn(cookie, 5 * day);
+    const responses = await Promise.all(Array.from({ length: 5 }, () => send('GET', '/yards', undefined, cookie)));
+    assert.deepEqual(
+      responses.map((response) => response.status),
+      [200, 200, 200, 200, 200],
+    );
+    assert.equal(responses.filter((response) => response.headers.has('set-cookie')).length, 1);
+  });
+});
+
 describe('approval to create yards', () => {
   const password = 'fictional-password-123';
   const appAdmin = { username: 'fictional-app-admin', password };

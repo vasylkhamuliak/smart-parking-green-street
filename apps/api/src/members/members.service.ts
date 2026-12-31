@@ -39,7 +39,7 @@ export class Members {
 
   async register(body: unknown, request: Request, response: Response): Promise<Account> {
     const { password, ...identity } = readRegistration(body);
-    if (await this.sessions.account(request)) throw invalid('Already signed in');
+    if (await this.sessions.account(request, response)) throw invalid('Already signed in');
     await this.roomInQueue(this.database.client);
     const passwordHash = await hashPassword(password);
     try {
@@ -105,7 +105,7 @@ export class Members {
     });
     if (!available) throw invalidInvitation();
 
-    const signedIn = await this.sessions.account(request);
+    const signedIn = await this.sessions.account(request, response);
     const signup = registration === null ? undefined : readRegistration(registration);
     if (signedIn && signup) throw invalid('Already signed in');
     if (!signedIn && !signup) throw unauthorized();
