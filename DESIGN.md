@@ -5,32 +5,30 @@ The only source of colors, type, radii and spacing for the interface. The tokens
 
 ## Character
 
-The interface is an architectural plan. Buildings are hatched masses, driving lanes are empty space, and cars are drawn
-to scale from above. Fine dimension lines stand outside the boundary, as on a drawing. The panels around the map stay
-quiet: plain surfaces, hairlines and one blue accent.
+The owner chose the «Address» look: a white page, large serif headings, black actions, hairlines and square corners.
+The yard itself carries the colour, in 3D and on the plan. The panels around it stay quiet.
 
-The plan was chosen from three directions compared on the same yard. A softer illustrated yard and a dark technical
-drawing were removed. The plan shows exact geometry best, and its light ground works outdoors.
-Its known risk is thin lines in bright light, so the boundary is 2 px, other shapes at least 1.5 px, and a line is never
-the only signal.
+The plan keeps exact geometry and works outdoors on its light ground. Its known risk is thin lines in bright light, so
+the boundary is 2 px, other shapes at least 1.5 px, and a line is never the only signal. The editor canvas keeps a blue
+selection, because a black outline would not stand out among black lines.
 
 ## Colors
 
 | Token | Light | Dark | Role |
 | --- | --- | --- | --- |
-| `--paper` | `#eff1f3` | `#14171a` | Around the yard |
-| `--surface` | `#ffffff` | `#1d2125` | Header, panels, dialogs |
-| `--soft` | `#f4f5f7` | `#282d33` | Field background, selected tab |
-| `--hover` | `#e9edf1` | `#30363d` | Button under the pointer |
-| `--rule` | `#dde1e5` | `#383f47` | Hairlines and borders |
-| `--ink` | `#21262d` | `#e6e9ec` | Main text, at least 9:1 on every surface above |
-| `--muted` | `#59616c` | `#a3acb6` | Secondary text, at least 4.5:1 on every surface above |
-| `--accent` | `#165ecc` | `#7fb2ff` | Main action, selection, focus. At least 4.5:1 on a surface |
-| `--on` | `#ffffff` | `#0b1a30` | Text on the accent |
-| `--tint` | `#e5efff` | `#22365a` | Active tool |
+| `--paper` | `#ffffff` | `#10141b` | Around the yard |
+| `--surface` | `#ffffff` | `#10141b` | Header, panels, dialogs |
+| `--soft` | `#eff1f2` | `#1c222c` | Field background, selected tab |
+| `--hover` | `#e6e9eb` | `#252c37` | Button under the pointer |
+| `--rule` | `#dcdfe2` | `#2b323d` | Hairlines and borders |
+| `--ink` | `#15181c` | `#f3f0ea` | Main text, at least 9:1 on every surface above |
+| `--muted` | `#565d65` | `#a9b0ba` | Secondary text, at least 4.5:1 on every surface above |
+| `--accent` | `#15181c` | `#f3f0ea` | Main action, selection, focus. At least 4.5:1 on a surface |
+| `--on` | `#ffffff` | `#10141b` | Text on the accent |
+| `--tint` | `#eff1f2` | `#252c37` | Active tool |
 | `--scrim` | `#101821` at 30% | black at 50% | Behind dialogs and while a yard loads |
 | `--shadow` | `#1a2430` at 5% | black at 25% | Under elements that float over the map |
-| `--error` | `#ad2c22` | `#ff9a8f` | Errors and deletion, always with text or an icon |
+| `--error` | `#a3161c` | `#ff9d97` | Errors and deletion, always with text or an icon |
 
 Map only:
 
@@ -110,7 +108,7 @@ Home model only:
 | `--model-sand-lit` | `#c4a878` | `#786747` |
 | `--model-sand-shade` | `#ab9062` | `#63553a` |
 
-Accent means "selected or main action" and nothing else. Free, taken and unknown will get their own colors with the
+Accent is the ink colour and means "selected or main action". Free, taken and unknown will get their own colors with the
 residents' map in stage 02. Do not reuse the accent for them.
 
 ## Themes
@@ -128,7 +126,8 @@ The page follows the system setting until the user chooses the other theme in th
 
 ## Type
 
-The system font, one family. It contains all Ukrainian letters. Numbers use `tabular-nums`.
+Golos for text and Noto Serif Display (regular weight) for headings and the brand, both OFL and served from
+`apps/web/public/fonts`. Both contain all Ukrainian letters. Numbers use `tabular-nums`.
 
 | Size | Use |
 | --- | --- |
@@ -144,7 +143,7 @@ Fields use 16 px on touch screens, otherwise iOS zooms the page.
 
 ## Shape and space
 
-- Radius: 6 px for controls, 9 px for panels that float over the map, 10 px for dialogs, 2-3 px for map labels.
+- Radius: 2 px everywhere, as in the chosen «Address» look. Avatars, dots and count pills stay round.
 - Space: 4 px between buttons in a bar, 10 px between paired fields, 14 px between blocks, 18 px inside a panel, 22 px inside a dialog.
 - The side panel is 292 px wide. Below 760 px it becomes a bottom sheet of up to 48% of the screen height.
 - Controls are 34 px high with a mouse and 44 px on touch screens. Map points have a 44 px touch target.
@@ -169,7 +168,7 @@ soft shadow.
 The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, language and either sign-in
 and registration or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
 and Sign out. Administration adds a section row with icons and an accent underline, a `--paper` background with cards
-(`--surface`, hairline border, radius 12 px, a titled head), and a footer with links. Overview shows the waiting
+sections (a serif head ruled off by a hairline, no box), and a footer with links. Overview shows the waiting
 requests as a stack of sheets, at most five, next to the exact number. Cards become one column under 860 px.
 
 ## Map symbols

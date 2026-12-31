@@ -1,17 +1,45 @@
+@font-face {
+  font-family: 'Golos';
+  src: url('/fonts/Golos-cyrillic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Golos';
+  src: url('/fonts/Golos-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Noto Serif Display';
+  src: url('/fonts/NotoSerifDisplay-cyrillic.woff2') format('woff2');
+  font-weight: 300 500;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Noto Serif Display';
+  src: url('/fonts/NotoSerifDisplay-latin.woff2') format('woff2');
+  font-weight: 300 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
 /* Each color holds its light and dark value. DESIGN.md explains the roles. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#eff1f3, #14171a);
-  --surface: light-dark(#ffffff, #1d2125);
-  --soft: light-dark(#f4f5f7, #282d33);
-  --hover: light-dark(#e9edf1, #30363d);
-  --rule: light-dark(#dde1e5, #383f47);
-  --ink: light-dark(#21262d, #e6e9ec);
-  --muted: light-dark(#59616c, #a3acb6);
-  --accent: light-dark(#165ecc, #7fb2ff);
-  --on: light-dark(#ffffff, #0b1a30);
-  --tint: light-dark(#e5efff, #22365a);
-  --error: light-dark(#ad2c22, #ff9a8f);
+  --paper: light-dark(#ffffff, #10141b);
+  --surface: light-dark(#ffffff, #10141b);
+  --soft: light-dark(#eff1f2, #1c222c);
+  --hover: light-dark(#e6e9eb, #252c37);
+  --rule: light-dark(#dcdfe2, #2b323d);
+  --ink: light-dark(#15181c, #f3f0ea);
+  --muted: light-dark(#565d65, #a9b0ba);
+  --accent: light-dark(#15181c, #f3f0ea);
+  --on: light-dark(#ffffff, #10141b);
+  --tint: light-dark(#eff1f2, #252c37);
+  --error: light-dark(#a3161c, #ff9d97);
   --ground: light-dark(#fdfefe, #23282d);
   --line: light-dark(#444e57, #a9b4be);
   --grid: light-dark(#c8cdd3, #444c55);
@@ -80,7 +108,9 @@
   --scene-tint-asphalt: light-dark(#d4d8de, #aab4c8);
   --scene-tint-grass: light-dark(#b9e0a4, #86b094);
   --scene-tint-paving: light-dark(#e6e2da, #b4b6bc);
-  --radius: 6px;
+  --radius: 2px;
+  --display: 'Noto Serif Display', Georgia, serif;
+  --text: Golos, system-ui, sans-serif;
   --panel: 292px;
   --tap: 34px;
   background: var(--surface);
@@ -102,11 +132,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  font:
-    14px/1.45 system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font: 14px/1.45 var(--text);
   font-variant-numeric: tabular-nums;
 }
 main {
@@ -188,15 +214,11 @@ dd {
   margin: 0;
 }
 h1 {
-  font-size: 23px;
-  letter-spacing: -0.6px;
-  font-weight: 600;
+  font: 400 23px/1.15 var(--display);
   margin-bottom: 20px;
 }
 h2 {
-  font-size: 16px;
-  letter-spacing: -0.25px;
-  font-weight: 620;
+  font: 400 19px/1.2 var(--display);
 }
 h3,
 p {
@@ -252,8 +274,7 @@ header > :not(.yard-name, h1, .spacer, .header-links) {
 }
 .brand,
 .yard-name {
-  font-size: 16px;
-  font-weight: 620;
+  font: 400 21px/1.2 var(--display);
 }
 .yard-name {
   max-width: min(35vw, 480px);
@@ -393,6 +414,11 @@ header > :not(.yard-name, h1, .spacer, .header-links) {
   min-height: 0;
   position: relative;
   overflow: hidden;
+}
+/* The chosen look has a black accent, which would be lost among the black lines of the drawing. */
+.canvas {
+  --accent: light-dark(#165ecc, #7fb2ff);
+  --tint: light-dark(#e5efff, #22365a);
 }
 .canvas {
   display: block;
@@ -747,7 +773,7 @@ dialog {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--radius);
   width: min(420px, 94vw);
   max-height: 85dvh;
   overscroll-behavior: contain;
@@ -816,8 +842,7 @@ dialog::backdrop,
   margin: 0 0 12px;
   white-space: pre-line;
   text-align: left;
-  font-size: clamp(38px, 5.6vw, 68px);
-  font-weight: 800;
+  font: 400 clamp(38px, 5.6vw, 68px)/1.08 var(--display);
   line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -835,7 +860,7 @@ dialog::backdrop,
 }
 .home-actions .public-action {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 15px;
   font-weight: 600;
 }
@@ -963,8 +988,7 @@ dialog::backdrop,
 .showcase h1,
 .showcase .approval h2 {
   margin: 0 0 12px;
-  font-size: clamp(28px, 10.5cqi, 48px);
-  font-weight: 800;
+  font: 400 clamp(28px, 10.5cqi, 48px)/1.1 var(--display);
   line-height: 1.08;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -984,14 +1008,14 @@ dialog::backdrop,
 }
 .showcase .field > input {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .showcase .access-form > button,
 .showcase form button,
 .showcase .public-action {
   width: 100%;
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 15px;
   font-weight: 600;
 }
@@ -1414,7 +1438,7 @@ header:has(> .brand) {
   margin: 0;
   padding: 6px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 12px 32px var(--shadow);
@@ -1456,7 +1480,7 @@ header:has(> .brand) {
   gap: 10px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
 }
@@ -1482,8 +1506,8 @@ header:has(> .brand) {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 0 12px;
+  min-height: 56px;
+  padding: 0 24px;
   border-bottom: 3px solid transparent;
   color: var(--muted);
   font-weight: 500;
@@ -1518,9 +1542,8 @@ header:has(> .brand) {
   padding-bottom: 32px;
 }
 .admin h1 {
-  margin-bottom: 20px;
-  font-size: 28px;
-  font-weight: 750;
+  margin: 16px 0 24px;
+  font-size: clamp(34px, 5vw, 52px);
 }
 .admin footer {
   display: flex;
@@ -1549,25 +1572,22 @@ header:has(> .brand) {
   align-items: start;
 }
 .card {
-  margin-bottom: 18px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: var(--surface);
+  margin-bottom: 32px;
 }
 .card > h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 18px;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--rule);
+  font-size: 26px;
 }
 .card .tabs {
-  padding: 10px 12px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--rule);
 }
 .card-note {
-  padding: 14px 18px;
+  padding: 14px 0;
   color: var(--muted);
 }
 .card-note:empty {
@@ -1575,7 +1595,7 @@ header:has(> .brand) {
 }
 .card-more {
   display: flex;
-  margin: 14px 18px;
+  margin: 14px 0;
 }
 .hero {
   display: flex;
@@ -1588,9 +1608,7 @@ header:has(> .brand) {
 }
 .hero h2 {
   font-size: clamp(30px, 3.6vw, 46px);
-  font-weight: 800;
   line-height: 1.08;
-  letter-spacing: -0.03em;
 }
 .hero p {
   margin: 10px 0 18px;
@@ -1631,7 +1649,7 @@ header:has(> .brand) {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px 0;
   border-top: 1px solid var(--rule);
 }
 .people li:first-child {
@@ -1668,7 +1686,7 @@ header:has(> .brand) {
 }
 .counts {
   margin: 0;
-  padding: 6px 18px 0;
+  padding: 6px 0 0;
 }
 .counts div {
   display: flex;
@@ -1680,8 +1698,7 @@ header:has(> .brand) {
 }
 .counts dd {
   margin: 0;
-  font-size: 26px;
-  font-weight: 750;
+  font: 400 28px/1 var(--display);
 }
 @media (max-width: 860px) {
   .columns {
