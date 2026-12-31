@@ -7,10 +7,11 @@ export {
   MIN_VEHICLE_SIZE_M,
   TEXT_LIMIT,
   WARNING_LIMIT,
-  parseYardDocument,
-  summarize,
-} from './validate.ts';
-export type { ErrorCode, Issue, ParseResult, WarningCode } from './validate.ts';
+} from './reader.ts';
+export type { ErrorCode, Issue, WarningCode } from './reader.ts';
+export { parseYardDocument, summarize } from './validate.ts';
+export type { ParseResult } from './validate.ts';
+export * from './scene.ts';
 export { importDraft } from './import-draft.ts';
 export * from './edit.ts';
 export * from './parking.ts';

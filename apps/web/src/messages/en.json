@@ -210,6 +210,7 @@
     "obstacle_outside_boundary": "An obstacle extends beyond the yard.",
     "barrier_outside_boundary": "A fence or a gate extends beyond the yard.",
     "draft_size_mismatch": "The sizes in the file differ from the outline. The coordinates were kept.",
+    "scene_unknown_building": "The plan has no building with this identifier, so it is not drawn.",
     "space_outside_boundary": "The parking space leaves the boundary.",
     "space_overlaps_obstacle": "The parking space covers an obstacle.",
     "spaces_overlap": "Parking spaces overlap."

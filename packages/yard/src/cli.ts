@@ -2,8 +2,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { importDraft } from './import-draft.ts';
-import { ERROR_LIMIT, WARNING_LIMIT, parseYardDocument, summarize } from './validate.ts';
-import type { Issue, ParseResult } from './validate.ts';
+import { ERROR_LIMIT, WARNING_LIMIT, type Issue } from './reader.ts';
+import { parseYardDocument, summarize, type ParseResult } from './validate.ts';
 
 const USAGE = 'Usage: node packages/yard/src/cli.ts [--draft] [--optional] <file or directory>...';
 

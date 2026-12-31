@@ -2,8 +2,8 @@
 import type { Point } from './model.ts';
 import { DISTANCE_TOLERANCE_M } from './geometry.ts';
 import { SCHEMA_VERSION } from './model.ts';
-import { isRecord, parseYardDocument } from './validate.ts';
-import type { ErrorCode, Issue, ParseResult } from './validate.ts';
+import { isRecord, type ErrorCode, type Issue } from './reader.ts';
+import { parseYardDocument, type ParseResult } from './validate.ts';
 
 const CONVENTIONS = {
   units: 'm',
