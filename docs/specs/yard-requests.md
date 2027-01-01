@@ -1,6 +1,6 @@
 # Yard requests: creating and joining
 
-Status: proposed
+Status: agreed
 Date: 2027-01-01
 
 ## Problem
@@ -18,7 +18,8 @@ administrator must approve for now. Geolocation and address are optional."
 4. An application administrator sees waiting yards in Requests, opens the plan and approves or rejects. A rejected
    yard stays visible to its creator, who can change it and send it again.
 5. Yards of an application administrator are approved at once.
-6. A signed-in person finds an approved yard by name and sends a request to join. One account has at most five
+6. An approved yard is in the search only after its yard administrator turns that on; it is off by default. A signed-in
+   person finds it by name and sends a request to join. One account has at most five
    waiting requests. Invitation links keep working without a request.
 7. A yard administrator or an application administrator approves or rejects a join request. Approval makes the person
    a resident. After a rejection the person can ask again after a day.
@@ -33,7 +34,7 @@ administrator must approve for now. Geolocation and address are optional."
 
 | Data | Change |
 | --- | --- |
-| `yards` | Review state (`PENDING`, `APPROVED`, `REJECTED`), decision time and account, address, latitude, longitude, address shown in search |
+| `yards` | Review state (`PENDING`, `APPROVED`, `REJECTED`), decision time and account, address, latitude, longitude, shown in search, address shown in search |
 | `join_requests` | New: yard, account, state, request and decision times, deciding account |
 | `users.yard_access` | No longer read. A later migration removes it |
 
@@ -42,7 +43,7 @@ Existing yards become `APPROVED`.
 | Route | Who |
 | --- | --- |
 | `POST /yards` | Any account |
-| `GET /yards/directory?query&after` | Any account; approved yards, name and optional address only |
+| `GET /yards/directory?query&after` | Any account; yards turned on for search, name and optional address only |
 | `POST /yards/:id/join-requests` | Any account that is not a member |
 | `GET /yards/:id/join-requests`, `PUT /yards/:id/join-requests/:userId` | Yard or application administrator |
 | `GET /admin/yards`, `PUT /admin/yards/:id` | Application administrator |
@@ -68,6 +69,10 @@ Two pull requests: first creating, review, address and point; then the search an
 
 A map for choosing the point, search by distance, notifications, several administrators per yard.
 
+## Decisions
+
+- The owner chose that a yard appears in the search only when its administrator turns it on (2027-01-01).
+
 ## Open questions
 
-- Should a yard appear in the search at once after approval, or only after its administrator turns that on?
+None.
