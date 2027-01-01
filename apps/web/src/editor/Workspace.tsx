@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
-import type { Place, StoredYard, YardPage } from '@spgs/shared';
+import type { ParkingState, Place, StoredYard, YardPage } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
 import { demoYard } from './demo';
@@ -87,10 +87,15 @@ export function Workspace({
         target = page.items[0]?.id;
         if (!target) return;
       }
-      const record: StoredYard = await get('/api/yards/' + encodeURIComponent(target));
+      const url = '/api/yards/' + encodeURIComponent(target);
+      const [record, parking]: [StoredYard, ParkingState] = await Promise.all([get(url), get(url + '/parking')]);
       if (signal.aborted) return;
+      // Once cars are marked on the map, the map is the one place for them: the plan drops its own copies.
+      const plan: YardDocument = { yard: record.document.yard };
       const { role, review, viewer } = record;
-      activate(record.document, record.revision, [], false, { stored: { role, review, viewer } });
+      activate(parking.marks.length ? plan : record.document, record.revision, [], false, {
+        stored: { role, review, viewer },
+      });
       address(record.id);
     } catch (e) {
       if (!signal.aborted) {

@@ -71,6 +71,13 @@ const operations = {
       errors: [404, 409, 422, 429],
     },
     leave: { auth: true, body: 'Empty', response: 'ParkingState', summary: 'End a mark', errors: [404] },
+    move: {
+      auth: true,
+      body: 'Move',
+      response: 'ParkingState',
+      summary: 'Move a standing car, as a yard or application administrator',
+      errors: [404, 409, 422],
+    },
     confirm: {
       auth: true,
       body: 'Empty',

@@ -47,6 +47,8 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const [sheet, setSheet] = useState<Sheet>(null);
   /** The car is being placed by hand, with the buttons that turn it. */
   const [placing, setPlacing] = useState(false);
+  /** A standing car that an administrator is moving: its mark and the new place. */
+  const [moving, setMoving] = useState<(Placement & { id: string; length: number; width: number }) | null>(null);
   const [done, setDone] = useState<{ id: string; number: string | null } | null>(null);
   useEffect(() => {
     if (!done) return;
@@ -132,27 +134,35 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const { size } = offer;
   // By hand only the shown place counts; otherwise the suggestion stands in until another place is tapped.
   const draft = placing && !offer.picked ? null : offer.draft;
-  const shape = draft && vehicleFootprint(size, draft);
+  // A moved car is drawn only at its new place, and does not stand in its own way.
+  const standing = state.marks.filter((mark) => mark.id !== moving?.id);
+  const placed = moving ?? (draft && { ...draft, length: size.length, width: size.width });
+  const shape = placed && vehicleFootprint(placed, placed);
   const blocked =
     !!shape &&
     (!fitsYard(layout, shape) ||
-      state.marks.some(
+      standing.some(
         (mark) =>
           mark.fresh &&
-          (!mark.carId || mark.carId !== offer.car?.id) &&
+          (!!moving || !mark.carId || mark.carId !== offer.car?.id) &&
           carsOverlap(shape, vehicleFootprint(mark, mark)),
       ));
-  const replaces =
-    !!shape && state.marks.some((mark) => !mark.fresh && carsOverlap(shape, vehicleFootprint(mark, mark)));
+  const replaces = !!shape && standing.some((mark) => !mark.fresh && carsOverlap(shape, vehicleFootprint(mark, mark)));
   const numberAt = (place: Placement) => spaceOf({ ...place, length: size.length, width: size.width });
   const move = (next: Partial<Placement>) => draft && offer.pick({ ...draft, ...next });
-  const turn = (degrees: number) => draft && move({ headingDeg: (draft.headingDeg + degrees) % 360 });
+  const turn = (degrees: number) => {
+    if (moving) setMoving({ ...moving, headingDeg: (moving.headingDeg + degrees) % 360 });
+    else if (draft) move({ headingDeg: (draft.headingDeg + degrees) % 360 });
+  };
   /** The heading of the zone under a tapped point, else of the car as it was turned or last stood. */
   const at = (center: Placement['center']): Placement => ({
     center,
     headingDeg: zoneHeading(layout, center) ?? offer.picked?.headingDeg ?? offer.usual?.headingDeg ?? 0,
   });
+  const moveDone = () =>
+    run(`parking/${moving!.id}/move`, { ...moving!.center, headingDeg: moving!.headingDeg }, stopPlacing);
   const stopPlacing = () => {
+    setMoving(null);
     setPlacing(false);
     offer.pick(null);
   };
@@ -177,6 +187,10 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   };
   const chooseSpace = (index: number) => {
     const { center, headingDeg } = spaces[index]!;
+    if (moving) {
+      setMoving({ ...moving, center, headingDeg });
+      return close();
+    }
     // With a car of one's own to park the panel confirms; otherwise the dialog asks whose car it is.
     if (viewer) close();
     else if (offer.car) {
@@ -185,13 +199,16 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     } else open({ kind: 'park', draft: { center, headingDeg, id: crypto.randomUUID() } });
   };
   const other = () => draft && open({ kind: 'park', draft });
-  const ghost = draft ? { ...draft, length: size.length, width: size.width, blocked } : null;
+  const ghost = placed ? { ...placed, blocked } : null;
   /** A tap on free ground chooses that point. */
   // An application administrator who is not a member looks and changes nothing.
   const viewer = yard.viewer;
-  const ground = !viewer && (placing || !!offer.car);
+  const ground = !!moving || (!viewer && (placing || !!offer.car));
   const pick = (target: Target) => {
-    if ('mark' in target) open({ kind: 'mark', id: target.mark });
+    if (moving) {
+      if ('point' in target) setMoving({ ...moving, center: target.point });
+      else if ('space' in target) chooseSpace(target.space);
+    } else if ('mark' in target) open({ kind: 'mark', id: target.mark });
     else if ('space' in target) chooseSpace(target.space);
     else {
       offer.pick(at(target.point));
@@ -200,8 +217,9 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   };
   // The same rules as on the plan: while placing, a space is ground like any other.
   const tap3d = (pointAt: (height: number) => Placement['center'] | null) => {
-    const open = placing ? [] : spaces.flatMap((space, index) => (space.state === 'free' ? { ...space, index } : []));
-    const target = tapTarget(pointAt, state.marks, open);
+    const open =
+      placing || moving ? [] : spaces.flatMap((space, index) => (space.state === 'free' ? { ...space, index } : []));
+    const target = tapTarget(pointAt, standing, open);
     if (target && (ground || !('point' in target))) pick(target);
   };
   const chosen = sheet?.kind === 'mark' ? marks.find((mark) => mark.id === sheet.id) : undefined;
@@ -217,23 +235,25 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
       <Stage
         yard={layout}
         scene={scene}
-        cars={state.marks}
+        cars={standing}
         free={free}
         ghost={ghost}
         onTap={tap3d}
         panel={(switcher) => (
           <section className="parking-panel">
-            {placing ? (
+            {placing || moving ? (
               <>
                 <div className="placement-status">
-                  <p role="status">{blocked ? t('blocked') : replaces ? t('replaces') : t('place')}</p>
+                  <p role="status">
+                    {blocked ? t('blocked') : replaces ? t('replaces') : t(moving ? 'movePlace' : 'place')}
+                  </p>
                   {switcher}
                 </div>
                 <div className="turns" role="group" aria-label={t('turn')}>
                   <button
                     className="outline-btn"
                     aria-label={t('turnLeft')}
-                    disabled={!draft}
+                    disabled={!placed}
                     onClick={() => turn(-90)}
                   >
                     <RotateCcw />
@@ -242,28 +262,33 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   <button
                     className="outline-btn"
                     aria-label={t('turnRight')}
-                    disabled={!draft}
+                    disabled={!placed}
                     onClick={() => turn(90)}
                   >
                     <RotateCw />
                     90°
                   </button>
-                  <button aria-label={t('fineLeft')} disabled={!draft} onClick={() => turn(-15)}>
+                  <button aria-label={t('fineLeft')} disabled={!placed} onClick={() => turn(-15)}>
                     −15°
                   </button>
-                  <button aria-label={t('fineRight')} disabled={!draft} onClick={() => turn(15)}>
+                  <button aria-label={t('fineRight')} disabled={!placed} onClick={() => turn(15)}>
                     +15°
                   </button>
                 </div>
+                {moving && error && <p role="alert">{t(error)}</p>}
                 <div className="row">
                   <div className="spacer" />
                   <button onClick={stopPlacing}>{t('cancel')}</button>
                   <button
                     className="primary"
-                    disabled={!draft || blocked}
-                    onClick={() => draft && (offer.car ? void park(draft, offer.car.id) : other())}
+                    disabled={!placed || blocked || busy}
+                    onClick={() => {
+                      if (moving) void moveDone();
+                      else if (draft && offer.car) void park(draft, offer.car.id);
+                      else if (draft) other();
+                    }}
                   >
-                    {t(offer.car ? 'parkNow' : 'parkHere')}
+                    {t(moving ? 'moveHere' : offer.car ? 'parkNow' : 'parkHere')}
                   </button>
                 </div>
               </>
@@ -385,12 +410,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           yard={layout}
           scene={scene}
           spaces={spaces}
-          marks={marks}
+          marks={marks.filter((mark) => mark.id !== moving?.id)}
           ghost={ghost}
-          placing={placing}
+          placing={placing || !!moving}
           ground={ground}
           pick={pick}
           nudge={(dx, dy) => {
+            if (moving) return setMoving({ ...moving, center: { x: moving.center.x + dx, y: moving.center.y + dy } });
             if (!draft) return;
             move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } });
             setPlacing(true);
@@ -439,6 +465,12 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           error={error}
           close={close}
           act={(action) => void run(`parking/${chosen.id}/${action}`, {}, close)}
+          move={() => {
+            const { id, center, headingDeg, length, width } = chosen;
+            stopPlacing();
+            setMoving({ id, center, headingDeg, length, width });
+            close();
+          }}
         />
       )}
       {sheet?.kind === 'standing' && (

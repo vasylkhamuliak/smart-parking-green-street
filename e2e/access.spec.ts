@@ -202,7 +202,9 @@ test.describe('public pages', () => {
       await find();
       await plan.click();
       await expect(review).toHaveURL('/yards/' + yardId);
-      await expect(review.getByText(tr('Лише перегляд: двір чекає на розгляд.'))).toBeVisible();
+      await expect(
+        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна дивитися й пересувати авто.')),
+      ).toBeVisible();
       await expect(button(review, 'Поставити вручну')).toBeHidden();
       await expect(review.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
 

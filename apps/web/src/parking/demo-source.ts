@@ -112,6 +112,7 @@ function read(store: Demo, t: Text): ParkingState {
       // The visitor administers the invented yard, as in an own cabinet.
       canEnd: true,
       canConfirm: true,
+      canMove: false,
     };
   });
   return {

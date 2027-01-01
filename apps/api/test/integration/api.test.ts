@@ -811,6 +811,43 @@ describe('accounts and the review of yards', () => {
     assert.ok(!((await listed.json()) as YardPage).items.some((item) => item.id === yard.id));
   });
 
+  test('only a yard or an application administrator moves a car', async () => {
+    const owner = await register('fictional-mover');
+    // The demo yard, where (4.25, 3) and (6.75, 3) are clear of everything.
+    const response = await send('POST', '/yards', { document: fixture('demo') }, owner.cookie);
+    const yard = (await response.json()) as StoredYard;
+    await db.query("UPDATE yards SET review = 'APPROVED' WHERE id = $1", [yard.id]);
+    const path = `/yards/${yard.id}`;
+    const invited = await send('POST', path + '/invitations', {}, owner.cookie);
+    const { token } = (await invited.json()) as InvitationLink;
+    const joined = await send('POST', '/auth/join', { token, account: registration('fictional-parker') }, '');
+    const resident = cookieOf(joined);
+    const marksOf = async (response: Response) => ((await response.json()) as ParkingState).marks;
+    const at = { x: 4.25, y: 3, headingDeg: 180 };
+    const parked = await send('POST', path + '/parking', { id: randomUUID(), carId: null, ...at }, resident);
+    assert.equal(parked.status, 200, await parked.clone().text());
+    const [mark] = await marksOf(parked);
+    assert.partialDeepStrictEqual(mark, { own: true, canMove: false });
+    const move = (cookie: string, body: object, id = mark!.id) =>
+      send('POST', `${path}/parking/${id}/move`, body, cookie);
+    const to = { x: 6.75, y: 3, headingDeg: 0 };
+    assert.equal((await move(resident, to)).status, 403);
+    const stranger = await register('fictional-passer');
+    assert.equal((await move(stranger.cookie, to)).status, 404);
+    assert.equal((await move(owner.cookie, { ...to, x: 500 })).status, 422);
+    assert.equal((await move(owner.cookie, { x: 6.75, y: 3 })).status, 400);
+
+    const [moved] = await marksOf(await move(owner.cookie, to));
+    assert.partialDeepStrictEqual(moved, { center: { x: 6.75, y: 3 }, headingDeg: 0, own: false, canMove: true });
+    assert.equal((await move(owner.cookie, to)).status, 404);
+    // The application administrator is not a member, and the mark stays with who made it.
+    assert.equal((await move(appAdminCookie, at, moved!.id)).status, 200);
+    const [kept] = await marksOf(await send('GET', path + '/parking', undefined, resident));
+    assert.partialDeepStrictEqual(kept, { center: { x: 4.25, y: 3 }, own: true });
+    const { rows } = await db.query('SELECT count(*)::int AS n FROM parking_sessions WHERE yard_id = $1', [yard.id]);
+    assert.equal(rows[0].n, 3);
+  });
+
   test('an address and a point are optional, bounded and stored by the yard administrator', async () => {
     const { cookie } = await register('fictional-mapper');
     const yard = await made(cookie);
@@ -1300,6 +1337,7 @@ describe('parking marks', () => {
     assert.deepEqual(Object.keys(seen).sort(), [
       'canConfirm',
       'canEnd',
+      'canMove',
       'carId',
       'center',
       'confirmedAt',

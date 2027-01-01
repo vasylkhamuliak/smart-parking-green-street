@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Pencil, Phone, Plus } from 'lucide-react';
+import { ChevronRight, Pencil, Phone, Plus, Move } from 'lucide-react';
 import type { AddCarRequest, ChangeCarRequest, Contact, ParkingMark, YardCar } from '@spgs/shared';
 import { Dialog } from '../editor/Dialogs';
 import { AddCar, CarForm, ContactForm, MyDetailsForm, type Save } from './car-forms';
@@ -117,6 +117,7 @@ export function MarkDetails({
   error,
   close,
   act,
+  move,
   changeCar,
   saveContact,
 }: Actions & {
@@ -128,6 +129,7 @@ export function MarkDetails({
   car: YardCar | undefined;
   contact: Contact;
   act: (action: 'leave' | 'confirm') => void;
+  move: () => void;
   changeCar: Save<ChangeCarRequest>;
   saveContact: Save<Contact>;
 }) {
@@ -191,6 +193,12 @@ export function MarkDetails({
                 </button>
               )}
             </div>
+          )}
+          {mark.canMove && (
+            <button className="outline-btn" disabled={busy} onClick={move}>
+              <Move />
+              {t('move')}
+            </button>
           )}
           {car && (
             <button onClick={() => setEditing(true)}>

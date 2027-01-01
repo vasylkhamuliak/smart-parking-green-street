@@ -447,7 +447,10 @@
     "replaces": "The old mark here will be removed.",
     "turn": "Heading of the car",
     "fineLeft": "A little left, 15°",
-    "fineRight": "A little right, 15°"
+    "fineRight": "A little right, 15°",
+    "move": "Move",
+    "moveHere": "Move here",
+    "movePlace": "Tap the new place of the car"
   },
   "statistics": {
     "title": "Yard statistics",
@@ -528,9 +531,9 @@
     "APPROVED": "The yard is approved.",
     "resubmit": "Send again",
     "viewer": {
-      "PENDING": "View only: the yard is waiting for review.",
-      "REJECTED": "View only: the yard was declined.",
-      "APPROVED": "View only: you are not a member of this yard."
+      "PENDING": "The yard is waiting for review. You are not a member: you can look and move cars.",
+      "REJECTED": "The yard was declined. You are not a member: you can look and move cars.",
+      "APPROVED": "You are not a member of this yard: you can look and move cars."
     },
     "badge": {
       "PENDING": "Waiting for review",

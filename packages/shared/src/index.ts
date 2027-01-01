@@ -195,6 +195,8 @@ export interface ParkingMark {
   /** May end this mark. */
   canEnd: boolean;
   canConfirm: boolean;
+  /** May move this car: a yard or an application administrator. */
+  canMove: boolean;
 }
 
 /** GET /yards/:id/parking, and the answer of every change below it. */
@@ -235,6 +237,12 @@ export interface YardStatistics {
 }
 
 /** POST /yards/:id/parking. A repeated id changes nothing. */
+export interface MoveRequest {
+  x: number;
+  y: number;
+  headingDeg: number;
+}
+
 export interface ParkRequest {
   id: string;
   /** null marks an unknown car. */
