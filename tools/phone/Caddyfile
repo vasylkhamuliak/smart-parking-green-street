@@ -6,5 +6,8 @@
 # HTTPS in front of the web application, for a test on a phone. See the README.
 https://:3443 {
 	tls /certs/host.crt /certs/host.key
+	# The tools of the development server, such as its restart, are not for the home network.
+	@tools path /__nextjs* /_next/mcp*
+	respond @tools 404
 	reverse_proxy web:3080
 }

@@ -1,5 +1,5 @@
 /** What the parking screen remembers on this device to make the next offer. */
-import type { Placement } from '@spgs/yard';
+import { COORDINATE_LIMIT_M, type Placement } from '@spgs/yard';
 
 export interface Memory {
   read: (key: string) => string | null;
@@ -26,11 +26,15 @@ export const browserMemory: Memory = {
 
 export const lastCar = (memory: Memory, scope: string): string | null => memory.read(scope);
 
-/** A damaged value counts as none. The server still checks whatever is offered from it. */
+/**
+ * A damaged value, or one the server would refuse in any yard, counts as none. Very far away a car has no area in
+ * floating point and would seem to fit. The server still checks whatever is offered from it.
+ */
 export function lastPlace(memory: Memory, scope: string, carId: string): Placement | null {
   try {
     const { x, y, headingDeg } = JSON.parse(memory.read(`${scope}:${carId}`) ?? 'null');
     if (![x, y, headingDeg].every(Number.isFinite)) return null;
+    if (Math.max(Math.abs(x), Math.abs(y)) > COORDINATE_LIMIT_M || Math.abs(headingDeg) > 360) return null;
     return { center: { x, y }, headingDeg };
   } catch {
     return null;
@@ -44,7 +48,11 @@ export function rememberParking(memory: Memory, scope: string, carId: string, { 
 
 const yardKey = (accountId: string) => `parking:${accountId}:yard`;
 
-export const lastYard = (memory: Memory, accountId: string): string | null => memory.read(yardKey(accountId));
+/** Anything but a yard id counts as none: "." or ".." would change the address it is put into. */
+export function lastYard(memory: Memory, accountId: string): string | null {
+  const value = memory.read(yardKey(accountId));
+  return value && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value) ? value : null;
+}
 
 export const rememberYard = (memory: Memory, accountId: string, yardId: string): void =>
   memory.write(yardKey(accountId), yardId);
