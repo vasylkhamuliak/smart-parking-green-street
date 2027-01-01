@@ -206,7 +206,7 @@ test.describe('public pages', () => {
 
     await page.goto('/admin');
     await expect(page.getByText(tr('Ця сторінка доступна лише адміністратору застосунку.'))).toBeVisible();
-    await page.goto('/');
+    await page.goto('/?home');
     await expect(page.getByRole('link', { name: tr('Адмінка'), exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: tr('Двори'), exact: true }).click();
     await expect(button(page, 'Створити двір')).toBeVisible();
