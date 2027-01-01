@@ -56,6 +56,22 @@ reference. Involve Codex through Orca workers.
 In Orca work the coordinator may also push task branches without asking, and records the branch, SHA, checks, decision, PR link
 and cleanup in `.orca/progress.md`.
 
+## Review before a PR
+
+This applies to every chat, with or without autonomous work, and is a standing permission to start this one reviewer.
+
+1. Review a significant change: code across components, a trust boundary, permissions, stored data, or a script or
+   configuration that can reach data or running services. Skip documentation, UI copy, test-only and small fixes.
+2. Use one Orca worker of the other provider, with the model from the [selection guide](models.md) at medium effort.
+3. Keep it cheap: read-only, the diff of one commit, what to look for, at most 8 findings with a file, a line and a
+   failing case. One round.
+4. Check each serious finding yourself. Fix the confirmed high and medium ones, verify the fix with the affected
+   tests, and record the reason for anything left open. No second review unless the user asks.
+5. Write the reviewer, the revision and the result in the PR. If quota is at 30% or less, or no reviewer is
+   available, skip the review and say so there.
+
+This is not a security scan: scans follow the [security policy](security.md).
+
 ## Saving and resuming
 
 The coordinating chat owns four local files. Keep them private and short, without credentials or personal data:
