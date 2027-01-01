@@ -512,6 +512,30 @@ test('with blocked storage the driver taps the place each time @phone', async ({
   await expect(title(page)).toHaveText(tr('Де ви стоїте?'));
 });
 
+test('a damaged, huge or foreign stored place is never offered', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await addCars(page, 'Липа');
+  await spaces(page).first().click();
+  await button(page, 'Паркуватися тут').click();
+  await button(page, 'Я виїхав').click();
+  await expect(title(page)).toHaveText(tr('Ваше звичне місце 1'));
+  for (const value of ['{"x":1,', '{"x":1e17,"y":1e17,"headingDeg":0}', '{"x":4.25,"y":3,"headingDeg":725}', '[]']) {
+    await page.evaluate(
+      ([id, text]) => {
+        const key = Object.keys(localStorage).find(
+          (name) => name.split(':')[2] === id && name.split(':').length === 4,
+        )!;
+        localStorage.setItem(key, text!);
+      },
+      [yard.id, value],
+    );
+    await page.reload();
+    await expect(title(page)).toHaveText(tr('Де ви стоїте?'));
+    await expect(button(page, 'Паркуватися тут')).toHaveCount(0);
+  }
+});
+
 test('a yard without spaces or zones offers where the car stood last @phone', async ({ page, request }) => {
   const document = parkingYard();
   document.yard.parkingZones = [];

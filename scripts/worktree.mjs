@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 const MAIN_PROJECT = 'spgs';
-const PREFIX = 'spgs-wt-';
+export const PREFIX = 'spgs-wt-';
 const FIRST_PORT = 3082; // 3080 is the main stack, 3081 the preview.
 const MAX_RUNNING = 2;
 const LOCK_PORT = 3079;
@@ -221,7 +221,8 @@ async function main() {
     }
   }
   const args = command === 'stop' ? ['stop'] : ['down', '--volumes', '--rmi', 'local', '--remove-orphans'];
-  composeFor(root, process.env)(name, args, { stdio: 'inherit' });
+  // Every profile: an HTTPS entry left from `make phone-up` would open the next start to the home network.
+  composeFor(root, process.env)(name, ['--profile', '*', ...args], { stdio: 'inherit' });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -1,3 +1,6 @@
+# Before the first $(shell): Make 4.4 gives it the exported variables, and exporting `file='$(shell ...)'` would run it.
+unexport file confirm
+
 COMPOSE := docker compose
 # Images are per working directory, so another worktree never runs this code.
 TEST_ID := $(shell printf '%s' "$(CURDIR)" | cksum | cut -d' ' -f1)
@@ -124,7 +127,26 @@ app-admin:
 seed:
 	$(COMPOSE) exec -T -e SPGS_SEED_PASSWORD="$(PASSWORD)" api node dist/src/members/seed.js
 
-.PHONY: test-all test-api test-e2e test-phones screenshot video docker-check
+# Backups go to ~/spgs-backups/<project>, outside every checkout. They hold real data: never commit or send them.
+.PHONY: db-backup db-verify db-restore
+db-backup db-verify db-restore: own-stack
+# The values reach the script as they are: neither Make nor the shell may run what is in them, see the first lines.
+db-verify db-restore: export SPGS_BACKUP_FILE = $(value file)
+db-restore: export SPGS_BACKUP_CONFIRM = $(value confirm)
+
+db-backup:
+	@node scripts/database-backup.mjs backup
+
+# Restores the latest backup, or `file=`, into a throwaway database. The working one is not touched.
+db-verify:
+	@node scripts/database-backup.mjs verify -- "$$SPGS_BACKUP_FILE"
+
+# Replaces the working database after saving it: make db-restore file=<backup> confirm=<project>
+# The backup runs as the database administrator, so only files from the folder of this project are accepted.
+db-restore:
+	@node scripts/database-backup.mjs restore --confirm="$$SPGS_BACKUP_CONFIRM" -- "$$SPGS_BACKUP_FILE"
+
+.PHONY: test-all test-api test-e2e test-phone-entry test-phones screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:
 	@$(MAKE) -j2 test-api test-e2e
@@ -133,8 +155,12 @@ test-api:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
 	$(TEST_COMPOSE) run --rm --build integration
 
-test-e2e:
+test-e2e: test-phone-entry
 	@$(with_web_stack) && E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test
+
+# The HTTPS entry of `phone-up` in a throwaway container, only on this computer.
+test-phone-entry:
+	@node --test scripts/phone-entry.docker.mjs
 
 # The phone tests in emulated iPhone and Android browsers. Needs `npx playwright install webkit chromium` once.
 test-phones:

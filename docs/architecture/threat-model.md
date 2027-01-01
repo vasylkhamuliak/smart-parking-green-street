@@ -1,6 +1,6 @@
 # Threat model
 
-Reviewed: 2026-12-31, stage 03. Update it at the end of every stage with new data, roles and entry points.
+Reviewed: 2027-01-01, release R1 (one-tap parking). Update it at the end of every stage with new data, roles and entry points.
 
 ## What is protected
 
@@ -21,6 +21,7 @@ The database holds plans, local accounts, yard memberships, cars and parking ses
 - The author of a JSON plan or scene that somebody imports, including an outside AI that wrote it.
 - The author of a dependency, a base image or a GitHub Action.
 - A user of another yard or a resident with fewer rights. From stage 09, anyone on the internet.
+- Another device in the home network, only while `make phone-up` runs.
 
 ## Entry points and trust boundaries
 
@@ -28,6 +29,8 @@ The database holds plans, local accounts, yard memberships, cars and parking ses
 graph LR
     file["JSON file"] --> browser
     browser["Browser"] -->|"1: HTTP"| web["Next.js"]
+    phone["Phone in the home network"] -->|"6: HTTPS"| caddy["Caddy, only with phone-up"]
+    caddy --> web
     web -->|"2: /api"| api["NestJS"]
     api -->|"3: SQL"| db[("PostgreSQL")]
     api -->|"5: anonymous intervals"| analytics["Private FastAPI"]
@@ -35,11 +38,15 @@ graph LR
     github --> api
 ```
 
-1. Only this port is published, and only on `127.0.0.1`.
+1. This port is published only on `127.0.0.1`. The one exception is 6.
 2. The API trusts nothing from the browser. It repeats every check, because the browser can be bypassed.
 3. The database accepts connections only from the Compose network.
 4. Versions are fixed in lock files. GitHub Actions are pinned to commits.
 5. Analytics has no published port. NestJS checks the yard role and privacy threshold before sending opaque space tokens and time intervals. It sends no person, vehicle, mark or yard ID, label, plate or contact.
+
+6. `make phone-up` publishes port 3443 on every network interface until `make phone-down`. It serves the development build. The API then accepts writes only from that HTTPS origin and uses a `Secure` cookie with the `__Host-` prefix.
+
+The browser keeps the last place of each car and the last visited yard in `localStorage`, by account ID. They are untrusted suggestions: the server checks ownership, fit and overlap again. The demo keeps its data in memory only.
 
 ## Threats and answers
 
@@ -65,20 +72,31 @@ graph LR
 | A Python package has a known vulnerability | `uv.lock` fixes every transitive version; CI runs `pip-audit` and Python tests | `.github/workflows/ci.yml` |
 | Two cars are marked on one place | Each change locks the yard row and checks the outlines in the same transaction | `api.test.ts` |
 | Session fixation, replay after sign-out or guessed invitations | Opaque random tokens are stored as digests. Sign-in revokes the previous cookie session. Redemption claims one unexpired invite in a transaction | `api.test.ts` |
+| A long session outlives its use or its sign-out | It ends 59 to 60 days after the last use: a use renews it to 60 days, but only when a day has passed since the last renewal. The renewal is one conditional update, so it does not match an expired or deleted session | `api.test.ts` moves the expiry in the database instead of the clock, and races sign-out with renewals ten times |
+| A damaged, huge or foreign value in the browser storage | Only finite coordinates and turns that the server accepts, and only a yard ID, are read. Anything else counts as none. The server refuses a bad place itself | `memory.test.ts`, `api.test.ts`, `e2e/parking.spec.ts`, `e2e/recent.spec.ts` |
+| The demo changes real data | Its parking and editor work on a source in memory, and saving is off for a guest. No write request and no stored value, also for a signed-in visitor | `e2e/demo.spec.ts` |
+| A tap in the 3D view parks somewhere unintended | A tap only chooses a target by the same rules as the plan. A button confirms, and the server checks the place | `tap3d.test.ts`, `e2e/scene.spec.ts` |
+| A device in the home network uses the phone mode | Data still needs sign-in. Caddy answers 404 for the tools of the development server. The certificate fits one name, and the key of its authority is deleted | `api.test.ts` for origin and cookie, `phone-entry.docker.mjs` for Caddy and the certificate |
+| The phone entry stays open after the work | `phone-down`, `down`, `wt-stop` and `wt-down` stop it, and it does not restart by itself. The last two miss it after the worktree was moved, see the gaps | `worktree.stack.test.mjs` |
 | Anyone registers and creates yards | A new account waits for an application administrator. The API checks the approval on every creation | `api.test.ts` |
 | An ordinary account or yard administrator decides requests | Administration routes need the application role, which only the operator command grants. It gives no yard access | `api.test.ts` |
 | Registration fills the database | The shared authentication rate limit and at most 100 waiting requests | `api.test.ts` |
 | Internal details in an error | One filter returns codes only. Logs have the error name, not the document | `api.test.ts` |
 | A vulnerable dependency or image | `npm audit`, CodeQL and an image scan in CI, on every change and weekly | `.github/workflows/security.yml` |
 | Real data in Git or a test | `private-yard/` is ignored by Git and Docker. Tests run only on a marked test stack | `.dockerignore`, `e2e/test-stack.ts` |
+| Real data leaks through a database backup | Backups are outside the repository with owner-only permissions. Only row counts are printed | `scripts/database-backup.test.mjs` |
 
 ## Known gaps
 
 | Gap | Why it is acceptable now | Closed in |
 | --- | --- | --- |
-| Open registration shows whether a username is taken, and one sender can fill the request queue | Only the local computer reaches the application | 09 |
+| Open registration shows whether a username is taken, and one sender can fill the request queue | Only the local computer reaches the application, or the home network during a phone test | 09 |
 | Public deployment needs a shared abuse budget and retention policy for expired access records | The local API limits authentication attempts per process and enforces expiration on every lookup | 09 |
-| No HTTPS, and a default database password | Nothing leaves the computer. A server needs its own secrets | 09 |
+| No HTTPS outside the phone mode, and a default database password | The database is not published. A server needs its own secrets | 09 |
+| The phone mode serves the development build to the whole home network, with its source and hot reload socket, and plain `make up` does not close it | The owner starts it for a short test in a trusted network. It is not for public or guest Wi-Fi | 09 |
+| A worktree stack is named after the path of the worktree. After a move, `wt-stop` and `wt-down` miss the old stack, also an open phone entry, and a new worktree at the old path takes over its database and can remove it | Worktrees are not moved in our workflow. Run `make wt-down` before a move, or remove the old stack by its name, see the [workflow](../ai/workflow.md) | Not planned |
+| A session in regular use has no final end, and there is no list of devices to sign out | The owner accepted a longer risk with a lost phone for fewer sign-ins | 09 |
+| The last places stay in the browser after sign-out | They hold coordinates and IDs without names. Whoever shares the browser profile can read them | 09 |
 | The base image has Debian packages with problems that Debian has not fixed | There is no newer package to install. CI reports them once a fix exists | Reviewed at every stage |
 
 ## Dependency decisions
@@ -115,4 +133,4 @@ This is a bounded closeout, not evidence of complete repository coverage. No new
 No confirmed critical or high finding is open in these supplied results. Unknown coverage remains unknown. Follow
 [secure coding and focused checks](../ai/security.md) for future stages rather than scheduling another full scan.
 
-**Keep the local stack on loopback. Public deployment needs HTTPS and its own secrets.**
+**Keep the local stack on loopback, except for a short phone test in a trusted network. Public deployment needs HTTPS and its own secrets.**

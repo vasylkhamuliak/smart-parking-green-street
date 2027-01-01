@@ -9,7 +9,7 @@ import { RequestError } from '../errors.ts';
 import { accountColumns, toAccount } from '../members/accounts.ts';
 
 const dayMs = 24 * 60 * 60 * 1000;
-/** A session lasts this long after its last use. */
+/** A renewal gives a session this long. It comes at most once a day, so the last use counts up to a day less. */
 const sessionMs = 60 * dayMs;
 const secure = process.env.SPGS_ORIGIN?.startsWith('https://') ?? false;
 // Browsers share cookies between ports, so each local worktree stack adds its own suffix.

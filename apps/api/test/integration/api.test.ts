@@ -33,7 +33,7 @@ const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}/api`;
 const MISSING = '00000000-0000-4000-8000-000000000000';
 const db = new pg.Client({ connectionString: databaseUrl });
-let api: ChildProcess;
+let api: ChildProcess | undefined;
 let analyticsMode: 'live' | 'timeout' | 'down' = 'live';
 let analyticsPayload = '';
 const analyticsProxy = createServer(async (request, response) => {
@@ -143,36 +143,51 @@ async function provision(args: string[], password: string): Promise<number> {
   return (await once(child, 'exit'))[0];
 }
 
+/** Only our own process counts as started: another server on the port would answer the same way. */
+async function startApi(port: number, env: NodeJS.ProcessEnv): Promise<ChildProcess> {
+  const answers = () =>
+    fetch(`http://127.0.0.1:${port}/api/health`).then(
+      (r) => r.ok,
+      () => false,
+    );
+  const probe = createServer();
+  probe.listen(port, '0.0.0.0');
+  // Rejects when the port is taken.
+  await once(probe, 'listening');
+  probe.close();
+  await once(probe, 'close');
+  const child = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
+    env: { ...process.env, PORT: String(port), ...env },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  for (let attempt = 0; attempt < 100 && isRunning(child); attempt++) {
+    if (await answers()) return child;
+    await sleep(100);
+  }
+  await stopApi(child);
+  throw new Error('API did not start');
+}
+const isRunning = (child: ChildProcess) => child.exitCode === null && child.signalCode === null;
+async function stopApi(child: ChildProcess | undefined): Promise<void> {
+  // The exit is announced once: waiting for one that already happened would never end.
+  if (!child || !isRunning(child)) return;
+  const exit = once(child, 'exit');
+  child.kill('SIGTERM');
+  await exit;
+}
+
 before(async () => {
   await new Promise<void>((resolve) => analyticsProxy.listen(3988, '127.0.0.1', resolve));
   await db.connect();
   assert.equal(await provision([admin.username], admin.password), 0);
-  api = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
-    env: { ...process.env, PORT: String(PORT), SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (
-      await fetch(`${BASE}/health`).then(
-        (r) => r.ok,
-        () => false,
-      )
-    ) {
-      const result = await send('POST', '/auth/sign-in', admin);
-      assert.equal(result.status, 200);
-      adminCookie = cookieOf(result);
-      return;
-    }
-    await sleep(100);
-  }
-  throw new Error('API did not start');
+  api = await startApi(PORT, { SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' });
+  const result = await send('POST', '/auth/sign-in', admin);
+  assert.equal(result.status, 200);
+  adminCookie = cookieOf(result);
 });
 
 after(async () => {
-  if (api.exitCode === null) {
-    api.kill('SIGTERM');
-    await once(api, 'exit');
-  }
+  await stopApi(api);
   await db.end();
   analyticsProxy.close();
 });
@@ -584,6 +599,28 @@ describe('session renewal', () => {
     assert.equal((await send('GET', '/yards', undefined, cookie)).status, 401);
   });
 
+  test('a sign-out wins over renewals at the same moment', async () => {
+    for (let round = 0; round < 10; round++) {
+      const cookie = await signIn();
+      await expireIn(cookie, 5 * day);
+      const reads = () => Array.from({ length: 4 }, () => send('GET', '/yards', undefined, cookie));
+      const before = reads();
+      const signedOut = send('POST', '/auth/sign-out', {}, cookie);
+      await Promise.all([...before, signedOut, ...reads()]);
+      assert.equal((await signedOut).status, 204);
+      assert.equal(await daysLeft(cookie), null);
+      assert.equal((await send('GET', '/yards', undefined, cookie)).status, 401);
+    }
+  });
+
+  test('parallel requests do not bring an expired session back', async () => {
+    const cookie = await signIn();
+    await expireIn(cookie, -1000);
+    const responses = await Promise.all(Array.from({ length: 5 }, () => send('GET', '/yards', undefined, cookie)));
+    assert.ok(responses.every((response) => response.status === 401 && !response.headers.has('set-cookie')));
+    assert.ok((await daysLeft(cookie))! <= 0);
+  });
+
   test('parallel requests renew once', async () => {
     const cookie = await signIn();
     await expireIn(cookie, 5 * day);
@@ -593,6 +630,55 @@ describe('session renewal', () => {
       [200, 200, 200, 200, 200],
     );
     assert.equal(responses.filter((response) => response.headers.has('set-cookie')).length, 1);
+  });
+});
+
+test('a taken port is an error, not a started API', async () => {
+  await assert.rejects(startApi(3988, {}), /EADDRINUSE/);
+});
+
+describe('behind HTTPS, as for a test on a phone', () => {
+  const secureOrigin = 'https://fictional-phone.test:3443';
+  const base = 'http://127.0.0.1:3998/api';
+  let secureApi: ChildProcess | undefined;
+  const ask = (method: string, path: string, body?: unknown, cookie = '', from = secureOrigin) =>
+    fetch(base + path, {
+      method,
+      headers: { 'content-type': 'application/json', cookie, origin: from },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+
+  before(async () => {
+    secureApi = await startApi(3998, { SPGS_ORIGIN: secureOrigin });
+  });
+  after(() => stopApi(secureApi));
+
+  test('only the HTTPS address may write, and the cookie never leaves HTTPS', async () => {
+    for (const other of [
+      'http://localhost:3080',
+      'http://127.0.0.1:3090',
+      'http://fictional-phone.test:3443',
+      'null',
+    ]) {
+      assert.equal((await ask('POST', '/auth/sign-in', admin, '', other)).status, 403, other);
+    }
+    const signedIn = await ask('POST', '/auth/sign-in', admin);
+    assert.equal(signedIn.status, 200);
+    const cookie = cookieOf(signedIn);
+    assert.match(cookie, /^__Host-spgs_session=/);
+    assert.match(signedIn.headers.get('set-cookie')!, /; Secure/);
+
+    await db.query("UPDATE login_sessions SET expires_at = CURRENT_TIMESTAMP + INTERVAL '5 days' WHERE digest = $1", [
+      createHash('sha256').update(cookie.split('=')[1]!).digest('hex'),
+    ]);
+    const renewed = await ask('GET', '/yards', undefined, cookie);
+    assert.equal(cookieOf(renewed), cookie);
+    assert.match(renewed.headers.get('set-cookie')!, /; Secure/);
+    // The name without the prefix could be set over plain HTTP, so it signs nobody in.
+    assert.equal((await ask('GET', '/yards', undefined, cookie.replace('__Host-', ''))).status, 401);
+
+    assert.equal((await ask('POST', '/auth/sign-out', {}, cookie)).status, 204);
+    assert.equal((await ask('GET', '/yards', undefined, cookie)).status, 401);
   });
 });
 
@@ -1258,6 +1344,8 @@ describe('parking marks', () => {
     for (const place of [
       { x: -10, y: 3, headingDeg: 0 },
       { x: 12, y: 12, headingDeg: 90 },
+      // The farthest position a request may name, as from a damaged suggestion of a browser.
+      { x: 1e6, y: -1e6, headingDeg: 360 },
     ]) {
       const refused = await park(yard.id, cookie, place);
       assert.equal(refused.status, 422);
@@ -1269,7 +1357,9 @@ describe('parking marks', () => {
       { ...valid, carId: 'nope' },
       { ...valid, x: '4' },
       { ...valid, y: 1e9 },
+      { ...valid, x: 1e17, y: 1e17 },
       { ...valid, headingDeg: null },
+      { ...valid, headingDeg: 725 },
       { ...valid, extra: 1 },
     ]) {
       assert.equal((await send('POST', `/yards/${yard.id}/parking`, wrong, cookie)).status, 400, JSON.stringify(wrong));
