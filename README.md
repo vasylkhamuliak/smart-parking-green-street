@@ -90,7 +90,7 @@ Claude Code and Codex write most of the code, and it has to pass the same checks
 | Start | Check Git status and `make ai-status`. Keep the Mac awake. Preserve local changes and private data. |
 | Find and plan | Use CodeGraph before code searches and apply the relevant [task skills](.claude/skills). A new route, table, permission or save format gets a spec first. |
 | Build | Work in the real app on a task branch. A new design starts with two or three options for the owner to choose from. |
-| Verify | Run the affected checks (`make check`, `make test-api`, `make test-e2e`). Extra reviewers and model security scans are not routine. |
+| Verify | Run the affected checks (`make check`, `make test-api`, `make test-e2e`). Before a PR with a significant change, a model of the other provider does one [short review](docs/ai/workflow.md#review-before-a-pr). Model security scans are not routine. |
 | Parallel work | Each worktree runs its own application and database: [parallel stacks](docs/ai/workflow.md#parallel-stacks). |
 | Finish | Report what passed and what was not checked. Merging into `master` needs the owner's approval. |
 

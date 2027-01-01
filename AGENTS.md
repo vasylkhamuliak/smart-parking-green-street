@@ -6,7 +6,8 @@ Link details instead of listing files or logs. Number questions together.
 
 ## Start and budget
 
-- Check Git status first. Preserve local changes. No other agents without a user request.
+- Check Git status first. Preserve local changes. No other agents without a user request, except the
+  [review before a PR](docs/ai/workflow.md#review-before-a-pr).
 - Run `make ai-status` at session start. Keep the Mac awake throughout active work.
   Follow [sleep prevention](docs/ai/tasks.md#sleep-prevention) on setup, renewal or failure.
   Stop and verify only your own process when done, paused, blocked or waiting. Only the coordinator handles this in autonomous Orca work.
@@ -34,7 +35,7 @@ Follow skill references only when their trigger applies. Explicitly requested sk
 - After changing `AGENTS.md`, `CLAUDE.md`, a skill or `docs/ai/`, update
   [Working with AI](README.md#working-with-ai) if the behavior it describes changed.
 - At any size, write a `spec` first for a new module, route, table, permission or save format.
-  Apply [security policy](docs/ai/security.md) before any scan. No routine scans or extra reviewers.
+  Apply [security policy](docs/ai/security.md) before any scan. No routine scans. No extra reviewers beyond the one before a PR.
 
 ## Project
 
@@ -60,6 +61,7 @@ Use [project guidance](docs/ai/tasks.md#project) for architecture, case studies 
 ## Git
 
 - Commit to a task branch at any time, without asking. Never commit to `master`.
+- Before a PR with a significant change, get one [quick review](docs/ai/workflow.md#review-before-a-pr) from the other provider.
 - Keep one stage in one branch and separate its steps with commits. Push or open a PR when the user asks.
   Only the coordinator of requested autonomous Orca work may push task branches without asking.
 - Before **each** merge into `master`, ask whether to merge or open a PR, and wait for approval of that exact revision.
@@ -70,5 +72,5 @@ Use [project guidance](docs/ai/tasks.md#project) for architecture, case studies 
 
 ## Orca
 
-Only on request. The coordinator reads the [workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the
-`.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.
+Only on request, except the [review before a PR](docs/ai/workflow.md#review-before-a-pr). The coordinator reads the
+[workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the `.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.
