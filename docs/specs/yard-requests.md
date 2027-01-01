@@ -47,10 +47,14 @@ Existing yards become `APPROVED`.
 | `POST /yards/:id/join-requests` | Any account that is not a member |
 | `GET /yards/:id/join-requests`, `PUT /yards/:id/join-requests/:userId` | Yard or application administrator |
 | `GET /admin/yards`, `PUT /admin/yards/:id` | Application administrator |
+| `PUT /yards/:id/place` | Yard administrator |
+| `POST /yards/:id/review` (send a rejected yard again) | Yard administrator |
 
 - The search reveals that a yard exists. It is paged and rate limited, and asks for at least two characters.
 - Reading any yard by an application administrator replaces the earlier rule that administration gives no access to
   other people's yards. It changes the threat model and roadmap stage 03.6.
+- A decision is taken on a waiting yard. A rejected one can still be approved; an approved one stays approved.
+- At most 100 yards of all accounts wait at once, so open registration cannot flood the queue.
 - The browser policy changes from `geolocation=()` to `geolocation=(self)`.
 - Address and point are personal data: they are not logged and not part of statistics.
 

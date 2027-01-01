@@ -150,14 +150,15 @@ make app-admin NAME=<username>
 
 For an account that exists, leave the password empty: the account is promoted and keeps its password.
 
-`make seed` fills the running local application with fictional accounts, access requests, two yards, cars and a month
+`make seed` fills the running local application with fictional accounts, four yards (one waiting for review, one declined), cars and a month
 of parking history, and prints their shared password (set it with `PASSWORD=`). Running it again replaces only the
 seeded data.
 
 Anyone who reaches the local application can register at `/register` with a name, an email and a password.
-The email is not verified. A new account can create yards only after an
-application administrator approves it. The approval gives no access to other yards. A yard administrator opens
-**Account** in a saved yard to create a one-time invitation link and shares it privately within 24 hours.
+The email is not verified. Any account can create a yard, with an optional
+address and location. It waits until an application administrator approves it; that administrator sees any yard
+without changing it. A yard administrator opens **Account** in an approved yard to create a one-time invitation link
+and shares it privately within 24 hours.
 
 To assign yards saved before accounts existed, pipe a password to the provisioning command and list their UUIDs:
 
@@ -166,7 +167,7 @@ bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$passwor
   docker compose exec -T api node dist/src/members/provision.js yard-admin <yard-uuid>'
 ```
 
-See the [access spec](docs/specs/stage-01-access.md), the [approval spec](docs/specs/registration-approval.md),
+See the [access spec](docs/specs/stage-01-access.md), the [yard requests spec](docs/specs/yard-requests.md),
 the [registration form spec](docs/specs/registration-form.md),
 the [administration sections spec](docs/specs/admin-sections.md) and the
 [OpenAPI contract](docs/openapi.json).
