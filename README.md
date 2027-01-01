@@ -198,7 +198,7 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make test`, `make typecheck`, `make validate-yard` | The same steps separately |
 | `make test-all` | API and browser tests at the same time |
 | `make test-api` | API integration tests with a throwaway database, in Docker |
-| `make test-e2e` | Browser tests against a throwaway stack on a free port; parallel runs share nothing. Run `npx playwright install chromium` once. CI skips the repeat in English on pull requests |
+| `make test-e2e` | The HTTPS entry for a phone, then browser tests against a throwaway stack on a free port; parallel runs share nothing. Run `npx playwright install chromium` once. CI skips the repeat in English on pull requests |
 | `make screenshot`, `make video` | Update the screenshots and the video above with fictional yards from the test stack |
 | `make codegraph`, `make reindex` | Sync or fully rebuild the local code index in `.codegraph/` |
 | `make docker-check` | Types, unit and integration tests in containers |

@@ -10,6 +10,17 @@ test('the demo is the parking screen, and nothing in it reaches the server @phon
   const own = page.locator('.parking-own').filter({ hasText: tr(uk.demo.myCar) });
   await page.goto('/demo');
   await expect(title()).toBeVisible();
+  // The visitor is signed in and has parked in a real yard before.
+  const kept = () => page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }]);
+  await page.evaluate(() => {
+    localStorage.setItem('parking:fictional-account:yard', 'fictional-yard');
+    localStorage.setItem('parking:fictional-account:fictional-yard:fictional-car', '{"x":1,"y":2,"headingDeg":0}');
+    sessionStorage.setItem('fictional-setting', 'kept');
+  });
+  await page.reload();
+  await expect(title()).toBeVisible();
+  const before = await kept();
+  expect(before.map((storage) => Object.keys(storage).length)).toEqual([2, 1]);
   await expect(page.getByRole('status').filter({ hasText: tr(uk.status.demo) })).toBeAttached();
 
   // The visitor has a usual place, so one tap parks.
@@ -37,9 +48,17 @@ test('the demo is the parking screen, and nothing in it reaches the server @phon
 
   await own.getByRole('button', { name: tr(uk.parking.leave) }).click();
   await expect(own).toHaveCount(0);
-  // The visitor is signed in here, and nothing of the demo is kept for the account.
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  // Parked again, so that a reload has a mark to forget as well as the plan and the car.
+  await button(page, uk.parking.parkNow).click();
+  await expect(own).toBeVisible();
+  expect(await kept()).toEqual(before);
   await page.reload();
   await expect(title()).toBeVisible();
+  await expect(button(page, uk.parking.parkNow)).toBeVisible();
+  await expect(own).toHaveCount(0);
+  await button(page, uk.parking.cars).click();
+  await expect(page.getByRole('dialog').getByText(tr(uk.demo.myCar), { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Клен')).toHaveCount(0);
+  expect(await kept()).toEqual(before);
   expect(calls).toEqual([]);
 });

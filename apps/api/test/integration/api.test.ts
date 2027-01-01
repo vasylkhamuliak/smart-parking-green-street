@@ -33,7 +33,7 @@ const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}/api`;
 const MISSING = '00000000-0000-4000-8000-000000000000';
 const db = new pg.Client({ connectionString: databaseUrl });
-let api: ChildProcess;
+let api: ChildProcess | undefined;
 let analyticsMode: 'live' | 'timeout' | 'down' = 'live';
 let analyticsPayload = '';
 const analyticsProxy = createServer(async (request, response) => {
@@ -143,36 +143,51 @@ async function provision(args: string[], password: string): Promise<number> {
   return (await once(child, 'exit'))[0];
 }
 
+/** Only our own process counts as started: another server on the port would answer the same way. */
+async function startApi(port: number, env: NodeJS.ProcessEnv): Promise<ChildProcess> {
+  const answers = () =>
+    fetch(`http://127.0.0.1:${port}/api/health`).then(
+      (r) => r.ok,
+      () => false,
+    );
+  const probe = createServer();
+  probe.listen(port, '0.0.0.0');
+  // Rejects when the port is taken.
+  await once(probe, 'listening');
+  probe.close();
+  await once(probe, 'close');
+  const child = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
+    env: { ...process.env, PORT: String(port), ...env },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  for (let attempt = 0; attempt < 100 && isRunning(child); attempt++) {
+    if (await answers()) return child;
+    await sleep(100);
+  }
+  await stopApi(child);
+  throw new Error('API did not start');
+}
+const isRunning = (child: ChildProcess) => child.exitCode === null && child.signalCode === null;
+async function stopApi(child: ChildProcess | undefined): Promise<void> {
+  // The exit is announced once: waiting for one that already happened would never end.
+  if (!child || !isRunning(child)) return;
+  const exit = once(child, 'exit');
+  child.kill('SIGTERM');
+  await exit;
+}
+
 before(async () => {
   await new Promise<void>((resolve) => analyticsProxy.listen(3988, '127.0.0.1', resolve));
   await db.connect();
   assert.equal(await provision([admin.username], admin.password), 0);
-  api = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
-    env: { ...process.env, PORT: String(PORT), SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (
-      await fetch(`${BASE}/health`).then(
-        (r) => r.ok,
-        () => false,
-      )
-    ) {
-      const result = await send('POST', '/auth/sign-in', admin);
-      assert.equal(result.status, 200);
-      adminCookie = cookieOf(result);
-      return;
-    }
-    await sleep(100);
-  }
-  throw new Error('API did not start');
+  api = await startApi(PORT, { SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' });
+  const result = await send('POST', '/auth/sign-in', admin);
+  assert.equal(result.status, 200);
+  adminCookie = cookieOf(result);
 });
 
 after(async () => {
-  if (api.exitCode === null) {
-    api.kill('SIGTERM');
-    await once(api, 'exit');
-  }
+  await stopApi(api);
   await db.end();
   analyticsProxy.close();
 });
@@ -618,10 +633,14 @@ describe('session renewal', () => {
   });
 });
 
+test('a taken port is an error, not a started API', async () => {
+  await assert.rejects(startApi(3988, {}), /EADDRINUSE/);
+});
+
 describe('behind HTTPS, as for a test on a phone', () => {
   const secureOrigin = 'https://fictional-phone.test:3443';
   const base = 'http://127.0.0.1:3998/api';
-  let secureApi: ChildProcess;
+  let secureApi: ChildProcess | undefined;
   const ask = (method: string, path: string, body?: unknown, cookie = '', from = secureOrigin) =>
     fetch(base + path, {
       method,
@@ -630,20 +649,9 @@ describe('behind HTTPS, as for a test on a phone', () => {
     });
 
   before(async () => {
-    secureApi = spawn('node', [fileURLToPath(new URL('../../dist/src/main.js', import.meta.url))], {
-      env: { ...process.env, PORT: '3998', SPGS_ORIGIN: secureOrigin },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (await ask('GET', '/health').then(Boolean, () => false)) return;
-      await sleep(100);
-    }
-    throw new Error('API did not start');
+    secureApi = await startApi(3998, { SPGS_ORIGIN: secureOrigin });
   });
-  after(async () => {
-    secureApi.kill();
-    await once(secureApi, 'exit');
-  });
+  after(() => stopApi(secureApi));
 
   test('only the HTTPS address may write, and the cookie never leaves HTTPS', async () => {
     for (const other of [

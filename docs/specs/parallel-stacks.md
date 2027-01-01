@@ -17,7 +17,8 @@ done, that stack is stopped."
    is replaced by the next run. In a worktree without its own stack the Make targets of the main stack are refused.
 3. At most two worktree stacks run at once. A third is refused unless `force=1`. Starts wait for each other.
 4. `make wt-stop` stops the stack and keeps its database. `make wt-down` removes its containers, database and images.
-   Neither can reach the main stack, whatever `.env` says.
+   Neither can reach the main stack, whatever `.env` says. The name comes from the path, so a moved worktree loses its
+   stack: run `make wt-down` before a move.
 5. Orca runs `wt-up` for a new worktree and `wt-down` before it removes one.
 
 ## Data and access

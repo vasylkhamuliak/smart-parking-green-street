@@ -124,7 +124,7 @@ app-admin:
 seed:
 	$(COMPOSE) exec -T -e SPGS_SEED_PASSWORD="$(PASSWORD)" api node dist/src/members/seed.js
 
-.PHONY: test-all test-api test-e2e test-phones screenshot video docker-check
+.PHONY: test-all test-api test-e2e test-phone-entry test-phones screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:
 	@$(MAKE) -j2 test-api test-e2e
@@ -133,8 +133,12 @@ test-api:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
 	$(TEST_COMPOSE) run --rm --build integration
 
-test-e2e:
+test-e2e: test-phone-entry
 	@$(with_web_stack) && E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test
+
+# The HTTPS entry of `phone-up` in a throwaway container, only on this computer.
+test-phone-entry:
+	@node --test scripts/phone-entry.docker.mjs
 
 # The phone tests in emulated iPhone and Android browsers. Needs `npx playwright install webkit chromium` once.
 test-phones:
