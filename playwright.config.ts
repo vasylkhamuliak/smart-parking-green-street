@@ -28,7 +28,12 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: desktop },
     { name: 'phone', use: phone, grep: /@phone/ },
-    { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: own },
-    { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: own },
+    // English repeats the same screens, so a pull request leaves it out. The languages tests still run there.
+    ...(process.env.E2E_QUICK
+      ? []
+      : [
+          { name: 'desktop-en', use: { ...desktop, locale: 'en-GB' }, testIgnore: own },
+          { name: 'phone-en', use: { ...phone, locale: 'en-GB' }, grep: /@phone/, testIgnore: own },
+        ]),
   ],
 });
