@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test \"packages/*/test/**/*.test.ts\" && npm run test --workspaces --if-present",
+    "test": "node --test \"packages/*/test/**/*.test.ts\" \"scripts/*.test.mjs\" && npm run test --workspaces --if-present",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
     "typecheck:e2e": "tsc -p e2e",
     "lint": "tools/lint/node_modules/.bin/eslint -c tools/lint/eslint.config.js --max-warnings 0 .",

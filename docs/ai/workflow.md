@@ -56,6 +56,24 @@ reference. Involve Codex through Orca workers.
 In Orca work the coordinator may also push task branches without asking, and records the branch, SHA, checks, decision, PR link
 and cleanup in `.orca/progress.md`.
 
+## Parallel stacks
+
+Each agent works in its own Git worktree with its own application and database.
+
+1. Create a worktree with a task branch. Orca then runs `make wt-up` through `orca.yaml`; elsewhere run it yourself.
+2. Open the printed address. The new database holds fictional data; `make seed` replaces it and prints a new password.
+3. Use `make wt-stop` while the task waits and `make wt-up` to continue. At most two worktree stacks run at once.
+4. After the merge run `make wt-down`, then remove the worktree.
+
+`make wt-up copy=1` copies the running main database instead. It may hold real names, phones and plates, so use it only
+on the owner's request and keep them out of prompts, screenshots and Git. A branch that lacks a migration of the main
+database cannot use such a copy. Only migrations in the code travel back; data never does.
+A first start that fails or is interrupted removes its database. Plain `make up`, `seed` or `migrate` in a worktree are
+refused until `make wt-up` has written its `.env`.
+Orca removes the stack only with `orca worktree rm --run-hooks` and a running Docker. Remove a leftover with
+`docker compose -p <name> down --volumes`; `docker compose ls -a` lists the names.
+Host checks in a new worktree need `make install`.
+
 ## Saving and resuming
 
 The coordinating chat owns four local files. Keep them private and short, without credentials or personal data:

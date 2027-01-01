@@ -12,7 +12,8 @@ const dayMs = 24 * 60 * 60 * 1000;
 /** A session lasts this long after its last use. */
 const sessionMs = 60 * dayMs;
 const secure = process.env.SPGS_ORIGIN?.startsWith('https://') ?? false;
-const cookie = secure ? '__Host-spgs_session' : 'spgs_session';
+// Browsers share cookies between ports, so each local worktree stack adds its own suffix.
+const cookie = secure ? '__Host-spgs_session' : 'spgs_session' + (process.env.SPGS_COOKIE_SUFFIX ?? '');
 const options = { httpOnly: true, secure, sameSite: 'strict' as const, path: '/' };
 export const validToken = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
 export const digest = (token: string): string => createHash('sha256').update(token).digest('hex');
