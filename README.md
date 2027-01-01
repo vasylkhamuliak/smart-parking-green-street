@@ -185,6 +185,9 @@ Otherwise the running container lacks the new packages and shows `Module not fou
 The check restores into a throwaway database and prints only the number of rows in each table. In a worktree, `confirm`
 is the name of its own stack.
 
+A restore runs the SQL of the backup as the database administrator. It therefore takes only files from the folder of the
+project: never put a file there that `make db-backup` did not write for you.
+
 Backups are in `~/spgs-backups/<project>/`, outside the repository, readable only by you. They are not encrypted and may hold
 real names, phones and plates: do not send them or put them in a shared folder. They share a disk with the database, so
 keep another copy on an encrypted external disk. Old files are never removed automatically. See the

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -9,6 +10,7 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,13 +24,29 @@ const base = mkdtempSync(join(tmpdir(), 'spgs-backup-test-'));
 const log = join(base, 'docker.log');
 const folder = join(base, 'spgs-backups', 'spgs-wt-demo');
 
+const TABLES = [
+  ...['users', 'yards', 'memberships', 'login_sessions', 'invitations', 'layout_versions'].map((name) => [name, 1]),
+  ...[
+    ['cars', 7],
+    ['parking_sessions', 1],
+  ],
+];
+const counts = (tables) => tables.map(([name, rows]) => `public.${name}|${rows}\\n`).join('');
+const MIGRATED = 'migrations.knex_migrations|10\\n';
+
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" | head -n 1 >> "$FAKE_LOG"
 case "$*" in
   *pg_dump*) echo "secret-plate" ;;
   *"--services"*) echo "\${FAKE_SERVICES-api}" ;;
-  "compose config"*) echo '{"name":"spgs-wt-demo","services":{"db":{"image":"postgres:test"}}}' ;;
-  run*) cat >/dev/null; printf '%b' "\${FAKE_COUNTS-migrations.knex_migrations|10\\npublic.cars|7\\n}" ;;
+  "compose config"*) echo '{"name":"'"\${FAKE_PROJECT:-spgs-wt-demo}"'","services":{"db":{"image":"postgres:test"}}}' ;;
+  run*)
+    cat > "$FAKE_LOG.checked"
+    if [ -n "$FAKE_SWAP" ]; then echo other > "$FAKE_SWAP"; fi
+    printf '%b' "$FAKE_COUNTS" ;;
+  *"sh -ec"*)
+    while [ "$1" != sh ]; do shift; done
+    POSTGRES_DB=spgs POSTGRES_USER=spgs "$@" || exit $? ;;
 esac
 if [ -n "$FAKE_FAIL" ]; then
   case "$*" in *"$FAKE_FAIL"*) echo "row: secret-plate" >&2; exit "\${FAKE_STATUS:-1}";; esac
@@ -36,7 +54,13 @@ fi
 case "$*" in *pg_dump*) if [ -n "$FAKE_SLOW" ]; then exec sleep 20; fi ;; esac
 `;
 
-const environment = (env) => ({ PATH: `${join(base, 'bin')}:${process.env.PATH}`, HOME: base, FAKE_LOG: log, ...env });
+const environment = (env) => ({
+  PATH: `${join(base, 'bin')}:${process.env.PATH}`,
+  HOME: base,
+  FAKE_LOG: log,
+  FAKE_COUNTS: MIGRATED + counts(TABLES),
+  ...env,
+});
 const run = (args, env = {}) =>
   spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: environment(env) });
 const calls = () => (existsSync(log) ? readFileSync(log, 'utf8') : '');
@@ -49,6 +73,14 @@ const addBackup = (name) => {
 
 mkdirSync(join(base, 'bin'));
 writeFileSync(join(base, 'bin', 'docker'), FAKE_DOCKER, { mode: 0o755 });
+for (const [tool, action] of [
+  ['createdb', ''],
+  ['dropdb', 'case "$*" in *_replaced_*) exit "${FAKE_DROP:-0}";; esac'],
+  ['pg_restore', 'cat > "$FAKE_LOG.restored"'],
+  ['psql', 'cat >/dev/null'],
+]) {
+  writeFileSync(join(base, 'bin', tool), `#!/bin/sh\necho "${tool} $*" >> "$FAKE_LOG"\n${action}\n`, { mode: 0o755 });
+}
 after(() => rmSync(base, { recursive: true, force: true }));
 beforeEach(() => {
   rmSync(log, { force: true });
@@ -75,7 +107,9 @@ for (const [name, env, message] of [
   ['a copy that does not restore', { FAKE_FAIL: 'run --rm', FAKE_STATUS: '3' }, /does not restore/],
   ['a check that cannot start', { FAKE_FAIL: 'run --rm', FAKE_STATUS: '125' }, /check could not run/],
   ['a copy without tables', { FAKE_COUNTS: '' }, /no SPGS database/],
-  ['a copy without applied migrations', { FAKE_COUNTS: 'migrations.knex_migrations|0\\n' }, /no SPGS database/],
+  ['a copy without applied migrations', { FAKE_COUNTS: counts(TABLES) }, /no SPGS database/],
+  ['a copy with migrations only', { FAKE_COUNTS: MIGRATED }, /no SPGS database/],
+  ['a copy without one table', { FAKE_COUNTS: MIGRATED + counts(TABLES.slice(1)) }, /no SPGS database/],
 ]) {
   test(`${name} leaves no file and quotes no row`, () => {
     const result = run(['backup'], env);
@@ -172,4 +206,90 @@ test('a failed replacement names the saved data, quotes no row and starts the AP
   assert.match(result.stderr, /data from before: .*\.dump/);
   assert.doesNotMatch(result.stdout + result.stderr, /secret/);
   assert.match(calls(), /start --wait api\n$/);
+});
+
+test('a restore uses exactly the bytes that were checked', () => {
+  const result = restore({ FAKE_SWAP: join(folder, '2027-01-01T10-00-00-000Z.dump') });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(`${log}.restored`, 'utf8'), 'dump');
+  assert.equal(files().filter((name) => name.endsWith('.partial')).length, 0);
+});
+
+test('a restore drops only the databases of its own run', () => {
+  assert.equal(restore().status, 0);
+  const names = (tool) => [...calls().matchAll(new RegExp(`^${tool} .* (\\S+)$`, 'gm'))].map(([, name]) => name);
+  const [created] = names('createdb');
+  assert.match(created, /^spgs_restoring_\d+$/);
+  const own = [created, created.replace('restoring', 'replaced')];
+  assert.deepEqual(
+    names('dropdb').filter((name) => !own.includes(name)),
+    [],
+  );
+});
+
+test('an old database that stays behind is reported', () => {
+  const result = restore({ FAKE_DROP: '1' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /replaced, but its old copy _replaced_\d+ was not removed/);
+  assert.match(calls(), /start --wait api\n$/);
+});
+
+test('a restore takes only finished backups of this project', () => {
+  addBackup('2027-01-01T10-00-00-000Z.dump');
+  addBackup('other.dump');
+  const foreign = join(base, 'spgs-backups', '2027-01-01T10-00-00-000Z.dump');
+  writeFileSync(foreign, 'dump');
+  symlinkSync(foreign, join(folder, '2027-01-05T10-00-00-000Z.dump'));
+  for (const file of [foreign, '../2027-01-01T10-00-00-000Z.dump', 'other.dump', '2027-01-05T10-00-00-000Z.dump']) {
+    const result = run(['restore', file, '--confirm', 'spgs-wt-demo']);
+    assert.equal(result.status, 1, file);
+    assert.match(result.stderr, /only a backup from/);
+  }
+  assert.doesNotMatch(calls(), /^run|exec|stop/m);
+});
+
+test('a restore stops before any change when the state of the API is unknown', () => {
+  assert.equal(restore({ FAKE_FAIL: '--services' }).status, 1);
+  assert.doesNotMatch(calls(), /pg_dump|sh -ec/);
+});
+
+test('an API that does not start after a restore is a failure that names the saved data', () => {
+  const result = restore({ FAKE_FAIL: 'start --wait' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /API did not start[\s\S]*data from before: .*\.dump/);
+  assert.doesNotMatch(result.stdout, /^Restored spgs/m);
+});
+
+test('a linked project folder is refused and its target stays empty', () => {
+  const target = join(base, 'repository');
+  for (const link of [folder, join(base, 'spgs-backups')]) {
+    rmSync(join(base, 'spgs-backups'), { recursive: true, force: true });
+    rmSync(target, { recursive: true, force: true });
+    mkdirSync(target);
+    if (link === folder) mkdirSync(join(base, 'spgs-backups'));
+    symlinkSync(target, link);
+    const result = run(['backup']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /not a folder of its own/);
+    assert.deepEqual(readdirSync(target), []);
+  }
+});
+
+test('in a linked worktree the script itself refuses the main stack', () => {
+  const task = join(base, 'task');
+  mkdirSync(join(task, 'scripts'), { recursive: true });
+  for (const name of ['database-backup.mjs', 'worktree.mjs']) {
+    copyFileSync(fileURLToPath(new URL(name, import.meta.url)), join(task, 'scripts', name));
+  }
+  const start = (env) =>
+    spawnSync(process.execPath, [join(task, 'scripts', 'database-backup.mjs'), 'backup'], {
+      encoding: 'utf8',
+      env: environment(env),
+    });
+  assert.equal(start({ FAKE_PROJECT: 'spgs' }).status, 0);
+  writeFileSync(join(task, '.git'), 'gitdir: elsewhere');
+  const refused = start({ FAKE_PROJECT: 'spgs' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /no stack of its own/);
+  assert.equal(start({}).status, 0);
 });

@@ -2,16 +2,24 @@
 // Usage: node scripts/database-backup.mjs backup | verify [file] | restore <file> --confirm <project>
 // The data may be real: files are for the owner only, and errors of PostgreSQL stay hidden, because they quote rows.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, closeSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, openSync } from 'node:fs';
+import { readdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { PREFIX } from './worktree.mjs';
 
 const REPOSITORY = fileURLToPath(new URL('..', import.meta.url));
 const BACKUP = /^\d{4}-\d\d-\d\dT[\d-]+Z\.dump$/;
 const PARTIAL = /\.(\d+)\.partial$/;
 const DOES_NOT_RESTORE = 3;
+const OLD_DATABASE_STAYS = 4;
+/** The tables of the first Knex migrations, which every SPGS database has. */
+const TABLES = [
+  ...['users', 'yards', 'memberships', 'login_sessions', 'invitations', 'layout_versions', 'cars'],
+  'parking_sessions',
+].map((table) => `public.${table}`);
 
 /**
  * Runs inside a throwaway container with the backup as its input. The server has no network and keeps its files in
@@ -31,16 +39,15 @@ SQL
 
 /**
  * Runs in the database container with the backup as its input. The working database is untouched until the restored one
- * is complete. Then both change names in one transaction, which fails while anything else is connected.
+ * is complete. Then both change names in one transaction, which fails while anything else is connected. The first
+ * argument makes the two other names unique, so only databases of this run are ever dropped.
  */
 const REPLACE = `
-new="$POSTGRES_DB"_restoring
-old="$POSTGRES_DB"_replaced
+new="$POSTGRES_DB"_restoring_"$1"
+old="$POSTGRES_DB"_replaced_"$1"
 export PGUSER="$POSTGRES_USER"
-dropdb --if-exists --force --maintenance-db=postgres "$new"
-dropdb --if-exists --force --maintenance-db=postgres "$old"
-trap 'dropdb --if-exists --force --maintenance-db=postgres "$new"' EXIT
 createdb --maintenance-db=postgres -T template0 "$new"
+trap 'dropdb --if-exists --force --maintenance-db=postgres "$new"' EXIT
 pg_restore -d "$new" --no-owner --no-privileges --exit-on-error --single-transaction
 psql -d postgres -X -q -v ON_ERROR_STOP=1 -v db="$POSTGRES_DB" -v new="$new" -v old="$old" <<'SQL'
 BEGIN;
@@ -48,7 +55,7 @@ ALTER DATABASE :"db" RENAME TO :"old";
 ALTER DATABASE :"new" RENAME TO :"db";
 COMMIT;
 SQL
-dropdb --force --maintenance-db=postgres "$old"
+dropdb --force --maintenance-db=postgres "$old" || exit ${OLD_DATABASE_STAYS}
 `;
 
 /** Runs Docker and returns its result. What it writes to the error output is never shown. */
@@ -63,6 +70,11 @@ function currentStack() {
   const { status, stdout } = docker(['compose', 'config', '--format', 'json']);
   if (status !== 0) throw new Error('Compose could not read its configuration. Check `docker compose config`.');
   const { name, services } = JSON.parse(stdout);
+  // In a linked worktree `.git` is a file. Without a stack of its own, Compose falls back to the main one.
+  const linked = lstatSync(join(REPOSITORY, '.git'), { throwIfNoEntry: false })?.isFile();
+  if (linked && !name.startsWith(PREFIX)) {
+    throw new Error('This worktree has no stack of its own. Run `make wt-up` first.');
+  }
   return { project: name, image: services.db.image };
 }
 
@@ -70,8 +82,13 @@ function currentStack() {
 function openFolder(project) {
   const root = join(homedir(), 'spgs-backups');
   const folder = join(root, project);
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
-  for (const path of [root, folder]) chmodSync(path, 0o700);
+  for (const path of [root, folder]) {
+    mkdirSync(path, { recursive: true, mode: 0o700 });
+    // A link could lead into a repository or a shared folder.
+    if (!lstatSync(path).isDirectory())
+      throw new Error(`${path} is a link and not a folder of its own. Remove the link.`);
+    chmodSync(path, 0o700);
+  }
   return folder;
 }
 
@@ -124,7 +141,9 @@ function restoreForCheck(image, path) {
       .map((line) => line.split('|'))
       .map(([table, count]) => [table, Number(count)]),
   );
-  if (!rows.get('migrations.knex_migrations')) throw new Error('The backup restores, but it holds no SPGS database.');
+  if (!rows.get('migrations.knex_migrations') || !TABLES.every((table) => rows.has(table))) {
+    throw new Error('The backup restores, but it holds no SPGS database.');
+  }
   return rows;
 }
 
@@ -178,32 +197,58 @@ function restore({ project, image }, file, confirmed) {
   if (confirmed !== project) {
     throw new Error(`This replaces the working database of ${project}. Add confirm=${project} to do it.`);
   }
-  const path = resolve(openFolder(project), file);
-  printCounts(restoreForCheck(image, path));
+  const folder = openFolder(project);
+  const path = resolve(folder, file);
+  const own = dirname(path) === folder && BACKUP.test(basename(path));
+  if (!own || !lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`A restore takes only a backup from ${folder}, because it runs as the database administrator.`);
+  }
+  // A private copy: what is checked is exactly what is restored, even if the file changes in between.
+  const copy = `${path}.${process.pid}.partial`;
+  try {
+    copyFileSync(path, copy, constants.COPYFILE_EXCL);
+    chmodSync(copy, 0o600);
+    printCounts(restoreForCheck(image, copy));
+    replaceDatabase({ project, image }, copy);
+  } finally {
+    rmSync(copy, { force: true });
+  }
+  console.log(`Restored ${project} from ${path}`);
+}
 
-  const compose = (...args) => ['compose', '-p', project, ...args];
-  const running = docker(compose('ps', '--status', 'running', '--services')).stdout.split('\n');
-  const hadApi = running.includes('api');
+/** Saves the current data, replaces it with the checked backup and ends with the API as it was before. */
+function replaceDatabase({ project, image }, checked) {
+  const compose = (...args) => docker(['compose', '-p', project, ...args]);
+  const running = compose('ps', '--status', 'running', '--status', 'restarting', '--services');
+  if (running.status !== 0) throw new Error('Compose did not say whether the API runs. Nothing was changed.');
+  const hadApi = running.stdout.split('\n').includes('api');
+  // The start also applies the migrations that are newer than the backup.
+  const startApi = () => !hadApi || compose('start', '--wait', 'api').status === 0;
+
   let safety;
   try {
     // No change may come between the copy of the current data and its replacement.
-    if (hadApi && docker(compose('stop', 'api')).status !== 0) throw new Error('The API did not stop.');
+    if (hadApi && compose('stop', 'api').status !== 0) throw new Error('The API did not stop. Nothing was changed.');
     console.log('Saving the current data first.');
     safety = backup({ project, image });
-    const { status } = withFile(path, 'r', (input) =>
-      docker(compose('exec', '-T', 'db', 'sh', '-ec', REPLACE), { stdio: [input, 'ignore', 'ignore'] }),
-    );
+    const run = String(Date.now());
+    const command = ['compose', '-p', project, 'exec', '-T', 'db', 'sh', '-ec', REPLACE, 'replace', run];
+    const { status } = withFile(checked, 'r', (input) => docker(command, { stdio: [input, 'ignore', 'ignore'] }));
+    if (status === OLD_DATABASE_STAYS) {
+      throw new Error(`The database was replaced, but its old copy _replaced_${run} was not removed. Drop it by hand.`);
+    }
     if (status !== 0) {
       throw new Error(`Restoring did not finish. Close other database clients. The data from before: ${safety}`);
     }
-  } finally {
-    // The start also applies the migrations that are newer than the backup.
-    if (hadApi && docker(compose('start', '--wait', 'api')).status !== 0) {
-      console.error('The API did not start again. Look at `make logs`.');
-      process.exitCode = 1;
-    }
+  } catch (error) {
+    if (!startApi()) console.error('The API did not start again. Look at `make logs`.');
+    throw error;
   }
-  console.log(`Restored ${project} from ${path}`);
+  if (!startApi()) {
+    throw new Error(
+      `The database was replaced, but the API did not start with it. Look at \`make logs\`, or restore the data from before: ${safety} and run \`make up\`.`,
+    );
+  }
 }
 
 function main() {
