@@ -2224,7 +2224,14 @@ dialog summary {
   stroke-width: 0.2;
   stroke-dasharray: none;
 }
-.bay.free circle {
+.bay text {
+  fill: var(--muted);
+  font-size: 1.2px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.bay.free text {
   fill: var(--free);
 }
 .parked .body,
