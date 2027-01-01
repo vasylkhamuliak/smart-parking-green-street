@@ -9,7 +9,7 @@ TEST_COMPOSE = SPGS_TEST_IMAGE=spgs-test-$(TEST_ID) docker compose -p spgs-test-
 define with_web_stack
 export SPGS_TEST_PORT=$$(node scripts/free-port.mjs); export E2E_BASE_URL=http://127.0.0.1:$$SPGS_TEST_PORT; \
 trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
-$(TEST_COMPOSE) --profile tools build migrate api web && \
+$(TEST_COMPOSE) --profile tools build migrate api web analytics && \
 $(TEST_COMPOSE) run --rm migrate && \
 $(TEST_COMPOSE) up --wait web
 endef
