@@ -87,7 +87,8 @@ database cannot use such a copy. Only migrations in the code travel back; data n
 A first start that fails or is interrupted removes its database. Plain `make up`, `seed` or `migrate` in a worktree are
 refused until `make wt-up` has written its `.env`.
 Orca removes the stack only with `orca worktree rm --run-hooks` and a running Docker. Remove a leftover with
-`docker compose -p <name> down --volumes`; `docker compose ls -a` lists the names.
+`docker compose -p <name> --profile '*' down --volumes`; `docker compose ls -a` lists the names.
+Run `make wt-down` before moving a worktree: the stack is named after its path, and a new worktree there would take it over.
 Host checks in a new worktree need `make install`.
 
 ## Saving and resuming

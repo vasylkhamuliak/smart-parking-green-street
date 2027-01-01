@@ -221,7 +221,8 @@ async function main() {
     }
   }
   const args = command === 'stop' ? ['stop'] : ['down', '--volumes', '--rmi', 'local', '--remove-orphans'];
-  composeFor(root, process.env)(name, args, { stdio: 'inherit' });
+  // Every profile: an HTTPS entry left from `make phone-up` would open the next start to the home network.
+  composeFor(root, process.env)(name, ['--profile', '*', ...args], { stdio: 'inherit' });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

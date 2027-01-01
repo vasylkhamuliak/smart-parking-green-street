@@ -35,7 +35,7 @@ also without markings."
    reloaded and the next offer is made. Nothing is retried without a tap.
 10. `/demo` shows the same parking screen, and `/demo/edit` the same editor, on an invented yard. Actions work in memory only, a label
     says that nothing is saved, and a reload resets it. No request writes to the server.
-11. The session lasts 60 days from the last use. Sign-out still ends it at once.
+11. The session ends 59 to 60 days after the last use, because it is renewed at most once a day. Sign-out still ends it at once.
 
 ## Data and access
 
@@ -54,11 +54,11 @@ also without markings."
 - [ ] Browser test at 390 px: from the home page a returning driver parks in one tap and leaves in one
 - [ ] Unit tests for the choice of place: last place free, taken, not fitting, nearest space, no spaces, no history
 - [ ] Browser tests: first visit, yard without zones, conflict, two cars, blocked storage, undo, several unnamed marks
-- [ ] API tests with a fake clock: renewal, once a day, expired, signed out, parallel requests racing sign-out
-- [ ] Browser test: in the demo, edit the yard, park and reload; no write request, nothing kept, real account unchanged
+- [x] API tests that move the expiry in the database, without a fake clock: renewal, once a day, expired, signed out, parallel requests racing sign-out
+- [x] Browser test: in the demo, edit the yard, park and reload; no write request, nothing kept, real account unchanged
 - [x] Both languages and themes, 320 px, keyboard; on emulated iPhone and Android (`make test-phones`) a returning driver
       parks in one tap and leaves in one. The owner accepted emulation on 2027-01-01; a physical phone is checked later
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
 

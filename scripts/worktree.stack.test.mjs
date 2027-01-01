@@ -130,6 +130,15 @@ test('a linked .env becomes a file of its own and the main one is not changed', 
   assert.equal(lstatSync(join(task, '.env')).isSymbolicLink(), false);
 });
 
+// Left running, the HTTPS entry of `make phone-up` would open the next start to the home network.
+test('stopping or removing a stack also takes the optional services', () => {
+  for (const command of ['stop', 'down']) {
+    rmSync(log, { force: true });
+    assert.equal(wt([command]).status, 0);
+    assert.match(calls(), new RegExp(`-p spgs-wt-task-\\w+ --profile \\* ${command}`));
+  }
+});
+
 test('only 1 forces a rollback', () => {
   const dry = (value) => exec('make', ['-n', 'migrate-rollback', `force=${value}`], main).stdout;
   assert.doesNotMatch(dry(0), /--force/);

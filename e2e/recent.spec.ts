@@ -43,4 +43,14 @@ test('the application opens at the yard visited last, at first at the one saved 
   await selectYard.click();
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
   await expect(page).toHaveURL('/yards/' + newer.id);
+
+  // A foreign value in the storage is ignored: the yard saved last opens.
+  for (const value of ['.', '..', '?recent=1', 'x'.repeat(100_000)]) {
+    await page.evaluate((text) => {
+      const key = Object.keys(localStorage).find((name) => name.endsWith(':yard'))!;
+      localStorage.setItem(key, text);
+    }, value);
+    await page.goto('/yards');
+    await expect(page).toHaveURL('/yards/' + older.id);
+  }
 });
