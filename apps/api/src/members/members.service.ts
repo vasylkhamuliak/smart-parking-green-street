@@ -105,6 +105,11 @@ export class Members {
             })
           ).id;
         await tx.membership.createMany({ data: [{ yardId, userId, role: 'RESIDENT' }], skipDuplicates: true });
+        // The invitation answers a request to join that still waits.
+        await tx.joinRequest.updateMany({
+          where: { yardId, userId, state: 'PENDING' },
+          data: { state: 'APPROVED', decidedAt: now },
+        });
         const session = await this.sessions.rotate(tx, request, userId);
         return { session, yardId };
       });

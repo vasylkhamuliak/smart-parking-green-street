@@ -2,7 +2,7 @@
 import { Injectable } from '@nestjs/common';
 import type { DirectoryPage, JoinRequestPage, JoinState, YardSearch } from '@spgs/shared';
 import { Database } from './database.ts';
-import { exactBody, invalid, readDirectoryQuery, readJoinPage, readSearch } from './envelope.ts';
+import { exactBody, readDirectoryQuery, readJoinDecision, readJoinPage, readSearch } from './envelope.ts';
 import { RequestError, notFound } from './errors.ts';
 
 const PAGE = 20;
@@ -100,13 +100,15 @@ export class Join {
     return { items, nextAfter: rows.length > limit ? items.at(-1)!.userId : null, pending };
   }
 
-  /** A waiting request gets one decision. Approval makes the account a resident. */
+  /**
+   * A waiting request gets one decision. Approval makes the account a resident. The decision names the time of the
+   * request it was made on, so a late one cannot decide a newer request of the same account.
+   */
   async decide(yardId: string, userId: string, deciderId: string, body: unknown): Promise<void> {
-    const { status } = exactBody(body, ['status']);
-    if (status !== 'APPROVED' && status !== 'REJECTED') throw invalid('status must be APPROVED or REJECTED');
+    const { status, requestedAt } = readJoinDecision(body);
     await this.database.client.$transaction(async (tx) => {
       const { count } = await tx.joinRequest.updateMany({
-        where: { yardId, userId, state: 'PENDING' },
+        where: { yardId, userId, state: 'PENDING', requestedAt },
         data: { state: status, decidedAt: new Date(), decidedById: deciderId },
       });
       if (!count) throw notFound();

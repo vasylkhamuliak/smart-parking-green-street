@@ -1574,7 +1574,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Decision"
+                "$ref": "#/components/schemas/JoinDecision"
               }
             }
           }
@@ -7923,6 +7923,21 @@
           }
         },
         "required": ["items", "nextAfter", "pending"],
+        "additionalProperties": false
+      },
+      "JoinDecision": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["APPROVED", "REJECTED"]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["status", "requestedAt"],
         "additionalProperties": false
       },
       "YardSearch": {

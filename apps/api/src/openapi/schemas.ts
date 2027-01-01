@@ -218,6 +218,7 @@ export const schemas = {
     nextAfter: orNull(uuid),
     pending: integer,
   }),
+  JoinDecision: shape({ status: oneOf('APPROVED', 'REJECTED'), requestedAt: instant }),
   YardSearch: shape({ listed: { type: 'boolean' }, address: { type: 'boolean' } }),
   Health: shape({ status: oneOf('ok', 'unavailable'), environment: oneOf('test') }, ['environment']),
   Error: shape({

@@ -53,6 +53,8 @@ Existing yards become `APPROVED`.
 
 - A search result also says where the asking account stands with that yard: member, waiting, rejected or nothing.
 - Whoever decides a join request sees the name and the email of the person who asks.
+- A decision names the time of the request it was made on, so a late one cannot decide a newer request. Joining by
+  invitation closes a waiting request.
 - Only an approved yard can be turned on for the search, and only a yard in the search takes join requests.
 - The map of a yard tells its administrator and an application administrator that requests wait.
 - The search reveals that a yard exists. It is paged and rate limited, and asks for at least two characters.

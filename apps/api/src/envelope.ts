@@ -137,6 +137,14 @@ export function readJoinPage(query: unknown): { limit: number; after?: string } 
   return page;
 }
 
+export function readJoinDecision(body: unknown): { status: 'APPROVED' | 'REJECTED'; requestedAt: Date } {
+  const { status, requestedAt } = exactBody(body, ['status', 'requestedAt']);
+  if (status !== 'APPROVED' && status !== 'REJECTED') throw invalid('status must be APPROVED or REJECTED');
+  const time = new Date(typeof requestedAt === 'string' ? requestedAt : NaN);
+  if (Number.isNaN(time.getTime())) throw invalid('Invalid request time');
+  return { status, requestedAt: time };
+}
+
 export function readSearch(body: unknown): YardSearch {
   const { listed, address } = exactBody(body, ['listed', 'address']);
   if (typeof listed !== 'boolean' || typeof address !== 'boolean') throw invalid('Invalid search settings');

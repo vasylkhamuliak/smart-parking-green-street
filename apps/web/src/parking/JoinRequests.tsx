@@ -9,20 +9,34 @@ import { Dialog } from '../editor/Dialogs';
 export function JoinRequests({ yardId }: { yardId: string }) {
   const t = useTranslations('joinRequests');
   const access = useTranslations('access');
+  const yards = useTranslations('yards');
   const url = 'yards/' + encodeURIComponent(yardId) + '/join-requests';
   const [page, setPage] = useState<JoinRequestPage | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | null>(null);
 
+  const read = useCallback(
+    async (after?: string) => {
+      const response = await fetch('/api/' + url + (after ? '?after=' + encodeURIComponent(after) : ''), {
+        cache: 'no-store',
+      });
+      // A refusal means another account is signed in by now: the names and emails of the old one go.
+      if (!response.ok) {
+        if (response.status < 500) setPage(null);
+        return null;
+      }
+      return (await response.json()) as JoinRequestPage;
+    },
+    [url],
+  );
   const load = useCallback(
     () =>
-      fetch('/api/' + url, { cache: 'no-store' })
-        .then((response) => (response.ok ? response.json() : Promise.reject()))
-        .then(setPage)
+      read()
+        .then((next) => next && setPage(next))
         // The map works without this note, which comes back with the next look.
         .catch(() => {}),
-    [url],
+    [read],
   );
   useEffect(() => {
     void load();
@@ -31,11 +45,23 @@ export function JoinRequests({ yardId }: { yardId: string }) {
     return () => window.removeEventListener('focus', focus);
   }, [load]);
 
-  async function decide(userId: string, status: 'APPROVED' | 'REJECTED') {
+  async function more(after: string) {
     setBusy(true);
     setError(null);
     try {
-      await post(url + '/' + encodeURIComponent(userId), { status }, 'PUT');
+      const next = await read(after);
+      if (next) setPage((previous) => previous && { ...next, items: [...previous.items, ...next.items] });
+    } catch (error) {
+      setError(failure(error));
+    }
+    setBusy(false);
+  }
+
+  async function decide({ userId, requestedAt }: JoinRequestPage['items'][number], status: 'APPROVED' | 'REJECTED') {
+    setBusy(true);
+    setError(null);
+    try {
+      await post(url + '/' + encodeURIComponent(userId), { status, requestedAt }, 'PUT');
     } catch (error) {
       setError(failure(error));
     }
@@ -64,7 +90,7 @@ export function JoinRequests({ yardId }: { yardId: string }) {
                   className="outline-btn"
                   disabled={busy}
                   aria-label={t('declineOne', { name: item.name })}
-                  onClick={() => void decide(item.userId, 'REJECTED')}
+                  onClick={() => void decide(item, 'REJECTED')}
                 >
                   {t('decline')}
                 </button>
@@ -72,13 +98,18 @@ export function JoinRequests({ yardId }: { yardId: string }) {
                   className="primary"
                   disabled={busy}
                   aria-label={t('approveOne', { name: item.name })}
-                  onClick={() => void decide(item.userId, 'APPROVED')}
+                  onClick={() => void decide(item, 'APPROVED')}
                 >
                   {t('approve')}
                 </button>
               </li>
             ))}
           </ul>
+          {page.nextAfter && (
+            <button className="outline-btn" disabled={busy} onClick={() => void more(page.nextAfter!)}>
+              {yards('more')}
+            </button>
+          )}
           {error && <p role="alert">{access(error)}</p>}
         </Dialog>
       )}

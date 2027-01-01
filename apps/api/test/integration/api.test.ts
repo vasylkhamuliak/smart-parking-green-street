@@ -888,8 +888,15 @@ describe('accounts and the review of yards', () => {
     const ask = (yardId: string, cookie: string) => send('POST', `/yards/${yardId}/join-requests`, {}, cookie);
     const requests = (yardId: string, cookie: string) =>
       send('GET', `/yards/${yardId}/join-requests`, undefined, cookie);
-    const answer = (yardId: string, userId: string, status: string, cookie: string) =>
-      send('PUT', `/yards/${yardId}/join-requests/${userId}`, { status }, cookie);
+    const answer = async (yardId: string, userId: string, status: string, cookie: string, at?: string) => {
+      // The time the request was made, as its list shows it.
+      const { rows } = await db.query('SELECT requested_at FROM join_requests WHERE yard_id = $1 AND user_id = $2', [
+        yardId,
+        userId,
+      ]);
+      const requestedAt = at ?? rows[0]?.requested_at.toISOString() ?? new Date().toISOString();
+      return send('PUT', `/yards/${yardId}/join-requests/${userId}`, { status, requestedAt }, cookie);
+    };
 
     test('the search shows only yards that are turned on, by name, with the address only when shown', async () => {
       const hidden = await listedYard(host, null);
@@ -959,6 +966,30 @@ describe('accounts and the review of yards', () => {
       assert.equal((await answer(yard.id, account.id, 'APPROVED', cookie)).status, 403);
     });
 
+    test('an invitation closes a waiting request, and the list is paged', async () => {
+      const yard = await listedYard(host);
+      const invited = await register('fictional-join-invited');
+      const other = await register('fictional-join-also');
+      await ask(yard.id, invited.cookie);
+      await ask(yard.id, other.cookie);
+      const path = `/yards/${yard.id}/join-requests?limit=1`;
+      const first = (await (await send('GET', path, undefined, host.cookie)).json()) as JoinRequestPage;
+      assert.equal(first.items.length, 1);
+      assert.equal(first.pending, 2);
+      const next = await send('GET', path + '&after=' + first.nextAfter, undefined, host.cookie);
+      assert.equal(((await next.json()) as JoinRequestPage).nextAfter, null);
+
+      const created = await send('POST', `/yards/${yard.id}/invitations`, {}, host.cookie);
+      const { token } = (await created.json()) as InvitationLink;
+      assert.equal((await send('POST', '/auth/join', { token, account: null }, invited.cookie)).status, 201);
+      const left = (await (await requests(yard.id, host.cookie)).json()) as JoinRequestPage;
+      assert.deepEqual(
+        left.items.map((item) => item.userId),
+        [other.account.id],
+      );
+      assert.equal((await answer(yard.id, invited.account.id, 'REJECTED', host.cookie)).status, 404);
+    });
+
     test('an application administrator decides in any yard, also one where it lives', async () => {
       const yard = await listedYard(host);
       const first = await register('fictional-join-first');
@@ -987,7 +1018,11 @@ describe('accounts and the review of yards', () => {
       assert.equal(soon.status, 409);
       assert.equal(await code(soon), 'join_wait');
       await db.query("UPDATE join_requests SET decided_at = now() - interval '25 hours'");
+      const before = new Date(0).toISOString();
       assert.deepEqual(await (await ask(first.id, cookie)).json(), { state: 'waiting' });
+      // A late decision on the earlier request does not touch the new one.
+      assert.equal((await answer(first.id, account.id, 'REJECTED', first.owner.cookie, before)).status, 404);
+      assert.equal((await answer(first.id, account.id, 'REJECTED', first.owner.cookie, 'yesterday')).status, 400);
 
       // The sixth at the same moment as the others is refused, not stored.
       const results = await Promise.all(rest.map((yard) => ask(yard.id, cookie)));

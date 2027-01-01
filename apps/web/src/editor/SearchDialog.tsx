@@ -50,7 +50,7 @@ export function SearchDialog({ yardId, close }: { yardId: string; close: () => v
               <input
                 type="checkbox"
                 checked={value[key]}
-                disabled={key === 'address' && !value.listed}
+                disabled={busy || (key === 'address' && !value.listed)}
                 onChange={(event) => change({ ...value, [key]: event.target.checked })}
               />
               {t(key)}

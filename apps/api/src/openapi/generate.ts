@@ -174,7 +174,7 @@ const operations = {
     },
     decide: {
       auth: true,
-      body: 'Decision',
+      body: 'JoinDecision',
       summary: 'Approve or reject a request, as a yard or application administrator',
       errors: [403, 404],
     },
