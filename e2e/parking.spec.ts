@@ -550,6 +550,8 @@ test('large space buttons work at 320px and a removed car is never proposed @pho
   await button(page, 'Ще тут').click();
   await expect(dialog).toHaveCount(0);
   await button(page, 'Я виїхав').click();
+  // The panel changes when the car has left, and a tap meanwhile can land beside its button.
+  await expect(button(page, 'Я виїхав')).toHaveCount(0);
   await button(page, 'Мої авто').click();
   await dialog.getByRole('button', { name: /Клен/ }).click();
   await button(page, 'Прибрати авто').click();

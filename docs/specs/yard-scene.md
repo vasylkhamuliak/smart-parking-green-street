@@ -69,7 +69,8 @@ object by object.
 
 ## Results
 
-- The 3D view is for looking only. Parking and editing stay on the plan.
+- Parking works in the 3D view too since 2027-01-01, at the owner's request: a tap chooses a free space, a point or a
+  parked car, and the chosen place is shown. Editing stays on the plan.
 - Measured on the development Mac before the parking side panel: 47 draw calls, 208 thousand triangles, median frame
   20 ms, 95th percentile 41 ms. A physical phone was not tested; stage 08 does that.
 - The schema and the prompt are in `packages/yard/src/scene-prompt.ts`; the editor copies them for the administrator.

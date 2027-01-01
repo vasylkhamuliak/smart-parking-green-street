@@ -1,0 +1,10 @@
+{
+	admin off
+	auto_https off
+}
+
+# HTTPS in front of the web application, for a test on a phone. See the README.
+https://:3443 {
+	tls /certs/host.crt /certs/host.key
+	reverse_proxy web:3080
+}

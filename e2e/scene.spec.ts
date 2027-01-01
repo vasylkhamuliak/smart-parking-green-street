@@ -78,6 +78,32 @@ test('a photo is laid under the plan and scaled by two points', async ({ page, r
   await expect(page.locator('.underlay')).not.toHaveAttribute('transform', before!);
 });
 
+test('a place for a car is chosen by a tap on the 3D view, and turning the view chooses nothing @phone', async ({
+  page,
+}, { project }) => {
+  test.skip(project.name.endsWith('-en'), 'The language does not change the 3D view, and it is slow to draw.');
+  test.setTimeout(120_000);
+  await page.goto('/demo');
+  await button(page, '3D').click();
+  await expect(page.locator('.scene-wrap[data-ready="true"]')).toBeVisible({ timeout: 60_000 });
+  await button(page, 'Поставити вручну').click({ timeout: 60_000 });
+  const turn = button(page, 'Повернути праворуч');
+  await expect(turn).toBeDisabled();
+  const box = (await page.locator('.yard3d').boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // The camera takes a moment to arrive, and until then a tap does nothing.
+  await page.waitForTimeout(3000);
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 60, middle.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(turn).toBeDisabled();
+  await expect(async () => {
+    await page.mouse.click(middle.x, middle.y);
+    await expect(turn).toBeEnabled({ timeout: 2000 });
+  }).toPass({ timeout: 60_000 });
+});
+
 test('the plan turns into 3D and back @phone', async ({ page }, { project }) => {
   test.skip(project.name.endsWith('-en'), 'The language does not change the 3D view, and it is slow to draw.');
   // Without a graphics card one frame of the yard takes long, more so beside other tests.

@@ -20,6 +20,8 @@ export interface View {
   cars: readonly ParkedCar[];
   /** Places that the map offers now. */
   free: readonly Placed[];
+  /** The car about to be parked. */
+  ghost?: (Placed & { blocked: boolean }) | null;
 }
 
 /** Body colours of real car parks: mostly white, grey and black. */
@@ -98,7 +100,7 @@ function edge({ add, paint }: Parts, { boundary, entrances }: Yard) {
 
 export function populate(
   scene: T.Scene,
-  { yard, scene: look, cars: parked, free }: View,
+  { yard, scene: look, cars: parked, free, ghost }: View,
   assets: Assets,
   paint: Paint,
   evening: boolean,
@@ -164,6 +166,15 @@ export function populate(
   bays(batch, yard);
   for (const { center, headingDeg, length, width } of free)
     add('box', paint('free'), world(center, 0.035), [width - 0.5, 0.01, length - 0.5], yaw(headingDeg));
+  if (ghost) {
+    const { center, headingDeg, length, width } = ghost;
+    const angle = yaw(headingDeg);
+    add('box', paint(ghost.blocked ? 'red' : 'blue'), world(center, 0.16), [width, 0.22, length], angle);
+    // The light stripe marks the nose.
+    const ahead = length / 2 - 0.5;
+    const nose = [center.x - Math.sin(angle) * ahead, 0.3, center.y - Math.cos(angle) * ahead] as const;
+    add('box', paint('white'), [...nose], [width - 0.5, 0.08, 0.3], angle);
+  }
   edge(batch, yard);
   cars(scene, batch, assets.cars, parked);
   batch.finish();

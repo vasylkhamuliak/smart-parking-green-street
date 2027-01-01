@@ -20,11 +20,14 @@ test('an administrator draws a row of spaces, changes one and sees them on the m
   page,
   request,
   hasTouch,
+  isMobile,
 }) => {
   const yard = await createViaApi(request, invented('Двір із рядами', corners));
   await open(page, yard);
   await button(page, 'Зони паркування').click();
   await button(page, 'Паркомісця').click();
+  // A small phone shows the yard so small that the magnet steps by two metres.
+  for (let i = 0; isMobile && i < 3; i++) await button(page, 'Збільшити').click();
   const { at } = await mapper(page, corners);
   await press(page, at({ x: 5, y: 0 }), hasTouch);
   await press(page, at({ x: 15, y: 0 }), hasTouch);

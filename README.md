@@ -174,6 +174,19 @@ the [administration sections spec](docs/specs/admin-sections.md) and the
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.
 Otherwise the running container lacks the new packages and shows `Module not found`.
 
+### On a phone
+
+A phone needs HTTPS. `make phone-up` (macOS) serves the application at `https://<computer name>.local:3443` to the home
+network. The first time:
+
+1. Send `.phone/ca.crt` to the iPhone with AirDrop and install the profile in Settings.
+2. Turn it on in Settings → General → About → Certificate Trust Settings.
+3. Open the printed address in Safari on the same Wi-Fi.
+
+Until `make phone-down`, other devices in the network can reach the sign-in page, and `localhost` refuses changes. Use
+only a network you trust. The certificate works for this one name, and the key that signed it is not kept. Remove the
+profile from the phone when the tests are over.
+
 ## Checks
 
 These need Node 26 and `make install`, except the Docker ones.
@@ -192,6 +205,10 @@ These need Node 26 and `make install`, except the Docker ones.
 | `make validate-pilot` | Validate the local private draft, if present |
 
 Tests use their own Compose project. They write data only to a stack that reports itself as a test environment.
+
+`make test-phones` repeats the phone tests with an iPhone profile in WebKit and a Pixel profile in Chromium, after one
+`npx playwright install webkit chromium`. This is an emulation: it does not check Safari itself, its bars, the keyboard
+of the phone or a real finger.
 
 ## Privacy
 

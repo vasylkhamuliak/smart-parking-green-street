@@ -14,6 +14,8 @@ const securityHeaders = Object.entries({
 const config: NextConfig = {
   output: 'standalone',
   devIndicators: false,
+  // The development server refuses other host names unless they are listed here.
+  ...(process.env.SPGS_PHONE_HOST && { allowedDevOrigins: [process.env.SPGS_PHONE_HOST] }),
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   // The repository has its own AGENTS.md, so Next.js must not write another one.

@@ -42,6 +42,9 @@ __pycache__/
 /blender/work/
 /apps/api/generated/
 
+# Certificate and key for the phone test.
+/.phone/
+
 # Reports of security scans stay local.
 CLAUDE-SECURITY-*
 
