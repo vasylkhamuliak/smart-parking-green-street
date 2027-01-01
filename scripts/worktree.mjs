@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 const MAIN_PROJECT = 'spgs';
-const PREFIX = 'spgs-wt-';
+export const PREFIX = 'spgs-wt-';
 const FIRST_PORT = 3082; // 3080 is the main stack, 3081 the preview.
 const MAX_RUNNING = 2;
 const LOCK_PORT = 3079;
