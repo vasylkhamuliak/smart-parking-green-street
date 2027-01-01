@@ -284,7 +284,8 @@ test('the language menu marks the selection and supports keyboard and outside di
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await page.getByRole('heading', { level: 1 }).click();
+  // The open menu can cover the middle of the heading, so the click goes to its corner.
+  await page.getByRole('heading', { level: 1 }).click({ position: { x: 5, y: 5 } });
   await expect(menu).toBeHidden();
   await trigger.press('ArrowDown');
   await expect(ukItem).toBeFocused();
