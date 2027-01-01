@@ -6,12 +6,15 @@ import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 const MAIN_PROJECT = 'spgs';
 const PREFIX = 'spgs-wt-';
 const FIRST_PORT = 3082; // 3080 is the main stack, 3081 the preview.
 const MAX_RUNNING = 2;
+const LOCK_PORT = 3079;
+const LOCK_MINUTES = 15;
 
 /** Readable and unique: two worktrees may have folders with the same name. */
 export function projectName(path) {
@@ -44,6 +47,23 @@ const isFree = (port) =>
       .once('error', () => resolve(false))
       .listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
   });
+
+/**
+ * One start at a time, so that two cannot take the same port or both pass the limit. An open port is the lock:
+ * the system frees it even when the process is killed.
+ */
+async function takeStartLock() {
+  for (let second = 0; second < LOCK_MINUTES * 60; second++) {
+    const server = createServer();
+    const taken = await new Promise((resolve) => {
+      server.once('error', () => resolve(false)).listen(LOCK_PORT, '127.0.0.1', () => resolve(true));
+    });
+    if (taken) return server;
+    if (second === 0) console.log('Waiting for another `wt-up` to finish.');
+    await sleep(1000);
+  }
+  throw new Error(`Port ${LOCK_PORT} stayed busy. Another \`wt-up\` may hang, or another program uses the port.`);
+}
 
 /** Runs a command and returns its output. With `stdio: 'inherit'` the output goes to the terminal. */
 function run(command, args, options = {}) {
@@ -191,7 +211,14 @@ async function main() {
   if (!['up', 'stop', 'down'].includes(command)) throw new Error('Use: up [--copy] [--force] | stop | down');
   const root = checkout();
   const name = projectName(root);
-  if (command === 'up') return up(root, name, values);
+  if (command === 'up') {
+    const lock = await takeStartLock();
+    try {
+      return await up(root, name, values);
+    } finally {
+      lock.close();
+    }
+  }
   const args = command === 'stop' ? ['stop'] : ['down', '--volumes', '--rmi', 'local', '--remove-orphans'];
   composeFor(root, process.env)(name, args, { stdio: 'inherit' });
 }

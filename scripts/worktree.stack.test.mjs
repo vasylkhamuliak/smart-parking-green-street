@@ -1,6 +1,6 @@
 // The script and the Make targets in a throwaway repository, with a `docker` that only records its calls.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,7 @@ const log = join(base, 'docker.log');
 
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
+if [ -n "$FAKE_SLOW" ]; then sleep 0.3; fi
 if [ -n "$FAKE_FAIL" ]; then
   case "$*" in *"$FAKE_FAIL"*) echo "row: secret-plate" >&2; exit 1;; esac
 fi
@@ -122,4 +123,29 @@ test('a linked .env is not written through', () => {
   symlinkSync(join(main, '.env'), join(task, '.env'));
   assert.notEqual(wt(['up']).status, 0);
   assert.equal(readFileSync(join(main, '.env'), 'utf8'), 'SPGS_PORT=3080\n');
+});
+
+test('only 1 forces a rollback', () => {
+  const dry = (value) => exec('make', ['-n', 'migrate-rollback', `force=${value}`], main).stdout;
+  assert.doesNotMatch(dry(0), /--force/);
+  assert.match(dry(1), /--force/);
+});
+
+test('starts at the same moment run one after another and take different ports', async () => {
+  const second = join(base, 'second');
+  git('worktree', 'add', '-q', '--detach', second);
+  const start = (cwd) =>
+    new Promise((resolve) => {
+      const env = { PATH: `${join(base, 'bin')}:${process.env.PATH}`, HOME: base, FAKE_LOG: log, FAKE_SLOW: '1' };
+      spawn('node', ['scripts/worktree.mjs', 'up'], { cwd, env, stdio: 'ignore' }).on('close', resolve);
+    });
+  assert.deepEqual(await Promise.all([start(task), start(second)]), [0, 0]);
+  const port = (directory) => /^SPGS_PORT=(\d+)$/m.exec(readFileSync(join(directory, '.env'), 'utf8'))[1];
+  assert.notEqual(port(task), port(second));
+  // Everything that one start asks from Docker comes before the first question of the other.
+  const projects = calls()
+    .split('\n')
+    .map((line) => /-p (spgs-wt-[a-z]+)/.exec(line)?.[1])
+    .filter(Boolean);
+  assert.equal(projects.filter((name, index) => name !== projects[index - 1]).length, 2);
 });

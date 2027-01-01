@@ -15,7 +15,7 @@ done, that stack is stopped."
 2. A new database gets fictional data. With `copy=1` it gets a copy of the running main database instead. Copying into
    an existing database is refused. A first start that fails or is interrupted leaves no database; one that was killed
    is replaced by the next run. In a worktree without its own stack the Make targets of the main stack are refused.
-3. At most two worktree stacks run at once. A third is refused unless `force=1`.
+3. At most two worktree stacks run at once. A third is refused unless `force=1`. Starts wait for each other.
 4. `make wt-stop` stops the stack and keeps its database. `make wt-down` removes its containers, database and images.
    Neither can reach the main stack, whatever `.env` says.
 5. Orca runs `wt-up` for a new worktree and `wt-down` before it removes one.
@@ -45,4 +45,3 @@ Remote hosting, a shared database server, moving data from a copy back to the ma
 
 ## Open questions
 
-- Two worktrees started at the same moment can pass the limit or choose the same port.

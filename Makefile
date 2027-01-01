@@ -102,7 +102,7 @@ migrate:
 
 # Undoes the last batch. `force=1` is needed to drop the first tables with their data.
 migrate-rollback:
-	$(COMPOSE) run --rm --build api npm run migrate:rollback -- $(if $(force),--force)
+	$(COMPOSE) run --rm --build api npm run migrate:rollback -- $(if $(filter 1,$(force)),--force)
 
 migrate-status:
 	$(COMPOSE) run --rm --build api npm run migrate:status
