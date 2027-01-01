@@ -208,7 +208,7 @@ export function Canvas({ state, send, ref, cancel, look }: Props) {
             drawing={drawing}
             cursor={cursor}
             view={view}
-            move={(i, p) => send({ type: 'draw', drawing: drawing.with(i, p) })}
+            move={(i, p) => send({ type: 'draw', drawing: drawing.with(i, snapPoint(p, snap)) })}
           />
         )}
         {(kind || multi) && (

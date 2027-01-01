@@ -206,6 +206,10 @@ These need Node 26 and `make install`, except the Docker ones.
 
 Tests use their own Compose project. They write data only to a stack that reports itself as a test environment.
 
+`make test-phones` repeats the phone tests with an iPhone profile in WebKit and a Pixel profile in Chromium, after one
+`npx playwright install webkit chromium`. This is an emulation: it does not check Safari itself, its bars, the keyboard
+of the phone or a real finger.
+
 ## Privacy
 
 The application listens on 127.0.0.1 only. Real yard

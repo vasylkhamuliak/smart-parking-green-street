@@ -124,7 +124,7 @@ app-admin:
 seed:
 	$(COMPOSE) exec -T -e SPGS_SEED_PASSWORD="$(PASSWORD)" api node dist/src/members/seed.js
 
-.PHONY: test-all test-api test-e2e screenshot video docker-check
+.PHONY: test-all test-api test-e2e test-phones screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:
 	@$(MAKE) -j2 test-api test-e2e
@@ -135,6 +135,10 @@ test-api:
 
 test-e2e:
 	@$(with_web_stack) && E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test
+
+# The phone tests in emulated iPhone and Android browsers. Needs `npx playwright install webkit chromium` once.
+test-phones:
+	@$(with_web_stack) && E2E_PHONES=1 E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test $(ARGS)
 
 # Update the README screenshot and video with fictional yards from the test stack.
 screenshot video:
