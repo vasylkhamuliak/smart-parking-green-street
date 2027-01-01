@@ -2,13 +2,14 @@ import { Body, Controller, Delete, Get, HttpCode, Module, Param, Post, Put, Req,
 import type { ParkingState } from '@spgs/shared';
 import { DatabaseModule } from '../database.ts';
 import { exactBody, readId } from '../envelope.ts';
-import { MembershipGuard, type YardRequest } from '../members/membership.guard.ts';
+import { AppAdminWrites, MembershipGuard, type YardRequest } from '../members/membership.guard.ts';
 import { MembersModule } from '../members/members.module.ts';
 import { SessionGuard, SessionsModule } from '../sessions/sessions.ts';
 import { Parking, type Caller } from './parking.service.ts';
 
 const callerOf = ({ account, yardRole, viewer }: YardRequest): Caller => ({
   userId: account.id,
+  appAdmin: account.appAdmin,
   role: yardRole,
   viewer,
 });
@@ -52,6 +53,18 @@ export class ParkingController {
   ): Promise<ParkingState> {
     exactBody(body, []);
     return this.parking.confirm(readId(id), callerOf(request), readId(markId));
+  }
+
+  @Post('parking/:markId/move')
+  @HttpCode(200)
+  @AppAdminWrites()
+  move(
+    @Param('id') id: string,
+    @Param('markId') markId: string,
+    @Body() body: unknown,
+    @Req() request: YardRequest,
+  ): Promise<ParkingState> {
+    return this.parking.move(readId(id), callerOf(request), readId(markId), body);
   }
 
   @Post('cars')

@@ -11,9 +11,13 @@ import type { AuthenticatedRequest } from '../sessions/sessions.ts';
 const ADMIN_REQUIRED = Symbol('yard admin required');
 export const YardAdmin = () => SetMetadata(ADMIN_REQUIRED, true);
 
+const APP_ADMIN_WRITES = Symbol('application administrator may write');
+/** A route that an application administrator may also use in a yard of others. The service decides who else. */
+export const AppAdminWrites = () => SetMetadata(APP_ADMIN_WRITES, true);
+
 export type YardRequest = AuthenticatedRequest & {
   yardRole: YardRole;
-  /** An application administrator who is not a member and only reads. */
+  /** An application administrator who is not a member. */
   viewer: boolean;
 };
 
@@ -35,8 +39,9 @@ export class MembershipGuard implements CanActivate {
       select: { role: true },
     });
     if (!member) {
-      // An application administrator reads any yard as its administrator does, and changes nothing.
-      if (!request.account.appAdmin || request.method !== 'GET') throw notFound();
+      // An application administrator reads any yard as its administrator does, and changes only what is marked.
+      const writes = this.reflector.get<boolean>(APP_ADMIN_WRITES, context.getHandler());
+      if (!request.account.appAdmin || (request.method !== 'GET' && !writes)) throw notFound();
       if (!(await this.database.client.yard.count({ where: { id: yardId } }))) throw notFound();
     } else if (this.reflector.get<boolean>(ADMIN_REQUIRED, context.getHandler()) && member.role !== 'ADMIN') {
       throw forbidden();

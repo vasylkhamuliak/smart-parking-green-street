@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
 import {
@@ -14,7 +15,7 @@ import {
 } from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
-import { invalid, readCar, readContact, readPark, readCarChange } from '../envelope.ts';
+import { invalid, readCar, readMove, readContact, readPark, readCarChange } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
@@ -25,12 +26,15 @@ export interface Caller {
   userId: string;
   role: YardRole;
   viewer: boolean;
+  appAdmin: boolean;
 }
 
 const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
 const limitReached = (message: string) => new RequestError(429, 'limit_reached', message);
 
 type Tx = Prisma.TransactionClient;
+
+const movesCars = ({ role, appAdmin }: Caller) => role === 'ADMIN' || appAdmin;
 
 const activeMarks = (tx: Tx, yardId: string) =>
   tx.parkingSession.findMany({
@@ -92,7 +96,8 @@ export class Parking {
     });
   }
 
-  private async read(tx: Tx, yardId: string, { userId, role, viewer }: Caller, now: number): Promise<ParkingState> {
+  private async read(tx: Tx, yardId: string, caller: Caller, now: number): Promise<ParkingState> {
+    const { userId, role, viewer } = caller;
     const { revision, yard } = await currentYard(tx, yardId);
     const rows = await activeMarks(tx, yardId);
     const cars = await tx.car.findMany({
@@ -124,6 +129,7 @@ export class Parking {
         fresh,
         canEnd: !viewer && (keeper || !fresh),
         canConfirm: !viewer && keeper,
+        canMove: movesCars(caller),
       };
     });
     const contact = { phone: membership?.user.phone ?? null, share: membership?.sharePhone ?? false };
@@ -178,6 +184,49 @@ export class Parking {
             headingDeg,
             spaceId: spaceUnder(yard, shape),
             reportedById: userId,
+            startedAt: at,
+            confirmedAt: at,
+          },
+        });
+      },
+      caller,
+    );
+  }
+
+  /** Puts a standing car elsewhere. The history keeps both places, and the mark stays with who made it. */
+  move(yardId: string, caller: Caller, markId: string, body: unknown): Promise<ParkingState> {
+    const { x, y, headingDeg } = readMove(body);
+    return this.change(
+      yardId,
+      async (tx, now) => {
+        if (!movesCars(caller)) throw forbidden();
+        const rows = await activeMarks(tx, yardId);
+        const row = rows.find((item) => item.id === markId);
+        if (!row) throw notFound();
+        const { revision, yard } = await currentYard(tx, yardId);
+        const shape = vehicleFootprint(row.car ?? CAR_SIZES.medium, { center: { x, y }, headingDeg });
+        if (!fitsYard(yard, shape)) {
+          throw new RequestError(422, 'does_not_fit', 'The car does not fit at this place');
+        }
+        const others = rows
+          .filter((other) => other.id !== markId)
+          .map((other) => ({ ...judge(other, yard, now), id: other.id, reportedById: other.reportedById }));
+        const displaced = displacedMarks(shape, others);
+        if (!displaced) throw new RequestError(409, 'space_taken', 'Another car is marked here');
+        const at = new Date(now);
+        await tx.parkingSession.updateMany({ where: { yardId, id: { in: displaced } }, data: { endedAt: at } });
+        // The standing car keeps its id, so a tap on "I left" that was already on its way still ends it.
+        // The old place is what goes to the history, as a row of its own.
+        const { car: _car, ...before } = row;
+        await tx.parkingSession.create({ data: { ...before, id: randomUUID(), endedAt: at } });
+        await tx.parkingSession.update({
+          where: { id: markId },
+          data: {
+            layoutRevision: revision,
+            x,
+            y,
+            headingDeg,
+            spaceId: spaceUnder(yard, shape),
             startedAt: at,
             confirmedAt: at,
           },

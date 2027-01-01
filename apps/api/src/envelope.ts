@@ -135,6 +135,13 @@ const CAR_LABEL_LIMIT = 40;
 const isCoordinate = (value: unknown): value is number =>
   typeof value === 'number' && Math.abs(value) <= COORDINATE_LIMIT_M;
 
+export function readMove(body: unknown): Pick<ParkRequest, 'x' | 'y' | 'headingDeg'> {
+  const { x, y, headingDeg } = exactBody(body, ['x', 'y', 'headingDeg']);
+  if (!isCoordinate(x) || !isCoordinate(y)) throw invalid('Invalid position');
+  if (typeof headingDeg !== 'number' || !(Math.abs(headingDeg) <= 360)) throw invalid('Invalid heading');
+  return { x, y, headingDeg };
+}
+
 export function readPark(body: unknown): ParkRequest {
   const { id, carId, x, y, headingDeg } = exactBody(body, ['id', 'carId', 'x', 'y', 'headingDeg']);
   if (typeof id !== 'string' || (carId !== null && typeof carId !== 'string')) throw invalid('Invalid id');

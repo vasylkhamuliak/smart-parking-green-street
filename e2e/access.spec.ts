@@ -202,7 +202,9 @@ test.describe('public pages', () => {
       await find();
       await plan.click();
       await expect(review).toHaveURL('/yards/' + yardId);
-      await expect(review.getByText(tr('Лише перегляд: двір чекає на розгляд.'))).toBeVisible();
+      await expect(
+        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна дивитися й пересувати авто.')),
+      ).toBeVisible();
       await expect(button(review, 'Поставити вручну')).toBeHidden();
       await expect(review.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
 
@@ -230,8 +232,12 @@ test.describe('public pages', () => {
       while (!(await row.isVisible())) await more.click();
 
       await review.getByRole('link', { name: 'Green Street' }).click();
-      await button(review, 'Обліковий запис').click();
-      await button(review, 'Вийти').click();
+      // The first page redraws its menu once the yard is loaded, which can close it under the pointer.
+      await expect(async () => {
+        const signOut = button(review, 'Вийти');
+        if (!(await signOut.isVisible())) await button(review, 'Обліковий запис').click();
+        await signOut.click({ timeout: 2000 });
+      }).toPass();
       await expect(review.locator('header').getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
     } finally {
       await admin.close();

@@ -134,6 +134,7 @@ export const schemas = {
     fresh: { type: 'boolean' },
     canEnd: { type: 'boolean' },
     canConfirm: { type: 'boolean' },
+    canMove: { type: 'boolean' },
   }),
   ParkingState: shape({
     now: instant,
@@ -163,6 +164,7 @@ export const schemas = {
     hours: array(ref('StatisticsHour')),
     meanSessionMinutes: { anyOf: [number, { type: 'null' }] },
   }),
+  Move: shape({ x: number, y: number, headingDeg: number }),
   Park: shape({ id: uuid, carId: { anyOf: [uuid, { type: 'null' }] }, x: number, y: number, headingDeg: number }),
   AddCar: shape(
     { label: { ...text, minLength: 1, maxLength: 40 }, size: oneOf('small', 'medium', 'large'), plate: text },

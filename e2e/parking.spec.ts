@@ -591,3 +591,58 @@ test('large space buttons work at 320px and a removed car is never proposed @pho
   await expect(button(page, 'Невідоме авто')).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.getByText('Клен')).toHaveCount(0);
 });
+
+test('a yard administrator moves a car, and the editor keeps no second set of cars @phone', async ({
+  page,
+  request,
+}) => {
+  const document = parkingYard();
+  document.snapshot = {
+    schemaVersion: 1,
+    yardId: document.yard.id,
+    vehicles: [{ id: 'plan-car', length: 4.5, width: 1.8 }],
+    positions: [{ vehicleId: 'plan-car', center: { x: 4.25, y: 3 }, headingDeg: 180 }],
+  };
+  const yard = await createViaApi(request, document);
+  await page.goto(`/yards/${yard.id}/edit`);
+  await expect(page.getByTestId(/^vehicle-/)).toHaveCount(1);
+
+  await page.goto('/yards/' + yard.id);
+  await expect(summary(page)).toBeVisible();
+  await spaces(page).first().press('Enter');
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: tr('Невідоме авто') }).click();
+  await button(page, 'Я припаркувався').click();
+  await expect(cars(page)).toHaveCount(1);
+  const before = await cars(page).getAttribute('transform');
+
+  await cars(page).press('Enter');
+  await sheet.getByRole('button', { name: tr('Пересунути') }).click();
+  await expect(cars(page)).toHaveCount(0);
+  await button(page, 'Повернути праворуч').click();
+  await button(page, 'Повернути праворуч').click();
+  await page.locator('.ghost').press('ArrowUp');
+  await button(page, 'Переставити сюди').click();
+  await expect(cars(page)).toHaveCount(1);
+  expect(await cars(page).getAttribute('transform')).not.toBe(before);
+  await page.reload();
+  await expect(cars(page)).toHaveCount(1);
+  expect(await cars(page).getAttribute('transform')).not.toBe(before);
+
+  await page.goto(`/yards/${yard.id}/edit`);
+  await expect(page.getByTestId('vertex-0')).toBeVisible();
+  await expect(page.getByTestId(/^vehicle-/)).toHaveCount(0);
+
+  // A car that leaves while it is being moved ends the move.
+  await page.goto('/yards/' + yard.id);
+  await cars(page).press('Enter');
+  await sheet.getByRole('button', { name: tr('Пересунути') }).click();
+  await expect(page.locator('.ghost')).toBeVisible();
+  const { marks } = await (await request.get(`/api/yards/${yard.id}/parking`)).json();
+  const headers = { Origin: new URL(test.info().project.use.baseURL!).origin };
+  const left = await request.post(`/api/yards/${yard.id}/parking/${marks[0].id}/leave`, { headers, data: {} });
+  expect(left.status()).toBe(200);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('.ghost')).toHaveCount(0);
+  await expect(button(page, 'Переставити сюди')).toHaveCount(0);
+});
