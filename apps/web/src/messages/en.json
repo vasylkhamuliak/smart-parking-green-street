@@ -111,7 +111,9 @@
     "does_not_fit": "The car does not fit here.",
     "limit_reached": "The limit is reached.",
     "yard_limit": "Three of your yards are already waiting for review. Wait for a decision and save again.",
-    "yard_pending": "The yard is not approved yet."
+    "yard_pending": "The yard is not approved yet.",
+    "join_wait": "The request was declined less than a day ago. Try again later.",
+    "join_limit": "Five of your requests are already waiting."
   },
   "canvas": {
     "area": "Workspace",
@@ -274,7 +276,9 @@
     "createHint": "Create an account to add your yard.",
     "createAccount": "Create an account",
     "yard_limit": "Three of your yards are already waiting for review. Wait for a decision.",
-    "yard_pending": "Invitations open once the yard is approved."
+    "yard_pending": "Invitations open once the yard is approved.",
+    "join_wait": "The request was declined less than a day ago. Try again later.",
+    "join_limit": "Five of your requests are already waiting."
   },
   "home": {
     "title": "See free spaces\nfrom home",
@@ -552,5 +556,36 @@
     "refused": "Could not get the location. Allow it in the browser or type the numbers.",
     "badPoint": "Enter both a latitude (−90 to 90) and a longitude (−180 to 180), or leave both empty.",
     "save": "Save"
+  },
+  "find": {
+    "title": "Find a yard",
+    "hint": "Only yards whose administrators turned the search on are here. The yard administrator sees your name and email.",
+    "name": "Yard name",
+    "search": "Search",
+    "empty": "Nothing found. Check the name, or ask the yard administrator for an invitation link.",
+    "ask": "Ask to join",
+    "open": "Open the yard",
+    "state": {
+      "waiting": "Your request is waiting",
+      "rejected": "Request declined. You can ask again after a day.",
+      "member": "You are already in this yard"
+    }
+  },
+  "joinRequests": {
+    "count": "Requests to join: {count}",
+    "title": "Requests to join",
+    "empty": "No requests left.",
+    "approve": "Accept",
+    "decline": "Refuse",
+    "approveOne": "Accept: {name}",
+    "declineOne": "Refuse: {name}"
+  },
+  "search": {
+    "title": "Yard search",
+    "hint": "Other people can find the yard by its name and ask to join. The coordinates are never shown.",
+    "listed": "Show the yard in the search",
+    "address": "Show the address in the search",
+    "save": "Save",
+    "pending": "The search can be turned on once the yard is approved."
   }
 }

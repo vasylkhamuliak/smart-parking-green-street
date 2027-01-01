@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CarFront, Check, FileUp, Map, Plus, X } from 'lucide-react';
+import Link from 'next/link';
+import { CarFront, Check, FileUp, Map, Plus, Search, X } from 'lucide-react';
 import { PlaceFields, noPlace, toPlace, type PlaceText } from './PlaceFields';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
 import type { Place, YardListItem, YardPage } from '@spgs/shared';
@@ -45,12 +46,17 @@ interface Actions {
 }
 export function Start({ create, upload, demo }: Actions) {
   const t = useTranslations('start');
+  const find = useTranslations('find');
   return (
     <div className="actions">
       <button className="primary" onClick={create}>
         <Plus />
         {t('create')}
       </button>
+      <Link className="public-action" href="/yards/find">
+        <Search />
+        {find('title')}
+      </Link>
       <button className="outline-btn" onClick={upload}>
         <FileUp />
         {t('import')}

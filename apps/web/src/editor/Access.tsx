@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Map as MapIcon, MapPin } from 'lucide-react';
+import { ChevronDown, Map as MapIcon, MapPin, Search } from 'lucide-react';
 import type { Account, InvitationLink } from '@spgs/shared';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialogs';
 import { PlaceDialog } from './PlaceFields';
+import { SearchDialog } from './SearchDialog';
 import { Workspace } from './Workspace';
 import { failure, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
@@ -122,6 +123,8 @@ function AccountMenu({
   const [link, setLink] = useState('');
   const [placing, setPlacing] = useState(false);
   const place = useTranslations('place');
+  const [searching, setSearching] = useState(false);
+  const search = useTranslations('search');
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<ReturnType<typeof failure> | null>(null);
   async function invite() {
@@ -202,6 +205,18 @@ function AccountMenu({
               {place('title')}
             </button>
           )}
+          {yardId && (
+            <button
+              className="outline-btn"
+              onClick={() => {
+                show(false);
+                setSearching(true);
+              }}
+            >
+              <Search />
+              {search('title')}
+            </button>
+          )}
           {link && (
             <label className="field">
               {t('inviteLink')}
@@ -220,6 +235,7 @@ function AccountMenu({
         </Dialog>
       )}
       {placing && <PlaceDialog yardId={yardId} close={() => setPlacing(false)} />}
+      {searching && <SearchDialog yardId={yardId} close={() => setSearching(false)} />}
     </>
   );
 }

@@ -76,6 +76,64 @@ test('object picker rows have distinct previews inside the dialog @phone', async
   await expect(dialog).toHaveCount(0);
 });
 
+test('a yard turned on for the search is found, and its administrator accepts a person @phone', async ({
+  page,
+  request,
+  browser,
+  baseURL,
+  viewport,
+  locale,
+  isMobile,
+  hasTouch,
+}) => {
+  const yard = await createViaApi(request, invented('Двір у пошуку'));
+  const name = yard.document.yard.name;
+  await page.goto(`/yards/${yard.id}/edit`);
+  // The menu of the editor replaces the one shown while the yard loads.
+  await expect(page.getByTestId('vertex-0')).toBeVisible();
+  await button(page, 'Обліковий запис').click();
+  await button(page, 'Пошук двору').click();
+  const listed = page.getByRole('checkbox', { name: tr('Показувати двір у пошуку') });
+  await expect(page.getByRole('checkbox', { name: tr('Показувати в пошуку адресу') })).toBeDisabled();
+  await listed.check();
+  await button(page, 'Зберегти').last().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const context = await browser.newContext({
+    baseURL: baseURL!,
+    viewport,
+    locale: locale!,
+    isMobile,
+    hasTouch,
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    const guest = await context.newPage();
+    const id = crypto.randomUUID().slice(0, 8);
+    await guest.goto('/register');
+    await fillRegistration(guest, 'Гість ' + id, `guest-${id}@example.test`, 'fictional-guest-password');
+    await button(guest, 'Створити обліковий запис').click();
+    await expect(guest).toHaveURL('/yards');
+    await guest.getByRole('link', { name: tr('Знайти двір') }).click();
+    await field(guest, 'Назва двору').fill(name);
+    await button(guest, 'Шукати').click();
+    await button(guest, 'Попроситися').click();
+    await expect(guest.getByText(tr('Запит чекає на рішення'))).toBeVisible();
+
+    await page.goto('/yards/' + yard.id);
+    await page.getByRole('button', { name: new RegExp('(Запити на приєднання|Requests to join): 1') }).click();
+    await page.getByRole('button', { name: new RegExp('^(Прийняти|Accept): Гість ' + id) }).click();
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText(tr('Запитів більше немає.'));
+
+    await button(guest, 'Шукати').click();
+    await guest.getByRole('link', { name: tr('Відкрити двір') }).click();
+    await expect(guest).toHaveURL('/yards/' + yard.id);
+    await expect(guest.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('public pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

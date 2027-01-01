@@ -24,6 +24,8 @@ export const failure = (error: unknown) => {
     case 'forbidden':
     case 'yard_limit':
     case 'yard_pending':
+    case 'join_wait':
+    case 'join_limit':
       return code;
     default:
       return 'internal';

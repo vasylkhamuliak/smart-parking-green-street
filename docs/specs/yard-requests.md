@@ -69,10 +69,10 @@ Two pull requests: first creating, review, address and point; then the search an
 
 ## Acceptance
 
-- [ ] API tests: review states and limits, join requests, two-yard isolation, read-only access of the application
+- [x] API tests: review states and limits, join requests, two-yard isolation, read-only access of the application
       administrator, hidden address, refused decisions, migration of existing yards
-- [ ] Browser tests: create and review a yard, ask to join and approve, both languages and themes, phone width
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] Browser tests: create and review a yard, ask to join and approve, both languages and themes, phone width
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
 
