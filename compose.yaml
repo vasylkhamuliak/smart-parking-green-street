@@ -40,6 +40,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-spgs}:${POSTGRES_PASSWORD:-spgs-local}@db:5432/${POSTGRES_DB:-spgs}
       PORT: '3001'
       SPGS_PORT: ${SPGS_PORT:-3080}
+      SPGS_COOKIE_SUFFIX: ${SPGS_COOKIE_SUFFIX:-}
       SPGS_ANALYTICS_URL: http://analytics:8000
       # Lets `make seed` add fictional data. No other environment sets it.
       SPGS_SEED: allowed

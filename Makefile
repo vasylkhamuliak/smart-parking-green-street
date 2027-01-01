@@ -140,3 +140,14 @@ preview:
 preview-up:
 	$(COMPOSE) --profile preview up --build --wait preview
 	@echo "http://localhost:3081"
+
+# A separate stack for a Git worktree, see docs/ai/workflow.md. `copy=1` copies the main database.
+.PHONY: wt-up wt-stop wt-down
+wt-up:
+	@node scripts/worktree.mjs up $(if $(copy),--copy) $(if $(force),--force)
+
+wt-stop:
+	@node scripts/worktree.mjs stop
+
+wt-down:
+	@node scripts/worktree.mjs down
