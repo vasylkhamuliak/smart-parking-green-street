@@ -22,6 +22,7 @@ if [ -n "$FAKE_FAIL" ]; then
 fi
 case "$*" in
   "compose ls"*) echo "\${FAKE_STACKS:-[]}" ;;
+  "compose config"*) echo "$FAKE_CONFIG" ;;
   "volume ls"*) echo "$FAKE_VOLUME" ;;
 esac
 `;
@@ -41,7 +42,7 @@ mkdirSync(join(base, 'bin'));
 writeFileSync(join(base, 'bin', 'docker'), FAKE_DOCKER);
 chmodSync(join(base, 'bin', 'docker'), 0o755);
 mkdirSync(join(main, 'scripts'), { recursive: true });
-for (const file of ['Makefile', 'compose.yaml', 'scripts/worktree.mjs']) {
+for (const file of ['Makefile', 'compose.yaml', 'scripts/worktree.mjs', 'scripts/database-backup.mjs']) {
   copyFileSync(join(source, file), join(main, file));
 }
 git('init', '-q');
@@ -64,6 +65,9 @@ const guarded = [
   'migrate-status',
   'seed',
   'preview-up',
+  'db-backup',
+  'db-verify',
+  'db-restore',
 ];
 
 test('in a worktree without its own stack no Make target reaches the main stack', () => {
@@ -149,4 +153,23 @@ test('starts at the same moment run one after another and take different ports',
     .map((line) => /-p (spgs-wt-[a-z]+)/.exec(line)?.[1])
     .filter(Boolean);
   assert.equal(projects.filter((name, index) => name !== projects[index - 1]).length, 2);
+});
+
+test('the values of the backup targets reach the script as they are and never run', () => {
+  const proof = join(base, 'proof');
+  for (const text of [`"; touch ${proof}; "`, `\`touch ${proof}\``, `$(shell touch ${proof})`, `$$(touch ${proof})`]) {
+    for (const args of [
+      ['db-verify', `file=${text}`],
+      ['db-restore', `file=${text}`, `confirm=${text}`],
+    ]) {
+      assert.notEqual(exec('make', args, main).status, 0);
+      assert.equal(existsSync(proof), false, args.join(' '));
+    }
+  }
+});
+
+test('a quoted backup name arrives unchanged', () => {
+  const stacks = { FAKE_CONFIG: '{"name":"spgs","services":{"db":{"image":"postgres:test"}}}' };
+  const result = exec('make', ['db-verify', 'file=a"b\'$(x).dump'], main, stacks);
+  assert.match(result.stderr, /a"b'\$\(x\)\.dump/);
 });
