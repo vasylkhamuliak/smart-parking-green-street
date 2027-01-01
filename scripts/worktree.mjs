@@ -2,7 +2,7 @@
 // Usage: node scripts/worktree.mjs up [--copy] [--force] | stop | down
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,13 +152,14 @@ function create(compose, name, copy) {
   }
 }
 
-/** `.env` may be a link to the file of the main checkout, which must never be changed from here. */
+/**
+ * `.env` may be a link to the file of the main checkout, which must never be changed from here. A rename replaces the
+ * link itself and does not follow it, and a killed run leaves no half of a file.
+ */
 function writeEnv(root, values) {
-  const file = join(root, '.env');
-  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new Error('.env is a link. Replace it with a file of its own for this worktree.');
-  }
-  writeFileSync(file, mergeEnv(readEnv(root), values));
+  const draft = join(root, `.env.${process.pid}`);
+  writeFileSync(draft, mergeEnv(readEnv(root), values));
+  renameSync(draft, join(root, '.env'));
 }
 
 async function up(root, name, { copy, force }) {

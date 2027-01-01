@@ -1,7 +1,7 @@
 // The script and the Make targets in a throwaway repository, with a `docker` that only records its calls.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -118,11 +118,12 @@ test('a database left by an interrupted start is replaced, a finished one is kep
   assert.doesNotMatch(dotEnv(), /PENDING/);
 });
 
-test('a linked .env is not written through', () => {
+test('a linked .env becomes a file of its own and the main one is not changed', () => {
   writeFileSync(join(main, '.env'), 'SPGS_PORT=3080\n');
   symlinkSync(join(main, '.env'), join(task, '.env'));
-  assert.notEqual(wt(['up']).status, 0);
+  assert.equal(wt(['up']).status, 0);
   assert.equal(readFileSync(join(main, '.env'), 'utf8'), 'SPGS_PORT=3080\n');
+  assert.equal(lstatSync(join(task, '.env')).isSymbolicLink(), false);
 });
 
 test('only 1 forces a rollback', () => {
