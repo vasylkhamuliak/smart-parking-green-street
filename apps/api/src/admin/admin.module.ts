@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { AdminSummary, AdminUserPage, YardReview, YardReviewPage } from '@spgs/shared';
 import { DatabaseModule } from '../database.ts';
 import { readId } from '../envelope.ts';
@@ -23,6 +23,12 @@ export class AdminController {
   @Get('users')
   users(@Query() query: unknown): Promise<AdminUserPage> {
     return this.admin.users(query);
+  }
+
+  @Delete('yards/:id')
+  @HttpCode(204)
+  remove(@Param('id') id: string): Promise<void> {
+    return this.admin.remove(readId(id));
   }
 
   @Put('yards/:id')

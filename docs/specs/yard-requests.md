@@ -1,6 +1,6 @@
 # Yard requests: creating and joining
 
-Status: agreed
+Status: agreed, point 10 replaced by [all yards in administration](admin-yards.md)
 Date: 2027-01-01
 
 ## Problem

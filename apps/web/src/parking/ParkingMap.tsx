@@ -216,7 +216,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const other = () => draft && open({ kind: 'park', draft });
   const ghost = placed ? { ...placed, blocked } : null;
   /** A tap on free ground chooses that point. */
-  // An application administrator who is not a member looks and changes nothing.
+  // An application administrator who is not a member parks nothing here.
   const viewer = yard.viewer;
   const ground = !!moving || (!viewer && (placing || !!offer.car));
   const pick = (target: Target) => {
@@ -615,7 +615,7 @@ function Frame({
             <span>{status('demo')}</span>
           </span>
         )}
-        {yard?.role === 'ADMIN' && !yard.viewer && edit && (
+        {yard?.role === 'ADMIN' && edit && (
           <Link className="access-link" href={edit} aria-label={t('edit')} title={t('edit')}>
             <Pencil className="lucide" />
           </Link>

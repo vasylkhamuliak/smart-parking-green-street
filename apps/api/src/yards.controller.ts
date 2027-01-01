@@ -13,7 +13,7 @@ import type {
 } from '@spgs/shared';
 import { readId, readYardPage } from './envelope.ts';
 import { Join } from './join.service.ts';
-import { AppAdminWrites, MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
+import { MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
 import { Members } from './members/members.service.ts';
 import { SessionGuard } from './sessions/sessions.ts';
 import type { AuthenticatedRequest } from './sessions/sessions.ts';
@@ -59,7 +59,6 @@ export class YardsController {
   @Get(':id/join-requests')
   @UseGuards(MembershipGuard)
   @YardAdmin()
-  @AppAdminWrites()
   waiting(@Param('id') id: string, @Query() query: unknown): Promise<JoinRequestPage> {
     return this.join.waiting(readId(id), query);
   }
@@ -68,7 +67,6 @@ export class YardsController {
   @HttpCode(204)
   @UseGuards(MembershipGuard)
   @YardAdmin()
-  @AppAdminWrites()
   decide(
     @Param('id') id: string,
     @Param('userId') userId: string,

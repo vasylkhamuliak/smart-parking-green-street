@@ -48,7 +48,7 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
-  const readOnly = guest || source.stored?.role === 'RESIDENT' || !!source.stored?.viewer;
+  const readOnly = guest || source.stored?.role === 'RESIDENT';
   const [review, setReview] = useState(source.stored?.review);
   const drawingTool = tool !== 'select' && tool !== 'pan';
   const canvas = useRef<Controls>(null);

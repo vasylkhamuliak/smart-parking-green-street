@@ -126,6 +126,7 @@ export interface YardReview extends Place {
   id: string;
   name: string;
   status: ReviewState;
+  members: number;
   /** null when the account that created the yard is gone. */
   creator: { name: string; username: string } | null;
   requestedAt: string | null;

@@ -151,10 +151,12 @@ export function readSearch(body: unknown): YardSearch {
   return { listed, address };
 }
 
-export function readReviewPage(query: unknown): { status: ReviewState; limit: number; after?: string } {
+export function readReviewPage(query: unknown): { status: ReviewState | 'ALL'; limit: number; after?: string } {
   const { query: fields, ...page } = readCursor(query, ['status', 'limit', 'after']);
   const { status = 'PENDING' } = fields;
-  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');
+  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED' && status !== 'ALL') {
+    throw invalid('Invalid status');
+  }
   return { status, ...page };
 }
 

@@ -332,7 +332,8 @@
     "section": {
       "overview": "Overview",
       "requests": "Requests",
-      "users": "Users"
+      "users": "Users",
+      "yards": "Yards"
     },
     "waiting": "Waiting: {count}",
     "waitingHint": "New yards to look at",
@@ -346,7 +347,17 @@
     },
     "usersFailed": "Could not load the users. Try again.",
     "appAdmin": "Administrator",
-    "openPlan": "See the plan"
+    "openPlan": "See the plan",
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "members": "{count, plural, one {# member} other {# members}}",
+    "noYards": "There are no yards yet.",
+    "yardsFailed": "Could not load the yards. Try again.",
+    "deleteTitle": "Delete the yard “{name}”?",
+    "deleteWarning": "The plan, cars, marks and their history, members, invitations and requests go with the yard. Accounts stay. This cannot be undone.",
+    "deleteForever": "Delete for good",
+    "deleted": "“{name}”: deleted."
   },
   "parking": {
     "title": "Parking",
@@ -535,9 +546,9 @@
     "APPROVED": "The yard is approved.",
     "resubmit": "Send again",
     "viewer": {
-      "PENDING": "The yard is waiting for review. You are not a member: you can look and move cars.",
-      "REJECTED": "The yard was declined. You are not a member: you can look and move cars.",
-      "APPROVED": "You are not a member of this yard: you can look and move cars."
+      "PENDING": "This yard is waiting for review. You are not a member: you can edit the yard and move cars.",
+      "REJECTED": "This yard was declined. You are not a member: you can edit the yard and move cars.",
+      "APPROVED": "You are not a member of this yard: you can edit the yard and move cars."
     },
     "badge": {
       "PENDING": "Waiting for review",

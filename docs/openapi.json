@@ -3394,7 +3394,7 @@
             "in": "query",
             "name": "status",
             "schema": {
-              "enum": ["PENDING", "APPROVED", "REJECTED"]
+              "enum": ["PENDING", "APPROVED", "REJECTED", "ALL"]
             }
           },
           {
@@ -3727,6 +3727,133 @@
       }
     },
     "/admin/yards/{id}": {
+      "delete": {
+        "operationId": "admin_remove",
+        "tags": ["admin"],
+        "summary": "Delete a yard with everything in it, as an application administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a yard with everything in it, as an application administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HTTP 400",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "HTTP 404",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "operationId": "admin_decide",
         "tags": ["admin"],
@@ -7594,6 +7721,9 @@
             "type": "string",
             "enum": ["PENDING", "APPROVED", "REJECTED"]
           },
+          "members": {
+            "type": "integer"
+          },
           "creator": {
             "anyOf": [
               {
@@ -7672,7 +7802,7 @@
             ]
           }
         },
-        "required": ["id", "name", "status", "creator", "requestedAt", "decidedAt", "address", "point"],
+        "required": ["id", "name", "status", "members", "creator", "requestedAt", "decidedAt", "address", "point"],
         "additionalProperties": false
       },
       "YardReviewPage": {

@@ -41,6 +41,11 @@ const operations = {
       summary: 'List yards by review state as an application administrator',
       errors: [400, 403],
     },
+    remove: {
+      auth: true,
+      summary: 'Delete a yard with everything in it, as an application administrator',
+      errors: [400, 403, 404],
+    },
     decide: {
       auth: true,
       body: 'Decision',
@@ -263,7 +268,7 @@ for (const [tag, controller] of Object.entries({
         schema: { type: 'string', format: 'uri' },
       });
     if (tag === 'admin' && operation === 'list')
-      parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED'] } });
+      parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED', 'ALL'] } });
     if (tag === 'statistics')
       parameters.push({ in: 'query', name: 'day', required: true, schema: { type: 'string', format: 'date' } });
     if (operation === 'directory')

@@ -189,6 +189,7 @@ export const schemas = {
     id: uuid,
     name: text,
     status: review,
+    members: integer,
     creator: orNull(shape({ username: text, name: text })),
     requestedAt: orNull(instant),
     decidedAt: orNull(instant),

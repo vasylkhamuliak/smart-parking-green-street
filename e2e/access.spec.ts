@@ -134,6 +134,23 @@ test('a yard turned on for the search is found, and its administrator accepts a 
   }
 });
 
+test('an application administrator sees every yard and deletes one @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, invented('Двір на видалення'));
+  const name = yard.document.yard.name;
+  await page.goto('/admin/yards');
+  const remove = page.getByRole('button', { name: tr('Видалити') + ': ' + name, exact: true });
+  const more = button(page, 'Показати більше');
+  // Other tests leave yards behind, so the row can be on a later page.
+  await expect(remove.or(more).first()).toBeVisible();
+  while (!(await remove.isVisible())) await more.click();
+  await expect(page.getByRole('link', { name: tr('Редагувати') + ': ' + name, exact: true })).toBeVisible();
+  await remove.click();
+  await button(page, 'Видалити назавжди').click();
+  await expect(page.getByRole('status').filter({ hasText: name })).toBeVisible();
+  await expect(remove).toHaveCount(0);
+  expect((await request.get('/api/yards/' + yard.id)).status()).toBe(404);
+});
+
 test.describe('public pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -261,10 +278,13 @@ test.describe('public pages', () => {
       await plan.click();
       await expect(review).toHaveURL('/yards/' + yardId);
       await expect(
-        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна дивитися й пересувати авто.')),
+        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна редагувати двір і пересувати авто.')),
       ).toBeVisible();
       await expect(button(review, 'Поставити вручну')).toBeHidden();
-      await expect(review.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
+      // The plan of a yard of others is open to change.
+      await review.getByRole('link', { name: tr('Редагувати план') }).click();
+      await expect(review.getByTestId('vertex-0')).toBeVisible();
+      await expect(button(review, 'Проїзди')).toBeVisible();
 
       await review.goto('/admin/requests');
       await find();

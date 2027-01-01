@@ -786,32 +786,72 @@ describe('accounts and the review of yards', () => {
     assert.equal((await waiting()).pending, 0);
   });
 
-  test('an application administrator reads any yard and changes nothing there', async () => {
+  test('an application administrator administers any yard, and parks only where it lives', async () => {
     const { cookie } = await register('fictional-owner');
     const yard = await made(cookie);
     const path = '/yards/' + yard.id;
     const read = await send('GET', path, undefined, appAdminCookie);
     assert.partialDeepStrictEqual(await read.json(), { id: yard.id, role: 'ADMIN', viewer: true });
-    for (const part of ['/parking', '/scene', '/photo']) {
+    for (const part of ['/parking', '/scene', '/photo', '/search', '/join-requests']) {
       assert.equal((await send('GET', path + part, undefined, appAdminCookie)).status, 200, part);
     }
     assert.equal((await send('GET', '/yards/' + MISSING, undefined, appAdminCookie)).status, 404);
     for (const [method, part, body] of [
-      ['PUT', '', { revision: 1, document: yard.document }],
-      ['PUT', '/place', { address: null, point: null }],
-      ['POST', '/review', {}],
-      ['POST', '/invitations', {}],
       ['POST', '/cars', { label: 'x', size: 'small' }],
       ['PUT', '/contact', { phone: null, share: false }],
+      ['POST', '/parking', { id: randomUUID(), carId: null, x: 1, y: 1, headingDeg: 0 }],
     ] as const) {
       assert.equal((await send(method, path + part, body, appAdminCookie)).status, 404, method + part);
     }
+    const saved = await send('PUT', path, { revision: 1, document: yard.document }, appAdminCookie);
+    assert.partialDeepStrictEqual(await saved.json(), { revision: 2, role: 'ADMIN' });
+    const place = { address: 'Fictional street 2', point: null };
+    assert.equal((await send('PUT', path + '/place', place, appAdminCookie)).status, 200);
+    assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
+    assert.equal((await send('PUT', path + '/search', { listed: true, address: true }, appAdminCookie)).status, 200);
+    assert.equal((await send('POST', path + '/invitations', {}, appAdminCookie)).status, 201);
     // The creator of one yard sees nothing of another.
     const other = await register('fictional-stranger');
     assert.equal((await send('GET', path, undefined, other.cookie)).status, 404);
-    assert.equal((await send('PUT', path + '/place', { address: null, point: null }, other.cookie)).status, 404);
+    assert.equal((await send('PUT', path + '/place', place, other.cookie)).status, 404);
     const listed = await send('GET', '/yards', undefined, appAdminCookie);
     assert.ok(!((await listed.json()) as YardPage).items.some((item) => item.id === yard.id));
+  });
+
+  test('only an application administrator deletes a yard, with everything in it', async () => {
+    const owner = await register('fictional-deleted');
+    const kept = await made(owner.cookie);
+    const response = await send('POST', '/yards', { document: fixture('demo') }, owner.cookie);
+    const yard = (await response.json()) as StoredYard;
+    assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
+    const path = `/yards/${yard.id}`;
+    await send('POST', path + '/invitations', {}, owner.cookie);
+    const added = await send('POST', path + '/cars', { label: 'Fictional', size: 'small' }, owner.cookie);
+    const [car] = ((await added.json()) as ParkingState).cars;
+    const parked = await send(
+      'POST',
+      path + '/parking',
+      { id: randomUUID(), carId: car!.id, x: 4.25, y: 3, headingDeg: 180 },
+      owner.cookie,
+    );
+    assert.equal(parked.status, 200, await parked.clone().text());
+
+    const remove = (id: string, who: string) => send('DELETE', '/admin/yards/' + id, undefined, who);
+    assert.equal((await remove(yard.id, '')).status, 401);
+    assert.equal((await remove(yard.id, owner.cookie)).status, 403);
+    assert.equal((await remove(yard.id, appAdminCookie)).status, 204);
+    assert.equal((await remove(yard.id, appAdminCookie)).status, 404);
+    assert.equal((await send('GET', path, undefined, owner.cookie)).status, 404);
+    for (const table of ['memberships', 'layout_versions', 'cars', 'parking_sessions', 'invitations']) {
+      const { rows } = await db.query(`SELECT count(*)::int AS n FROM ${table} WHERE yard_id = $1`, [yard.id]);
+      assert.equal(rows[0].n, 0, table);
+    }
+    assert.equal((await send('GET', '/yards/' + kept.id, undefined, owner.cookie)).status, 200);
+    const all = await waiting('ALL');
+    assert.deepEqual(
+      all.items.map((item) => [item.id, item.members]),
+      [[kept.id, 1]],
+    );
   });
 
   test('only a yard or an application administrator moves a car', async () => {
@@ -918,7 +958,6 @@ describe('accounts and the review of yards', () => {
 
       const search = `/yards/${shown.id}/search`;
       assert.equal((await send('PUT', search, { listed: true, address: true }, cookie)).status, 404);
-      assert.equal((await send('PUT', search, { listed: true, address: true }, appAdminCookie)).status, 404);
       assert.equal((await send('PUT', search, { listed: 'yes', address: true }, shown.owner.cookie)).status, 400);
       assert.equal((await send('PUT', search, { listed: true, address: true }, shown.owner.cookie)).status, 200);
       assert.deepEqual((await found(cookie, fragment)).items[0]?.address, 'Fictional street 1');
