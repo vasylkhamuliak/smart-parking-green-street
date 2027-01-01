@@ -71,6 +71,7 @@ graph LR
 | Internal details in an error | One filter returns codes only. Logs have the error name, not the document | `api.test.ts` |
 | A vulnerable dependency or image | `npm audit`, CodeQL and an image scan in CI, on every change and weekly | `.github/workflows/security.yml` |
 | Real data in Git or a test | `private-yard/` is ignored by Git and Docker. Tests run only on a marked test stack | `.dockerignore`, `e2e/test-stack.ts` |
+| Real data leaks through a database backup | Backups are outside the repository with owner-only permissions. Only row counts are printed | `scripts/database-backup.test.mjs` |
 
 ## Known gaps
 

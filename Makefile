@@ -124,6 +124,21 @@ app-admin:
 seed:
 	$(COMPOSE) exec -T -e SPGS_SEED_PASSWORD="$(PASSWORD)" api node dist/src/members/seed.js
 
+# Backups go to ~/spgs-backups/<project>, outside every checkout. They hold real data: never commit or send them.
+.PHONY: db-backup db-verify db-restore
+db-backup db-verify db-restore: own-stack
+
+db-backup:
+	@node scripts/database-backup.mjs backup
+
+# Restores the latest backup, or `file=`, into a throwaway database. The working one is not touched.
+db-verify:
+	@node scripts/database-backup.mjs verify "$(file)"
+
+# Replaces the working database after saving it: make db-restore file=<backup> confirm=<project>
+db-restore:
+	@node scripts/database-backup.mjs restore "$(file)" --confirm "$(confirm)"
+
 .PHONY: test-all test-api test-e2e test-phones screenshot video docker-check
 # Both stacks at once. Each run is its own project, so they share nothing.
 test-all:

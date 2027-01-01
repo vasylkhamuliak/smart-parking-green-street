@@ -64,6 +64,9 @@ const guarded = [
   'migrate-status',
   'seed',
   'preview-up',
+  'db-backup',
+  'db-verify',
+  'db-restore',
 ];
 
 test('in a worktree without its own stack no Make target reaches the main stack', () => {
