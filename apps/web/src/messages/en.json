@@ -107,10 +107,11 @@
     "account_conflict": "This account already exists. Sign in.",
     "invalid_invitation": "This invitation has expired or has already been used. Ask for a new link.",
     "rate_limited": "Too many attempts. Try again in a minute.",
-    "approval_required": "You can create yards after an administrator approves your request.",
     "space_taken": "The place is already taken.",
     "does_not_fit": "The car does not fit here.",
-    "limit_reached": "The limit is reached."
+    "limit_reached": "The limit is reached.",
+    "yard_limit": "Three of your yards are already waiting for review. Wait for a decision and save again.",
+    "yard_pending": "The yard is not approved yet."
   },
   "canvas": {
     "area": "Workspace",
@@ -262,17 +263,18 @@
     "invitation": "Invitation link",
     "badLink": "Paste the full invitation link.",
     "joinAs": "Join as {username}.",
-    "requestHint": "You can create yards once your request is approved.",
-    "request": "Send a request",
     "haveInvite": "I have an invitation",
     "noInvite": "Register without an invitation",
     "signedIn": "You are signed in as {username}.",
-    "approval_required": "You can create yards after an administrator approves your request.",
     "adminLink": "Admin",
     "roleAdmin": "Administrator",
     "roleUser": "User",
     "showPassword": "Show password",
-    "minPassword": "At least 10 characters"
+    "minPassword": "At least 10 characters",
+    "createHint": "Create an account to add your yard.",
+    "createAccount": "Create an account",
+    "yard_limit": "Three of your yards are already waiting for review. Wait for a decision.",
+    "yard_pending": "Invitations open once the yard is approved."
   },
   "home": {
     "title": "See free spaces\nfrom home",
@@ -296,24 +298,8 @@
     "closeup": "White car in the parking area",
     "brand": "Smart Parking Green Street"
   },
-  "approval": {
-    "NONE": {
-      "title": "Creating yards needs approval",
-      "text": "Send a request and an application administrator will review it."
-    },
-    "PENDING": {
-      "title": "Your request is waiting for approval",
-      "text": "Once approved, you can create yards. Reload the page to check."
-    },
-    "REJECTED": {
-      "title": "Your request was declined",
-      "text": "You cannot create yards. Yards you already have access to work as before."
-    },
-    "send": "Send a request",
-    "demo": "Open the demo"
-  },
   "admin": {
-    "title": "Requests to create yards",
+    "title": "Yard requests",
     "filter": "Request state",
     "tab": {
       "PENDING": "Waiting",
@@ -321,18 +307,17 @@
       "REJECTED": "Declined"
     },
     "empty": {
-      "PENDING": "No new requests.",
-      "APPROVED": "No approved accounts yet.",
-      "REJECTED": "No declined requests."
+      "PENDING": "No new yards to review.",
+      "APPROVED": "No approved yards yet.",
+      "REJECTED": "No declined yards."
     },
     "action": {
       "APPROVED": "Approve",
       "REJECTED": "Decline"
     },
-    "withdraw": "Withdraw",
     "done": {
-      "APPROVED": "{username}: approved.",
-      "REJECTED": "{username}: declined."
+      "APPROVED": "“{name}”: approved.",
+      "REJECTED": "“{name}”: declined."
     },
     "requested": "Sent {date}",
     "decided": "Decided {date}",
@@ -346,23 +331,18 @@
       "users": "Users"
     },
     "waiting": "Waiting: {count}",
-    "waitingHint": "Requests for the right to create yards",
+    "waitingHint": "New yards to look at",
     "all": "All requests",
     "queue": "Awaiting a decision",
     "state": "State",
     "count": {
       "accounts": "Accounts",
-      "approved": "May create yards",
-      "rejected": "Declined"
+      "approved": "Approved yards",
+      "rejected": "Declined yards"
     },
-    "access": {
-      "ADMIN": "Administrator",
-      "NONE": "No request",
-      "PENDING": "Waiting",
-      "APPROVED": "Creates yards",
-      "REJECTED": "Declined"
-    },
-    "usersFailed": "Could not load the users. Try again."
+    "usersFailed": "Could not load the users. Try again.",
+    "appAdmin": "Administrator",
+    "openPlan": "See the plan"
   },
   "parking": {
     "title": "Parking",
@@ -541,5 +521,33 @@
     "cancel": "Discard",
     "preview": "Previewing the new look. Open 3D.",
     "keep": "Keep this look"
+  },
+  "review": {
+    "PENDING": "The yard is waiting for review. You can draw the plan; invitations open after approval.",
+    "REJECTED": "The yard was declined. Change the plan and send it again.",
+    "APPROVED": "The yard is approved.",
+    "resubmit": "Send again",
+    "viewer": {
+      "PENDING": "View only: the yard is waiting for review.",
+      "REJECTED": "View only: the yard was declined.",
+      "APPROVED": "View only: you are not a member of this yard."
+    },
+    "badge": {
+      "PENDING": "Waiting for review",
+      "REJECTED": "Declined"
+    }
+  },
+  "place": {
+    "title": "Address and location",
+    "optional": "Address and location (optional)",
+    "privacy": "Members of the yard and the application administrator see them.",
+    "address": "Address",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "locate": "My location",
+    "locating": "Locating…",
+    "refused": "Could not get the location. Allow it in the browser or type the numbers.",
+    "badPoint": "Enter both a latitude (−90 to 90) and a longitude (−180 to 180), or leave both empty.",
+    "save": "Save"
   }
 }

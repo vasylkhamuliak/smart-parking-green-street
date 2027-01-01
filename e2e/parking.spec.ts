@@ -194,7 +194,10 @@ test('yard switch retries, wraps long names and continues from the cursor @phone
     }
     const more = new URL(route.request().url()).searchParams.get('after') === 'next';
     return route.fulfill({
-      json: { items: [{ id: more ? 'second' : 'first', name: more ? 'Сад' : name }], nextAfter: more ? null : 'next' },
+      json: {
+        items: [{ id: more ? 'second' : 'first', name: more ? 'Сад' : name, review: 'APPROVED' }],
+        nextAfter: more ? null : 'next',
+      },
     });
   });
   await button(page, 'Двори').click();
@@ -202,7 +205,7 @@ test('yard switch retries, wraps long names and continues from the cursor @phone
   await expect(dialog.getByRole('alert')).toBeVisible();
   await button(page, 'Спробувати ще раз').click();
   await button(page, 'Показати більше дворів').click();
-  await expect(dialog.getByRole('link')).toHaveText([name, 'Сад']);
+  await expect(dialog.getByRole('list').getByRole('link')).toHaveText([name, 'Сад']);
   expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 

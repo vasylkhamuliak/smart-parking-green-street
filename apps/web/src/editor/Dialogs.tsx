@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CarFront, Check, FileUp, Map, Plus, X } from 'lucide-react';
+import { PlaceFields, noPlace, toPlace, type PlaceText } from './PlaceFields';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
-import type { YardListItem, YardPage } from '@spgs/shared';
+import type { Place, YardListItem, YardPage } from '@spgs/shared';
 import { parseNumber } from './view';
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const t = useTranslations('app');
@@ -101,10 +102,8 @@ export function Yards({
   open,
   id,
   close,
-  blocked,
   ...actions
 }: Actions & {
-  blocked: ReactNode;
   open: (id: string) => void;
   id: string;
   close: () => void;
@@ -115,7 +114,7 @@ export function Yards({
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return (
     <Dialog title={t('yards.title')} close={close}>
-      {blocked ?? <Start {...actions} />}
+      <Start {...actions} />
       <div className="object-list">
         {error ? (
           <p role="alert">{t('yards.failed')}</p>
@@ -127,7 +126,10 @@ export function Yards({
               <Map />
               <span>
                 {y.name}
-                <small>{t('yards.saved', { date: date.format(new Date(y.updatedAt)) })}</small>
+                <small>
+                  {y.review !== 'APPROVED' && t(`review.badge.${y.review}`) + ' · '}
+                  {t('yards.saved', { date: date.format(new Date(y.updatedAt)) })}
+                </small>
               </span>
               {y.id === id && <Check />}
             </button>
@@ -142,11 +144,22 @@ export function Yards({
     </Dialog>
   );
 }
-export function NewYard({ name, start, close }: { name: string; start: (d: YardDocument) => void; close: () => void }) {
+export function NewYard({
+  name,
+  start,
+  close,
+}: {
+  name: string;
+  /** The place goes with the first save of the plan. */
+  start: (d: YardDocument, place: Place) => void;
+  close: () => void;
+}) {
   const t = useTranslations('newYard');
   const locale = useLocale();
   const [rect, set] = useState(false);
-  const [error, fail] = useState<'noName' | 'badSize' | null>(null);
+  const [error, fail] = useState<'noName' | 'badSize' | 'badPoint' | null>(null);
+  const [placeText, changePlace] = useState<PlaceText>(noPlace);
+  const where = useTranslations('place');
   return (
     <Dialog title={t('title')} close={close}>
       <form
@@ -158,9 +171,10 @@ export function NewYard({ name, start, close }: { name: string; start: (d: YardD
             h = parseNumber(String(data.get('depth')), locale);
           if (!name) return fail('noName');
           if (rect && (!w || !h || Math.min(w, h) <= 0 || Math.max(w, h) > 1e6)) return fail('badSize');
-          start({
-            yard: createYard(crypto.randomUUID(), name, rect ? rectangle({ x: w! / 2, y: h! / 2 }, w!, h!) : []),
-          });
+          const place = toPlace(placeText, locale);
+          if (!place) return fail('badPoint');
+          const vertices = rect ? rectangle({ x: w! / 2, y: h! / 2 }, w!, h!) : [];
+          start({ yard: createYard(crypto.randomUUID(), name, vertices) }, place);
         }}
       >
         <label className="field">
@@ -187,7 +201,12 @@ export function NewYard({ name, start, close }: { name: string; start: (d: YardD
             </label>
           </div>
         )}
-        {error && <p role="alert">{t(error)}</p>}
+        <details>
+          <summary>{where('optional')}</summary>
+          <p>{where('privacy')}</p>
+          <PlaceFields value={placeText} change={changePlace} />
+        </details>
+        {error && <p role="alert">{error === 'badPoint' ? where('badPoint') : t(error)}</p>}
         <button className="primary">{t(rect ? 'submitRectangle' : 'submitPoints')}</button>
       </form>
     </Dialog>

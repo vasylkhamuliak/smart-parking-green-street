@@ -8,6 +8,7 @@ Reviewed: 2027-01-01, release R1 (one-tap parking). Update it at the end of ever
 | --- | --- |
 | Yard plans | A real plan shows entrances, fences and a real address |
 | Yard scene and underlay photo | A top-down photo of a real yard shows its address, neighbours and parked cars |
+| Address and point of a yard | They tell where the residents live. Members of the yard and the application administrator see them; they are not logged and not part of statistics |
 | Cars and their positions | With license plates, contacts or history they would show when a resident is away |
 | Parking history | Even counts can identify a resident in a small yard or at a single space |
 | Correctness of the plan | A silent change could send a driver into a closed exit |
@@ -78,9 +79,11 @@ The browser keeps the last place of each car and the last visited yard in `local
 | A tap in the 3D view parks somewhere unintended | A tap only chooses a target by the same rules as the plan. A button confirms, and the server checks the place | `tap3d.test.ts`, `e2e/scene.spec.ts` |
 | A device in the home network uses the phone mode | Data still needs sign-in. Caddy answers 404 for the tools of the development server. The certificate fits one name, and the key of its authority is deleted | `api.test.ts` for origin and cookie, `phone-entry.docker.mjs` for Caddy and the certificate |
 | The phone entry stays open after the work | `phone-down`, `down`, `wt-stop` and `wt-down` stop it, and it does not restart by itself. The last two miss it after the worktree was moved, see the gaps | `worktree.stack.test.mjs` |
-| Anyone registers and creates yards | A new account waits for an application administrator. The API checks the approval on every creation | `api.test.ts` |
-| An ordinary account or yard administrator decides requests | Administration routes need the application role, which only the operator command grants. It gives no yard access | `api.test.ts` |
-| Registration fills the database | The shared authentication rate limit and at most 100 waiting requests | `api.test.ts` |
+| Anyone registers and creates yards | A new yard waits for an application administrator and cannot invite until approved. One account has at most 3 waiting yards, all accounts 100 | `api.test.ts` |
+| The application administrator changes a yard of others | A non-member administrator passes only reading requests. Marks, cars, plan, place and invitations answer 404 | `api.test.ts` |
+| A page reads the location of the visitor | `Permissions-Policy` allows geolocation only to our origin, and the application asks only after a tap on “My location” | `e2e/access.spec.ts` |
+| An ordinary account or yard administrator decides requests | Administration routes need the application role, which only the operator command grants. It gives read access to every yard and no write access | `api.test.ts` |
+| Registration fills the database | The shared authentication rate limit only | `api.test.ts` |
 | Internal details in an error | One filter returns codes only. Logs have the error name, not the document | `api.test.ts` |
 | A vulnerable dependency or image | `npm audit`, CodeQL and an image scan in CI, on every change and weekly | `.github/workflows/security.yml` |
 | Real data in Git or a test | `private-yard/` is ignored by Git and Docker. Tests run only on a marked test stack | `.dockerignore`, `e2e/test-stack.ts` |
@@ -90,7 +93,7 @@ The browser keeps the last place of each car and the last visited yard in `local
 
 | Gap | Why it is acceptable now | Closed in |
 | --- | --- | --- |
-| Open registration shows whether a username is taken, and one sender can fill the request queue | Only the local computer reaches the application, or the home network during a phone test | 09 |
+| Open registration shows whether a username is taken, one sender can create accounts and fill the queue of waiting yards | Only the local computer reaches the application, or the home network during a phone test | 09 |
 | Public deployment needs a shared abuse budget and retention policy for expired access records | The local API limits authentication attempts per process and enforces expiration on every lookup | 09 |
 | No HTTPS outside the phone mode, and a default database password | The database is not published. A server needs its own secrets | 09 |
 | The phone mode serves the development build to the whole home network, with its source and hot reload socket, and plain `make up` does not close it | The owner starts it for a short test in a trusted network. It is not for public or guest Wi-Fi | 09 |

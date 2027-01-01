@@ -1,6 +1,6 @@
 # Registration and application approval
 
-Status: done
+Status: superseded by [yard requests](yard-requests.md): accounts need no approval, each yard is reviewed
 Date: 2026-12-30
 
 ## Problem

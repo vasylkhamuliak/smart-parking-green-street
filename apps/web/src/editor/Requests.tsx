@@ -1,15 +1,16 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import type { AccessRequest, AccessRequestPage } from '@spgs/shared';
+import { Map as MapIcon } from 'lucide-react';
+import type { ReviewState, YardReview, YardReviewPage } from '@spgs/shared';
 import { failure, post } from './access-client';
-import { Avatar } from './Avatar';
 
-export type Status = AccessRequest['status'];
+export type Status = ReviewState;
 type Decision = Exclude<Status, 'PENDING'>;
 const actions: Record<Status, Decision[]> = {
   PENDING: ['REJECTED', 'APPROVED'],
-  APPROVED: ['REJECTED'],
+  APPROVED: [],
   REJECTED: ['APPROVED'],
 };
 
@@ -22,7 +23,7 @@ export function Requests({ status, limit, changed }: { status: Status; limit?: n
   const app = useTranslations('app');
   const access = useTranslations('access');
   const locale = useLocale();
-  const [items, setItems] = useState<AccessRequest[] | null>(null);
+  const [items, setItems] = useState<YardReview[] | null>(null);
   const [after, setAfter] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -41,9 +42,9 @@ export function Requests({ status, limit, changed }: { status: Status; limit?: n
       ...(limit && { limit: String(limit) }),
       ...(query.cursor && { after: query.cursor }),
     });
-    fetch('/api/admin/requests?' + params, { cache: 'no-store', signal: abort.signal })
+    fetch('/api/admin/yards?' + params, { cache: 'no-store', signal: abort.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((page: AccessRequestPage) => {
+      .then((page: YardReviewPage) => {
         setItems((previous) => [...(query.cursor ? (previous ?? []) : []), ...page.items]);
         setAfter(page.nextAfter);
         setLoading(false);
@@ -58,13 +59,13 @@ export function Requests({ status, limit, changed }: { status: Status; limit?: n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, limit, query]);
 
-  async function decide(item: AccessRequest, decision: Decision) {
+  async function decide(item: YardReview, decision: Decision) {
     setBusy(item.id);
     setError('');
     setDone('');
     try {
-      await post('admin/requests/' + encodeURIComponent(item.id), { status: decision }, 'PUT');
-      setDone(t(`done.${decision}`, { username: item.name }));
+      await post('admin/yards/' + encodeURIComponent(item.id), { status: decision }, 'PUT');
+      setDone(t(`done.${decision}`, { name: item.name }));
       list.current?.focus();
       // Reload the first page: the counters and the cursor changed with the decision.
       load({});
@@ -101,10 +102,11 @@ export function Requests({ status, limit, changed }: { status: Status; limit?: n
             const when = status === 'PENDING' ? item.requestedAt : item.decidedAt;
             return (
               <li key={item.id}>
-                <Avatar name={item.name} />
                 <span className="person">
                   {item.name}
-                  {item.name !== item.username && <small>{item.username}</small>}
+                  {item.creator && <small>{`${item.creator.name}, ${item.creator.username}`}</small>}
+                  {item.address && <small>{item.address}</small>}
+                  {item.point && <small>{`${item.point.lat}, ${item.point.lng}`}</small>}
                 </span>
                 {when && (
                   <small className="when">
@@ -112,22 +114,25 @@ export function Requests({ status, limit, changed }: { status: Status; limit?: n
                   </small>
                 )}
                 <div className="actions">
-                  {actions[status].map((decision) => {
-                    const label = t(status === 'APPROVED' ? 'withdraw' : `action.${decision}`);
-                    return (
-                      <button
-                        key={decision}
-                        className={status === 'PENDING' && decision === 'APPROVED' ? 'primary' : 'outline-btn'}
-                        aria-label={
-                          label + ': ' + item.name + (item.name === item.username ? '' : ', ' + item.username)
-                        }
-                        disabled={!!busy || loading}
-                        onClick={() => void decide(item, decision)}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+                  <Link
+                    className="access-link"
+                    href={'/yards/' + encodeURIComponent(item.id)}
+                    aria-label={t('openPlan') + ': ' + item.name}
+                  >
+                    <MapIcon />
+                    {t('openPlan')}
+                  </Link>
+                  {actions[status].map((decision) => (
+                    <button
+                      key={decision}
+                      className={status === 'PENDING' && decision === 'APPROVED' ? 'primary' : 'outline-btn'}
+                      aria-label={t(`action.${decision}`) + ': ' + item.name}
+                      disabled={!!busy || loading}
+                      onClick={() => void decide(item, decision)}
+                    >
+                      {t(`action.${decision}`)}
+                    </button>
+                  ))}
                 </div>
               </li>
             );

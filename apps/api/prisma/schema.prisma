@@ -22,6 +22,15 @@ model Yard {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  /// A new yard waits until an application administrator reviews it.
+  review            ReviewState @default(PENDING)
+  reviewRequestedAt DateTime?   @map("review_requested_at") @db.Timestamptz(3)
+  reviewedAt        DateTime?   @map("reviewed_at") @db.Timestamptz(3)
+  reviewedById      String?     @map("reviewed_by_id") @db.Uuid
+  address           String?
+  latitude          Float?
+  longitude         Float?
+
   layouts     LayoutVersion[]
   members     Membership[]
   cars        Car[]
@@ -31,7 +40,16 @@ model Yard {
 
   @@unique([creatorId, creationKey])
   @@index([updatedAt(sort: Desc), id])
+  @@index([review, id])
   @@map("yards")
+}
+
+enum ReviewState {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("review_state")
 }
 
 enum YardAccess {
@@ -58,9 +76,9 @@ model User {
   memberships  Membership[]
   createdYards Yard[]
   sessions     LoginSession[]
-  /// Manages access requests. It grants no access to any yard.
+  /// Reviews new yards, and may read any yard without changing it.
   isAdmin           Boolean    @default(false) @map("is_admin")
-  /// The approval to create yards.
+  /// Not read any more: the review is of each yard. A later migration removes these four columns.
   yardAccess        YardAccess @default(NONE) @map("yard_access")
   accessRequestedAt DateTime?  @map("access_requested_at") @db.Timestamptz(3)
   accessDecidedAt   DateTime?  @map("access_decided_at") @db.Timestamptz(3)

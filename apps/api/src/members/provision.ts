@@ -7,7 +7,7 @@ import { credentials, hashPassword } from './credentials.ts';
 const args = process.argv.slice(2);
 const appAdmin = args[0] === '--admin';
 const [username, ...yardIds] = appAdmin ? args.slice(1) : args;
-const rights = { yardAccess: 'APPROVED' as const, ...(appAdmin && { isAdmin: true }) };
+const rights = appAdmin ? { isAdmin: true } : {};
 const input: Buffer[] = [];
 for await (const chunk of process.stdin) input.push(chunk);
 const database = new Database();
@@ -26,7 +26,10 @@ try {
 }
 
 async function promote(): Promise<boolean> {
-  const { count } = await database.client.user.updateMany({ where: { username: username ?? '' }, data: rights });
+  const { count } = await database.client.user.updateMany({
+    where: { username: username ?? '' },
+    data: { isAdmin: true },
+  });
   return count === 1;
 }
 

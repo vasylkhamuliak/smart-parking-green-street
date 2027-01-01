@@ -1,7 +1,15 @@
 /** Checks of request envelopes. The document itself is checked by @spgs/yard. */
 import { isDeepStrictEqual } from 'node:util';
 import { PHOTO_LIMITS } from '@spgs/shared';
-import type { AddCarRequest, ChangeCarRequest, Contact, ParkRequest, PhotoPlacement } from '@spgs/shared';
+import type {
+  AddCarRequest,
+  ChangeCarRequest,
+  Contact,
+  ParkRequest,
+  PhotoPlacement,
+  Place,
+  ReviewState,
+} from '@spgs/shared';
 import {
   CAR_SIZES,
   type CarSize,
@@ -44,15 +52,33 @@ export function readId(raw: string): string {
   return raw.toLowerCase();
 }
 
+const ADDRESS_LIMIT = 200;
+
+const within = (value: unknown, limit: number): value is number =>
+  typeof value === 'number' && Math.abs(value) <= limit;
+
+export function readPlace(body: unknown): Place {
+  const { address, point } = exactBody(body, ['address', 'point']);
+  if (address !== null && typeof address !== 'string') throw invalid('Invalid address');
+  const text = address?.trim() || null;
+  // \p{C} refuses control and direction characters, which could disguise an address in the review list.
+  if (text && (text.length > ADDRESS_LIMIT || /\p{C}/u.test(text))) throw invalid('Invalid address');
+  if (point === null) return { address: text, point: null };
+  const { lat, lng } = exactBody(point, ['lat', 'lng']);
+  if (!within(lat, 90) || !within(lng, 180)) throw invalid('Invalid point');
+  return { address: text, point: { lat, lng } };
+}
+
 /** The document UUID is an account-scoped creation key. */
-export function readCreate(body: unknown): ParsedDocument {
-  const { document } = exactBody(body, ['document']);
+export function readCreate(body: unknown): ParsedDocument & { place: Place } {
+  const withPlace = isObject(body) && 'place' in body;
+  const { document, place } = exactBody(body, withPlace ? ['document', 'place'] : ['document']);
   if (isObject(document) && isObject(document.yard) && typeof document.yard.id === 'string') {
     const { id } = document.yard;
     // Use the same canonical UUID spelling for documents and creation keys.
     if (readId(id) !== id) throw invalid('document.yard.id must be a lower case UUID');
   }
-  return parseDocument(document);
+  return { ...parseDocument(document), place: withPlace ? readPlace(place) : { address: null, point: null } };
 }
 
 export function readUpdate(body: unknown, id: string): ParsedDocument & { revision: number } {
@@ -92,11 +118,7 @@ function readCursor(query: unknown, names: string[]) {
   return { query, limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
 }
 
-export function readAccessPage(query: unknown): {
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  limit: number;
-  after?: string;
-} {
+export function readReviewPage(query: unknown): { status: ReviewState; limit: number; after?: string } {
   const { query: fields, ...page } = readCursor(query, ['status', 'limit', 'after']);
   const { status = 'PENDING' } = fields;
   if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');

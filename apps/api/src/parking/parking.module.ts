@@ -7,9 +7,13 @@ import { MembersModule } from '../members/members.module.ts';
 import { SessionGuard, SessionsModule } from '../sessions/sessions.ts';
 import { Parking, type Caller } from './parking.service.ts';
 
-const callerOf = ({ account, yardRole }: YardRequest): Caller => ({ userId: account.id, role: yardRole });
+const callerOf = ({ account, yardRole, viewer }: YardRequest): Caller => ({
+  userId: account.id,
+  role: yardRole,
+  viewer,
+});
 
-/** Every route is for members of the yard. Whose mark or car it is, the service decides. */
+/** Every route is for members of the yard, and reading also for an application administrator. Whose mark or car it is, the service decides. */
 @Controller('yards/:id')
 @UseGuards(SessionGuard, MembershipGuard)
 export class ParkingController {

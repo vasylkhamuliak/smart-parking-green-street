@@ -1,5 +1,4 @@
 'use client';
-import { Showcase } from './Showcase';
 import Link from 'next/link';
 import { Layers } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -7,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
-import type { StoredYard, YardPage, YardRole } from '@spgs/shared';
+import type { Place, StoredYard, YardPage } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
 import { demoYard } from './demo';
@@ -17,7 +16,10 @@ import { address } from './view';
 export interface Source {
   doc: YardDocument;
   revision: number;
-  role?: YardRole;
+  /** What the server said about a saved yard. */
+  stored?: Pick<StoredYard, 'role' | 'review' | 'viewer'>;
+  /** Of a yard that was not saved yet. */
+  place?: Place;
   warnings: Issue[];
   /** The untouched demo can be closed without a question. */
   demo?: boolean;
@@ -28,11 +30,11 @@ type Failure = 'notFound' | 'failed' | 'unreadable' | Issue[];
 export function Workspace({
   id,
   accountMenu,
-  blocked,
+  creating,
 }: {
   id?: string;
-  /** Shown instead of the ways to create a yard, to an account without that right. */
-  blocked: ReactNode;
+  /** Starts at the form of a new yard instead of the last one. */
+  creating?: boolean;
   accountMenu: (yardId: string, canLeave: () => boolean, controls: ReactNode) => ReactNode;
 }) {
   const t = useTranslations();
@@ -41,7 +43,7 @@ export function Workspace({
   const [busy, wait] = useState(true);
   const [error, fail] = useState<Failure | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [modal, show] = useState<'new' | 'list' | null>(null);
+  const [modal, show] = useState<'new' | 'list' | null>(creating ? 'new' : null);
   const [current, select] = useState('');
   const [name, rename] = useState('');
   const demoText = useTranslations('demo');
@@ -49,10 +51,16 @@ export function Workspace({
   const changed = useRef(false);
   const request = useRef<AbortController | null>(null);
   const guard = () => !changed.current || window.confirm(t('app.discard'));
-  function activate(doc: YardDocument, revision = 0, warnings: Issue[] = [], demo = false, role?: YardRole) {
+  function activate(
+    doc: YardDocument,
+    revision = 0,
+    warnings: Issue[] = [],
+    demo = false,
+    extra: Pick<Source, 'stored' | 'place'> = {},
+  ) {
     request.current?.abort();
     request.current = null;
-    set({ doc, revision, warnings, demo, ...(role && { role }) });
+    set({ doc, revision, warnings, demo, ...extra });
     reset((k) => k + 1);
     changed.current = false;
     show(null);
@@ -81,7 +89,8 @@ export function Workspace({
       }
       const record: StoredYard = await get('/api/yards/' + encodeURIComponent(target));
       if (signal.aborted) return;
-      activate(record.document, record.revision, [], false, record.role);
+      const { role, review, viewer } = record;
+      activate(record.document, record.revision, [], false, { stored: { role, review, viewer } });
       address(record.id);
     } catch (e) {
       if (!signal.aborted) {
@@ -93,7 +102,8 @@ export function Workspace({
     }
   }
   useEffect(() => {
-    void load(id);
+    if (creating) wait(false);
+    else void load(id);
     return () => request.current?.abort();
     // load only uses refs and state setters, which never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,21 +205,17 @@ export function Workspace({
               </>,
             )}
           </header>
-          {blocked && !busy && !loadFailed ? (
-            <Showcase>{blocked}</Showcase>
-          ) : (
-            <section className="start">
-              {busy ? (
-                <p role="status">{t('app.loading')}</p>
-              ) : (
-                <div>
-                  <h1>{t(loadFailed || blocked ? 'yards.title' : 'start.first')}</h1>
-                  {blocked ?? <Start {...actions} />}
-                  {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
-                </div>
-              )}
-            </section>
-          )}
+          <section className="start">
+            {busy ? (
+              <p role="status">{t('app.loading')}</p>
+            ) : (
+              <div>
+                <h1>{t(loadFailed ? 'yards.title' : creating ? 'start.create' : 'start.first')}</h1>
+                <Start {...actions} />
+                {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
+              </div>
+            )}
+          </section>
         </>
       )}
       {busy && source && (
@@ -221,10 +227,10 @@ export function Workspace({
         <NewYard
           name={name}
           close={() => show(null)}
-          start={(doc) => {
+          start={(doc, place) => {
             if (guard()) {
               address();
-              activate(doc);
+              activate(doc, 0, [], false, { place });
             }
           }}
         />
@@ -232,7 +238,6 @@ export function Workspace({
       {modal === 'list' && (
         <Yards
           {...actions}
-          blocked={blocked}
           id={current}
           close={() => show(null)}
           open={(id) => {

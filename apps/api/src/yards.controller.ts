@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { InvitationLink, StoredYard, YardCar, YardPage } from '@spgs/shared';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import type { InvitationLink, Place, ReviewState, StoredYard, YardCar, YardPage } from '@spgs/shared';
 import { readId, readYardPage } from './envelope.ts';
 import { MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
 import { Members } from './members/members.service.ts';
-import { ApprovedGuard, SessionGuard } from './sessions/sessions.ts';
+import { SessionGuard } from './sessions/sessions.ts';
 import type { AuthenticatedRequest } from './sessions/sessions.ts';
 import { YardsService } from './yards.service.ts';
 
@@ -22,15 +22,14 @@ export class YardsController {
   }
 
   @Post()
-  @UseGuards(ApprovedGuard)
   create(@Req() request: AuthenticatedRequest, @Body() body: unknown): Promise<StoredYard> {
-    return this.yards.create(request.account.id, body);
+    return this.yards.create(request.account.id, request.account.appAdmin, body);
   }
 
   @Get(':id')
   @UseGuards(MembershipGuard)
   get(@Param('id') id: string, @Req() request: YardRequest): Promise<StoredYard> {
-    return this.yards.get(readId(id), request.yardRole);
+    return this.yards.get(readId(id), request.yardRole, request.viewer);
   }
 
   @Put(':id')
@@ -38,6 +37,21 @@ export class YardsController {
   @YardAdmin()
   update(@Param('id') id: string, @Body() body: unknown): Promise<StoredYard> {
     return this.yards.update(readId(id), body);
+  }
+
+  @Put(':id/place')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  place(@Param('id') id: string, @Body() body: unknown): Promise<Place> {
+    return this.yards.setPlace(readId(id), body);
+  }
+
+  @Post(':id/review')
+  @HttpCode(200)
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  resubmit(@Param('id') id: string, @Body() body: unknown): Promise<{ review: ReviewState }> {
+    return this.yards.resubmit(readId(id), body);
   }
 
   @Post(':id/invitations')

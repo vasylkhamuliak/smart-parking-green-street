@@ -1,0 +1,145 @@
+'use client';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { LocateFixed } from 'lucide-react';
+import type { Place, StoredYard } from '@spgs/shared';
+import { Dialog } from './Dialogs';
+import { failure, post } from './access-client';
+import { parseNumber } from './view';
+
+export interface PlaceText {
+  address: string;
+  lat: string;
+  lng: string;
+}
+
+export const noPlace: PlaceText = { address: '', lat: '', lng: '' };
+
+/** Six decimals are about ten centimetres. */
+const degrees = (value: number) => String(Math.round(value * 1e6) / 1e6);
+
+const toText = ({ address, point }: Place): PlaceText => ({
+  address: address ?? '',
+  lat: point ? degrees(point.lat) : '',
+  lng: point ? degrees(point.lng) : '',
+});
+
+/** null when only half of a point is typed, or a number is out of range. */
+export function toPlace({ address, lat, lng }: PlaceText, locale: Parameters<typeof parseNumber>[1]): Place | null {
+  const text = address.trim() || null;
+  if (!lat.trim() && !lng.trim()) return { address: text, point: null };
+  const y = parseNumber(lat, locale);
+  const x = parseNumber(lng, locale);
+  if (y === undefined || x === undefined || Math.abs(y) > 90 || Math.abs(x) > 180) return null;
+  return { address: text, point: { lat: y, lng: x } };
+}
+
+/** The address and point of a yard. Both are optional. The browser is asked for the location only on the button. */
+export function PlaceFields({ value, change }: { value: PlaceText; change: (next: PlaceText) => void }) {
+  const t = useTranslations('place');
+  const [locating, setLocating] = useState(false);
+  const [refused, setRefused] = useState(false);
+  function locate() {
+    setRefused(false);
+    if (!navigator.geolocation) return setRefused(true);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        change({ ...value, lat: degrees(coords.latitude), lng: degrees(coords.longitude) });
+      },
+      () => {
+        setLocating(false);
+        setRefused(true);
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
+  return (
+    <>
+      <label className="field">
+        {t('address')}
+        <input
+          value={value.address}
+          maxLength={200}
+          autoComplete="street-address"
+          onChange={(event) => change({ ...value, address: event.target.value })}
+        />
+      </label>
+      <div className="pair">
+        {(['lat', 'lng'] as const).map((key) => (
+          <label key={key} className="field">
+            {t(key)}
+            <input
+              value={value[key]}
+              inputMode="decimal"
+              onChange={(event) => change({ ...value, [key]: event.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <button type="button" className="outline-btn" disabled={locating} onClick={locate}>
+        <LocateFixed />
+        {t(locating ? 'locating' : 'locate')}
+      </button>
+      {refused && <p role="alert">{t('refused')}</p>}
+    </>
+  );
+}
+
+/** Where a saved yard is, changed by its administrator apart from the plan. */
+export function PlaceDialog({ yardId, close }: { yardId: string; close: () => void }) {
+  const t = useTranslations('place');
+  const app = useTranslations('app');
+  const access = useTranslations('access');
+  const locale = useLocale();
+  const [value, change] = useState<PlaceText | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const url = 'yards/' + encodeURIComponent(yardId);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/' + url, { cache: 'no-store', signal: abort.signal })
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((yard: StoredYard) => change(toText(yard.place)))
+      .catch(() => {
+        if (!abort.signal.aborted) setError(access('internal'));
+      });
+    return () => abort.abort();
+    // access does not change the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const place = value && toPlace(value, locale);
+    if (!place) return setError(t('badPoint'));
+    setBusy(true);
+    setError('');
+    try {
+      await post(url + '/place', place, 'PUT');
+      close();
+    } catch (error) {
+      setError(access(failure(error)));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title={t('title')} close={close}>
+      {value ? (
+        <form onSubmit={(event) => void save(event)}>
+          <p>{t('privacy')}</p>
+          <PlaceFields value={value} change={change} />
+          <button className="primary" disabled={busy}>
+            {t('save')}
+          </button>
+        </form>
+      ) : (
+        !error && <p role="status">{app('loading')}</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </Dialog>
+  );
+}

@@ -106,20 +106,9 @@ export class AppAdminGuard implements CanActivate {
   }
 }
 
-/** Runs after SessionGuard. */
-@Injectable()
-export class ApprovedGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    if (context.switchToHttp().getRequest<AuthenticatedRequest>().account.yardAccess !== 'APPROVED') {
-      throw new RequestError(403, 'approval_required', 'Creating yards needs approval');
-    }
-    return true;
-  }
-}
-
 @Module({
   imports: [DatabaseModule],
-  providers: [Sessions, SessionGuard, AppAdminGuard, ApprovedGuard],
-  exports: [Sessions, SessionGuard, AppAdminGuard, ApprovedGuard],
+  providers: [Sessions, SessionGuard, AppAdminGuard],
+  exports: [Sessions, SessionGuard, AppAdminGuard],
 })
 export class SessionsModule {}

@@ -55,9 +55,7 @@ function UserList() {
               {user.name}
               {user.name !== user.username && <small>{user.username}</small>}
             </span>
-            <span className={'badge ' + (user.appAdmin ? 'ADMIN' : user.yardAccess)}>
-              {t(`access.${user.appAdmin ? 'ADMIN' : user.yardAccess}`)}
-            </span>
+            {user.appAdmin && <span className="badge ADMIN">{t('appAdmin')}</span>}
           </li>
         ))}
       </ul>

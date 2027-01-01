@@ -7,6 +7,16 @@ export interface YardListItem {
   name: string;
   revision: number;
   updatedAt: string;
+  review: ReviewState;
+}
+
+/** An application administrator approves a new yard before people can be invited into it. */
+export type ReviewState = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+/** Where a yard is. Both are optional and are personal data. */
+export interface Place {
+  address: string | null;
+  point: { lat: number; lng: number } | null;
 }
 
 export type YardRole = 'ADMIN' | 'RESIDENT';
@@ -15,6 +25,10 @@ export type YardRole = 'ADMIN' | 'RESIDENT';
 export interface StoredYard {
   id: string;
   role: YardRole;
+  review: ReviewState;
+  place: Place;
+  /** true for an application administrator who is not a member: everything is readable, nothing can change. */
+  viewer: boolean;
   /** Starts at 1 and grows by 1 with each save. */
   revision: number;
   createdAt: string;
@@ -46,7 +60,10 @@ export type ApiErrorCode =
   | 'not_found'
   | 'unauthorized'
   | 'forbidden'
-  | 'approval_required'
+  /** 409: the account already has as many waiting yards as it may. */
+  | 'yard_limit'
+  /** 409: the yard is not approved, so it cannot invite. */
+  | 'yard_pending'
   | 'rate_limited'
   | 'account_conflict'
   | 'invalid_invitation'
@@ -90,37 +107,35 @@ export interface Health {
 }
 
 /** The approval to create yards. NONE means that no request was sent. */
-export type YardAccess = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
-
 export interface Account {
   id: string;
   /** The sign-in name: a username, or the email of a registered account. */
   username: string;
   /** What the person is called. An account without a name has its username here. */
   name: string;
-  yardAccess: YardAccess;
-  /** Decides access requests. It grants no access to any yard. */
+  /** Reviews new yards, and may read any yard without changing it. */
   appAdmin: boolean;
 }
 
-/** An item of GET /admin/requests and the answer of PUT /admin/requests/:id. */
-export interface AccessRequest {
+/** An item of GET /admin/yards and the answer of PUT /admin/yards/:id. */
+export interface YardReview extends Place {
   id: string;
-  username: string;
   name: string;
-  status: Exclude<YardAccess, 'NONE'>;
+  status: ReviewState;
+  /** null when the account that created the yard is gone. */
+  creator: { name: string; username: string } | null;
   requestedAt: string | null;
   decidedAt: string | null;
 }
 
-export interface AccessRequestPage {
-  items: AccessRequest[];
+export interface YardReviewPage {
+  items: YardReview[];
   nextAfter: string | null;
-  /** All waiting requests, whatever status the page lists. */
+  /** All waiting yards, whatever status the page lists. */
   pending: number;
 }
 
-/** GET /admin/summary. Administrators are not counted as requests. */
+/** GET /admin/summary. The first three count yards. */
 export interface AdminSummary {
   pending: number;
   approved: number;

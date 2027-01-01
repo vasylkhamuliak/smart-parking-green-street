@@ -1,5 +1,10 @@
+import { Suspense } from 'react';
 import { Access } from '../../editor/Access';
 
 export default function Yards() {
-  return <Access />;
+  return (
+    <Suspense>
+      <Access />
+    </Suspense>
+  );
 }

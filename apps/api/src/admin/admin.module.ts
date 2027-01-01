@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Module, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { AccessRequest, AccessRequestPage, AdminSummary, AdminUserPage } from '@spgs/shared';
+import type { AdminSummary, AdminUserPage, YardReview, YardReviewPage } from '@spgs/shared';
 import { DatabaseModule } from '../database.ts';
 import { readId } from '../envelope.ts';
 import { AppAdminGuard, SessionGuard, SessionsModule, type AuthenticatedRequest } from '../sessions/sessions.ts';
@@ -10,9 +10,9 @@ import { Admin } from './admin.service.ts';
 export class AdminController {
   constructor(private readonly admin: Admin) {}
 
-  @Get('requests')
-  list(@Query() query: unknown): Promise<AccessRequestPage> {
-    return this.admin.list(query);
+  @Get('yards')
+  list(@Query() query: unknown): Promise<YardReviewPage> {
+    return this.admin.yards(query);
   }
 
   @Get('summary')
@@ -25,8 +25,8 @@ export class AdminController {
     return this.admin.users(query);
   }
 
-  @Put('requests/:id')
-  decide(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<AccessRequest> {
+  @Put('yards/:id')
+  decide(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<YardReview> {
     return this.admin.decide(request.account.id, readId(id), body);
   }
 }
