@@ -214,23 +214,19 @@ export class Parking {
         const displaced = displacedMarks(shape, others);
         if (!displaced) throw new RequestError(409, 'space_taken', 'Another car is marked here');
         const at = new Date(now);
-        await tx.parkingSession.updateMany({
-          where: { yardId, id: { in: [markId, ...displaced] } },
-          data: { endedAt: at },
-        });
-        await tx.parkingSession.create({
+        await tx.parkingSession.updateMany({ where: { yardId, id: { in: displaced } }, data: { endedAt: at } });
+        // The standing car keeps its id, so a tap on "I left" that was already on its way still ends it.
+        // The old place is what goes to the history, as a row of its own.
+        const { car: _car, ...before } = row;
+        await tx.parkingSession.create({ data: { ...before, id: randomUUID(), endedAt: at } });
+        await tx.parkingSession.update({
+          where: { id: markId },
           data: {
-            id: randomUUID(),
-            yardId,
             layoutRevision: revision,
-            carId: row.carId,
             x,
             y,
             headingDeg,
             spaceId: spaceUnder(yard, shape),
-            reportedById: row.reportedById,
-            source: row.source,
-            confidence: row.confidence,
             startedAt: at,
             confirmedAt: at,
           },

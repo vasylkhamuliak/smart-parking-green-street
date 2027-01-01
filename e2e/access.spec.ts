@@ -232,8 +232,12 @@ test.describe('public pages', () => {
       while (!(await row.isVisible())) await more.click();
 
       await review.getByRole('link', { name: 'Green Street' }).click();
-      await button(review, 'Обліковий запис').click();
-      await button(review, 'Вийти').click();
+      // The first page redraws its menu once the yard is loaded, which can close it under the pointer.
+      await expect(async () => {
+        const signOut = button(review, 'Вийти');
+        if (!(await signOut.isVisible())) await button(review, 'Обліковий запис').click();
+        await signOut.click({ timeout: 2000 });
+      }).toPass();
       await expect(review.locator('header').getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
     } finally {
       await admin.close();

@@ -839,13 +839,18 @@ describe('accounts and the review of yards', () => {
 
     const [moved] = await marksOf(await move(owner.cookie, to));
     assert.partialDeepStrictEqual(moved, { center: { x: 6.75, y: 3 }, headingDeg: 0, own: false, canMove: true });
-    assert.equal((await move(owner.cookie, to)).status, 404);
+    assert.equal(moved!.id, mark!.id);
+    assert.equal((await move(owner.cookie, to, randomUUID())).status, 404);
     // The application administrator is not a member, and the mark stays with who made it.
     assert.equal((await move(appAdminCookie, at, moved!.id)).status, 200);
     const [kept] = await marksOf(await send('GET', path + '/parking', undefined, resident));
     assert.partialDeepStrictEqual(kept, { center: { x: 4.25, y: 3 }, own: true });
     const { rows } = await db.query('SELECT count(*)::int AS n FROM parking_sessions WHERE yard_id = $1', [yard.id]);
     assert.equal(rows[0].n, 3);
+    // The id the resident had before the moves still takes the car away.
+    const left = await send('POST', `${path}/parking/${mark!.id}/leave`, {}, resident);
+    assert.deepEqual(await marksOf(left), []);
+    assert.equal((await move(owner.cookie, to)).status, 404);
   });
 
   test('an address and a point are optional, bounded and stored by the yard administrator', async () => {

@@ -632,4 +632,17 @@ test('a yard administrator moves a car, and the editor keeps no second set of ca
   await page.goto(`/yards/${yard.id}/edit`);
   await expect(page.getByTestId('vertex-0')).toBeVisible();
   await expect(page.getByTestId(/^vehicle-/)).toHaveCount(0);
+
+  // A car that leaves while it is being moved ends the move.
+  await page.goto('/yards/' + yard.id);
+  await cars(page).press('Enter');
+  await sheet.getByRole('button', { name: tr('Пересунути') }).click();
+  await expect(page.locator('.ghost')).toBeVisible();
+  const { marks } = await (await request.get(`/api/yards/${yard.id}/parking`)).json();
+  const headers = { Origin: new URL(test.info().project.use.baseURL!).origin };
+  const left = await request.post(`/api/yards/${yard.id}/parking/${marks[0].id}/leave`, { headers, data: {} });
+  expect(left.status()).toBe(200);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('.ghost')).toHaveCount(0);
+  await expect(button(page, 'Переставити сюди')).toHaveCount(0);
 });

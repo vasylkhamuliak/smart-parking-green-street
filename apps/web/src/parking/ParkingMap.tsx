@@ -134,6 +134,8 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const { size } = offer;
   // By hand only the shown place counts; otherwise the suggestion stands in until another place is tapped.
   const draft = placing && !offer.picked ? null : offer.draft;
+  // Someone else may have taken the car away while it was being moved.
+  if (moving && !state.marks.some((mark) => mark.id === moving.id)) setMoving(null);
   // A moved car is drawn only at its new place, and does not stand in its own way.
   const standing = state.marks.filter((mark) => mark.id !== moving?.id);
   const placed = moving ?? (draft && { ...draft, length: size.length, width: size.width });
@@ -278,7 +280,10 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                 {moving && error && <p role="alert">{t(error)}</p>}
                 <div className="row">
                   <div className="spacer" />
-                  <button onClick={stopPlacing}>{t('cancel')}</button>
+                  {/* A change that is already sent cannot be cancelled. */}
+                  <button disabled={busy} onClick={stopPlacing}>
+                    {t('cancel')}
+                  </button>
                   <button
                     className="primary"
                     disabled={!placed || blocked || busy}

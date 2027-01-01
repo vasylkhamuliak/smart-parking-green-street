@@ -22,7 +22,9 @@ map. The owner: "The administrator and the yard administrator can move cars arou
 ## Data and access
 
 `POST /yards/:id/parking/:markId/move` with `x`, `y`, `headingDeg`: the yard administrator or an application
-administrator. A move ends the mark and starts a new one, so that the history keeps both places. A mark in the
+administrator. The mark keeps its id, so that a
+"I left" already on its way still ends it; the old place is stored as an ended row, so that the history keeps both.
+A move is not limited by the three marks of a member, as confirming an old mark is not. A mark in the
 answer says with `canMove` whether the account may move it. No schema change.
 
 This extends point 10 of [yard requests](yard-requests.md): an application administrator changes nothing in the yard
