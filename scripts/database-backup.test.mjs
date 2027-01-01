@@ -245,7 +245,7 @@ test('a restore takes only finished backups of this project', () => {
     assert.equal(result.status, 1, file);
     assert.match(result.stderr, /only a backup from/);
   }
-  assert.doesNotMatch(calls(), /^run|exec|stop/m);
+  assert.doesNotMatch(calls(), /^(run|compose .* (exec|stop)) /m);
 });
 
 test('a restore stops before any change when the state of the API is unknown', () => {

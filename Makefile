@@ -1,3 +1,6 @@
+# Before the first $(shell): Make 4.4 gives it the exported variables, and exporting `file='$(shell ...)'` would run it.
+unexport file confirm
+
 COMPOSE := docker compose
 # Images are per working directory, so another worktree never runs this code.
 TEST_ID := $(shell printf '%s' "$(CURDIR)" | cksum | cut -d' ' -f1)
@@ -127,8 +130,7 @@ seed:
 # Backups go to ~/spgs-backups/<project>, outside every checkout. They hold real data: never commit or send them.
 .PHONY: db-backup db-verify db-restore
 db-backup db-verify db-restore: own-stack
-# The values reach the script through the environment as they are: neither Make nor the shell may run what is in them.
-unexport file confirm
+# The values reach the script as they are: neither Make nor the shell may run what is in them, see the first lines.
 db-verify db-restore: export SPGS_BACKUP_FILE = $(value file)
 db-restore: export SPGS_BACKUP_CONFIRM = $(value confirm)
 
