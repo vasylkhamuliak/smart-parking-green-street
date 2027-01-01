@@ -27,10 +27,10 @@ from the environment of the API and is empty for the main and test stacks.
 
 ## Acceptance
 
-- [ ] Port, name and `.env` rules: `scripts/worktree.test.mjs`
-- [ ] Two stacks side by side: manual run of lines 1-4, sign-in in one keeps the other signed in
+- [x] Port, name and `.env` rules: `scripts/worktree.test.mjs`
+- [x] Two stacks side by side: manual run of lines 1-4, sign-in in one keeps the other signed in
 - [ ] Orca runs both hooks: manual check after the merge
-- [ ] `make check` passes
+- [x] `make check` passes
 
 ## Out of scope
 
