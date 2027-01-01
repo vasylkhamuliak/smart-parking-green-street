@@ -24,6 +24,7 @@ const YARD_MARKS = 200;
 export interface Caller {
   userId: string;
   role: YardRole;
+  viewer: boolean;
 }
 
 const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
@@ -91,7 +92,7 @@ export class Parking {
     });
   }
 
-  private async read(tx: Tx, yardId: string, { userId, role }: Caller, now: number): Promise<ParkingState> {
+  private async read(tx: Tx, yardId: string, { userId, role, viewer }: Caller, now: number): Promise<ParkingState> {
     const { revision, yard } = await currentYard(tx, yardId);
     const rows = await activeMarks(tx, yardId);
     const cars = await tx.car.findMany({
@@ -100,7 +101,7 @@ export class Parking {
       orderBy: { id: 'asc' },
     });
     const phones = await sharedPhones(tx, yardId, userId);
-    const membership = await tx.membership.findUniqueOrThrow({
+    const membership = await tx.membership.findUnique({
       where: { yardId_userId: { yardId, userId } },
       select: { sharePhone: true, user: { select: { phone: true } } },
     });
@@ -121,11 +122,11 @@ export class Parking {
         carId: own ? row.carId : null,
         confirmedAt: row.confirmedAt.toISOString(),
         fresh,
-        canEnd: keeper || !fresh,
-        canConfirm: keeper,
+        canEnd: !viewer && (keeper || !fresh),
+        canConfirm: !viewer && keeper,
       };
     });
-    const contact = { phone: membership.user.phone, share: membership.sharePhone };
+    const contact = { phone: membership?.user.phone ?? null, share: membership?.sharePhone ?? false };
     return { now: new Date(now).toISOString(), layoutRevision: revision, marks, cars, contact };
   }
 

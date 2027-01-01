@@ -397,7 +397,7 @@
       "post": {
         "operationId": "auth_register",
         "tags": ["auth"],
-        "summary": "Create an account that waits for approval",
+        "summary": "Create an account",
         "parameters": [
           {
             "in": "header",
@@ -421,7 +421,7 @@
         },
         "responses": {
           "201": {
-            "description": "Create an account that waits for approval",
+            "description": "Create an account",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -476,170 +476,6 @@
           },
           "409": {
             "description": "HTTP 409",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "HTTP 413",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "HTTP 429",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "HTTP 500",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/access-request": {
-      "post": {
-        "operationId": "auth_requestAccess",
-        "tags": ["auth"],
-        "summary": "Ask for the right to create yards",
-        "security": [
-          {
-            "localSession": []
-          },
-          {
-            "secureSession": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Origin",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uri"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Empty"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Ask for the right to create yards",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Account"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "HTTP 400",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "HTTP 401",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "HTTP 403",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1025,7 +861,7 @@
       "post": {
         "operationId": "yards_create",
         "tags": ["yards"],
-        "summary": "Create a yard with an account-scoped draft UUID",
+        "summary": "Create a yard with an account-scoped draft UUID. It waits for review",
         "security": [
           {
             "localSession": []
@@ -1057,7 +893,7 @@
         },
         "responses": {
           "201": {
-            "description": "Create a yard with an account-scoped draft UUID",
+            "description": "Create a yard with an account-scoped draft UUID. It waits for review",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1166,6 +1002,24 @@
           },
           "422": {
             "description": "HTTP 422",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "HTTP 429",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -1491,6 +1345,388 @@
           },
           "422": {
             "description": "HTTP 422",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/yards/{id}/place": {
+      "put": {
+        "operationId": "yards_place",
+        "tags": ["yards"],
+        "summary": "Store the address and point of a yard, as its administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Place"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Store the address and point of a yard, as its administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Place"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HTTP 400",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "HTTP 404",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "HTTP 413",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "HTTP 500",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/yards/{id}/review": {
+      "post": {
+        "operationId": "yards_resubmit",
+        "tags": ["yards"],
+        "summary": "Send a rejected yard to review again, as its administrator",
+        "security": [
+          {
+            "localSession": []
+          },
+          {
+            "secureSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Empty"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Send a rejected yard to review again, as its administrator",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "HTTP 400",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "HTTP 401",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTP 403",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "HTTP 404",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "HTTP 409",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "HTTP 413",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "HTTP 429",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2188,11 +2424,11 @@
         }
       }
     },
-    "/admin/requests": {
+    "/admin/yards": {
       "get": {
         "operationId": "admin_list",
         "tags": ["admin"],
-        "summary": "List access requests as an application administrator",
+        "summary": "List yards by review state as an application administrator",
         "security": [
           {
             "localSession": []
@@ -2230,7 +2466,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List access requests as an application administrator",
+            "description": "List yards by review state as an application administrator",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2242,7 +2478,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessRequestPage"
+                  "$ref": "#/components/schemas/YardReviewPage"
                 }
               }
             }
@@ -2326,7 +2562,7 @@
       "get": {
         "operationId": "admin_summary",
         "tags": ["admin"],
-        "summary": "Count requests and accounts as an application administrator",
+        "summary": "Count yards and accounts as an application administrator",
         "security": [
           {
             "localSession": []
@@ -2337,7 +2573,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Count requests and accounts as an application administrator",
+            "description": "Count yards and accounts as an application administrator",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2538,11 +2774,11 @@
         }
       }
     },
-    "/admin/requests/{id}": {
+    "/admin/yards/{id}": {
       "put": {
         "operationId": "admin_decide",
         "tags": ["admin"],
-        "summary": "Approve or reject a request as an application administrator",
+        "summary": "Approve or reject a yard as an application administrator",
         "security": [
           {
             "localSession": []
@@ -2583,7 +2819,7 @@
         },
         "responses": {
           "200": {
-            "description": "Approve or reject a request as an application administrator",
+            "description": "Approve or reject a yard as an application administrator",
             "headers": {
               "X-Request-ID": {
                 "schema": {
@@ -2595,7 +2831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessRequest"
+                  "$ref": "#/components/schemas/YardReview"
                 }
               }
             }
@@ -5136,14 +5372,70 @@
         "required": ["yard"],
         "additionalProperties": false
       },
+      "Place": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": ["lat", "lng"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["address", "point"],
+        "additionalProperties": false
+      },
       "CreateYard": {
         "type": "object",
         "properties": {
           "document": {
             "$ref": "#/components/schemas/Document"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
           }
         },
         "required": ["document"],
+        "additionalProperties": false
+      },
+      "ReviewState": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "type": "string",
+            "enum": ["PENDING", "APPROVED", "REJECTED"]
+          }
+        },
+        "required": ["review"],
         "additionalProperties": false
       },
       "UpdateYard": {
@@ -5177,9 +5469,13 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "review": {
+            "type": "string",
+            "enum": ["PENDING", "APPROVED", "REJECTED"]
           }
         },
-        "required": ["id", "name", "revision", "updatedAt"],
+        "required": ["id", "name", "revision", "updatedAt", "review"],
         "additionalProperties": false
       },
       "YardPage": {
@@ -5217,6 +5513,16 @@
             "type": "string",
             "enum": ["ADMIN", "RESIDENT"]
           },
+          "review": {
+            "type": "string",
+            "enum": ["PENDING", "APPROVED", "REJECTED"]
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "viewer": {
+            "type": "boolean"
+          },
           "revision": {
             "type": "integer"
           },
@@ -5238,7 +5544,18 @@
             }
           }
         },
-        "required": ["id", "role", "revision", "updatedAt", "createdAt", "document", "warnings"],
+        "required": [
+          "id",
+          "role",
+          "review",
+          "place",
+          "viewer",
+          "revision",
+          "updatedAt",
+          "createdAt",
+          "document",
+          "warnings"
+        ],
         "additionalProperties": false
       },
       "SceneBody": {
@@ -6066,26 +6383,19 @@
           "name": {
             "type": "string"
           },
-          "yardAccess": {
-            "type": "string",
-            "enum": ["NONE", "PENDING", "APPROVED", "REJECTED"]
-          },
           "appAdmin": {
             "type": "boolean"
           }
         },
-        "required": ["id", "username", "name", "yardAccess", "appAdmin"],
+        "required": ["id", "username", "name", "appAdmin"],
         "additionalProperties": false
       },
-      "AccessRequest": {
+      "YardReview": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "username": {
-            "type": "string"
           },
           "name": {
             "type": "string"
@@ -6093,6 +6403,26 @@
           "status": {
             "type": "string",
             "enum": ["PENDING", "APPROVED", "REJECTED"]
+          },
+          "creator": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["username", "name"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "requestedAt": {
             "anyOf": [
@@ -6115,18 +6445,53 @@
                 "type": "null"
               }
             ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": ["lat", "lng"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["id", "username", "name", "status", "requestedAt", "decidedAt"],
+        "required": ["id", "name", "status", "creator", "requestedAt", "decidedAt", "address", "point"],
         "additionalProperties": false
       },
-      "AccessRequestPage": {
+      "YardReviewPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AccessRequest"
+              "$ref": "#/components/schemas/YardReview"
             }
           },
           "nextAfter": {
@@ -6293,7 +6658,8 @@
                   "not_found",
                   "unauthorized",
                   "forbidden",
-                  "approval_required",
+                  "yard_limit",
+                  "yard_pending",
                   "rate_limited",
                   "account_conflict",
                   "invalid_invitation",

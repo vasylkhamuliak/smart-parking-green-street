@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Map as MapIcon } from 'lucide-react';
+import { ChevronDown, Map as MapIcon, MapPin } from 'lucide-react';
 import type { Account, InvitationLink } from '@spgs/shared';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialogs';
-import { ApprovalStatus } from './ApprovalStatus';
+import { PlaceDialog } from './PlaceFields';
 import { Workspace } from './Workspace';
 import { failure, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
@@ -18,6 +19,7 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
   const t = useTranslations('access');
   const app = useTranslations('app');
   const { account, unavailable, reload } = useAccount();
+  const creating = useSearchParams().has('new') && !id;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | null>(null);
   useEffect(() => {
@@ -31,7 +33,7 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
   const [recent, setRecent] = useState<'checking' | 'none'>('checking');
   const accountId = account?.id;
   useEffect(() => {
-    if (id || !accountId) return;
+    if (id || creating || !accountId) return;
     let current = true;
     void openingYard(accountId)
       .then((yard) => {
@@ -43,7 +45,7 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
     return () => {
       current = false;
     };
-  }, [id, accountId]);
+  }, [id, creating, accountId]);
 
   async function signOut() {
     setBusy(true);
@@ -58,13 +60,11 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
   }
 
   if (account && id && !edit) return <ParkingMap key={id} yardId={id} account={account} />;
-  if (account && (id || recent === 'none'))
+  if (account && (id || creating || recent === 'none'))
     return (
       <Workspace
         {...(id && { id })}
-        blocked={
-          account.yardAccess === 'APPROVED' ? null : <ApprovalStatus state={account.yardAccess} reload={reload} />
-        }
+        creating={creating}
         accountMenu={(yardId, canLeave, controls) => (
           <AccountMenu
             controls={controls}
@@ -120,6 +120,8 @@ function AccountMenu({
   const parking = useTranslations('parking');
   const [open, show] = useState(false);
   const [link, setLink] = useState('');
+  const [placing, setPlacing] = useState(false);
+  const place = useTranslations('place');
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<ReturnType<typeof failure> | null>(null);
   async function invite() {
@@ -188,6 +190,18 @@ function AccountMenu({
               {t('invite')}
             </button>
           )}
+          {yardId && (
+            <button
+              className="outline-btn"
+              onClick={() => {
+                show(false);
+                setPlacing(true);
+              }}
+            >
+              <MapPin />
+              {place('title')}
+            </button>
+          )}
           {link && (
             <label className="field">
               {t('inviteLink')}
@@ -205,6 +219,7 @@ function AccountMenu({
           </button>
         </Dialog>
       )}
+      {placing && <PlaceDialog yardId={yardId} close={() => setPlacing(false)} />}
     </>
   );
 }

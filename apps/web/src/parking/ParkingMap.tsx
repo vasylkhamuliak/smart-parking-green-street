@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, ChevronDown, ChevronRight, Car, Layers, Users, Pencil, RotateCcw, RotateCw } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Car, Layers, Users, Pencil, Plus, RotateCcw, RotateCw } from 'lucide-react';
+import { ReviewNote } from '../editor/ReviewNote';
 import {
   boundsOf,
   coveredSpaceIndex,
@@ -177,7 +178,8 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const chooseSpace = (index: number) => {
     const { center, headingDeg } = spaces[index]!;
     // With a car of one's own to park the panel confirms; otherwise the dialog asks whose car it is.
-    if (offer.car) {
+    if (viewer) close();
+    else if (offer.car) {
       offer.pick({ center, headingDeg });
       close();
     } else open({ kind: 'park', draft: { center, headingDeg, id: crypto.randomUUID() } });
@@ -185,7 +187,9 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const other = () => draft && open({ kind: 'park', draft });
   const ghost = draft ? { ...draft, length: size.length, width: size.width, blocked } : null;
   /** A tap on free ground chooses that point. */
-  const ground = placing || !!offer.car;
+  // An application administrator who is not a member looks and changes nothing.
+  const viewer = yard.viewer;
+  const ground = !viewer && (placing || !!offer.car);
   const pick = (target: Target) => {
     if ('mark' in target) open({ kind: 'mark', id: target.mark });
     else if ('space' in target) chooseSpace(target.space);
@@ -209,6 +213,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           {t('offline', { time: new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
       )}
+      <ReviewNote yardId={yard.id} review={yard.review} viewer={viewer} />
       <Stage
         yard={layout}
         scene={scene}
@@ -298,16 +303,18 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     </button>
                   </div>
                 )}
-                {!state.cars.length && !sheet && <FirstCar busy={busy} add={addCar} />}
-                <OfferPanel
-                  offer={offer}
-                  numberAt={numberAt}
-                  usualNumber={offer.usual && numberAt(offer.usual)}
-                  blocked={blocked}
-                  busy={busy}
-                  park={() => draft && offer.car && void park(draft, offer.car.id)}
-                  other={other}
-                />
+                {!viewer && !state.cars.length && !sheet && <FirstCar busy={busy} add={addCar} />}
+                {!viewer && (
+                  <OfferPanel
+                    offer={offer}
+                    numberAt={numberAt}
+                    usualNumber={offer.usual && numberAt(offer.usual)}
+                    blocked={blocked}
+                    busy={busy}
+                    park={() => draft && offer.car && void park(draft, offer.car.id)}
+                    other={other}
+                  />
+                )}
                 {own.map((mark) => (
                   <div key={mark.id} className="parking-own">
                     <button onClick={() => open({ kind: 'mark', id: mark.id })}>
@@ -339,11 +346,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     {t('standing')}
                     <ChevronRight />
                   </button>
-                  <button onClick={() => open({ kind: 'cars' })}>
-                    <Car />
-                    {t('cars')}
-                    <ChevronRight />
-                  </button>
+                  {!viewer && (
+                    <button onClick={() => open({ kind: 'cars' })}>
+                      <Car />
+                      {t('cars')}
+                      <ChevronRight />
+                    </button>
+                  )}
                 </nav>
                 <div className="row">
                   {account && yard.role === 'ADMIN' && (
@@ -353,6 +362,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   )}
                   <div className="spacer" />
                   <button
+                    hidden={viewer}
                     className={offer.car || spaces.length ? 'outline-btn park' : 'primary park'}
                     onClick={(event) => {
                       setError(null);
@@ -499,12 +509,19 @@ function YardPicker({ current, close }: { current: string; close: () => void }) 
               aria-current={item.id === current ? 'page' : undefined}
               onClick={close}
             >
-              <span>{item.name}</span>
+              <span>
+                {item.name}
+                {item.review !== 'APPROVED' && <small>{t(`review.badge.${item.review}`)}</small>}
+              </span>
               {item.id === current ? <Check /> : <ChevronRight />}
             </Link>
           </li>
         ))}
       </ul>
+      <Link className="public-action" href="/yards?new=1">
+        <Plus />
+        {t('start.create')}
+      </Link>
       {pending && <p role="status">{t('app.loading')}</p>}
       {error && <p role="alert">{t('yards.failed')}</p>}
       {(error || after) && (
@@ -542,7 +559,7 @@ function Frame({
             <span>{status('demo')}</span>
           </span>
         )}
-        {yard?.role === 'ADMIN' && edit && (
+        {yard?.role === 'ADMIN' && !yard.viewer && edit && (
           <Link className="access-link" href={edit} aria-label={t('edit')} title={t('edit')}>
             <Pencil className="lucide" />
           </Link>

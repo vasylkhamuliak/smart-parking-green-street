@@ -84,7 +84,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
           <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>
           {register && (
             <p>
-              {t(!account ? (joining ? 'registerHint' : 'requestHint') : joining ? 'joinAs' : 'signedIn', {
+              {t(!account ? (joining ? 'registerHint' : 'createHint') : joining ? 'joinAs' : 'signedIn', {
                 username: account?.name ?? '',
               })}
             </p>
@@ -173,7 +173,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
                 </>
               )}
               <button className="primary" disabled={busy}>
-                {t(joining ? (account ? 'join' : 'register') : register ? 'request' : 'signIn')}
+                {t(joining ? (account ? 'join' : 'register') : register ? 'createAccount' : 'signIn')}
               </button>
             </form>
           )}

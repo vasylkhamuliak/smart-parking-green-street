@@ -1,4 +1,4 @@
-import type { ApiError, StoredYard } from '@spgs/shared';
+import type { ApiError, Place, StoredYard } from '@spgs/shared';
 import type { YardDocument } from '@spgs/yard';
 
 type SaveResult =
@@ -32,6 +32,8 @@ export async function saveYard(
   revision: number,
   uncertain: YardDocument[],
   signal: AbortSignal,
+  /** Stored with a new yard. Later it changes apart from the plan. */
+  place?: Place,
 ): Promise<SaveResult> {
   const url = '/api/yards/' + encodeURIComponent(document.yard.id);
   const unknown = (): SaveResult => ({
@@ -45,7 +47,7 @@ export async function saveYard(
       method: revision ? 'PUT' : 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(revision ? { revision, document } : { document }),
+      body: JSON.stringify(revision ? { revision, document } : { document, ...(place && { place }) }),
     });
     if (response.ok) return { type: 'saved', record: await response.json() };
     if (response.status >= 500) return unknown();

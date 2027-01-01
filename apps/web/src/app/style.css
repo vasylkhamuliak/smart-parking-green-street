@@ -1178,14 +1178,6 @@ header:has(> .brand) :is(button, .access-link, .brand) {
   container-type: inline-size;
 }
 .showcase h1,
-.showcase .approval h2 {
-  margin: 0 0 12px;
-  font: 400 clamp(28px, 10.5cqi, 48px)/1.1 var(--display);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
 /* Outweighs the centered heading of the other narrow start screens. */
 .start .showcase h1 {
   text-align: left;
@@ -1255,11 +1247,6 @@ header:has(> .brand) :is(button, .access-link, .brand) {
 .access-form > button.access-link {
   color: var(--accent);
   border: 1px solid var(--rule);
-}
-.approval {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 8px;
 }
 .dialog-body h2 {
   font-size: 18px;
@@ -2160,6 +2147,26 @@ header:has(> .brand) {
 .parking-offline {
   padding: 6px 14px;
   background: var(--soft);
+}
+/* Why a yard waits, or why it is only for reading. It takes its own line between the header and the plan. */
+.review-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 14px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.review-note p {
+  margin: 0;
+}
+dialog summary {
+  min-height: var(--tap);
+  align-content: center;
+  cursor: pointer;
 }
 .parking-plan {
   flex: 1 1 0;

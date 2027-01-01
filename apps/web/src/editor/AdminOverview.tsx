@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Inbox, Users } from 'lucide-react';
+import { Inbox, Plus, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Admin } from './Admin';
 import { PaperStack } from './PaperStack';
@@ -8,6 +8,7 @@ import { Requests } from './Requests';
 
 export function AdminOverview() {
   const t = useTranslations('admin');
+  const start = useTranslations('start');
   return (
     <Admin section="overview" title={t('section.overview')}>
       {(summary, refresh) => (
@@ -17,6 +18,10 @@ export function AdminOverview() {
               <div>
                 <h2>{summary ? t('waiting', { count: summary.pending }) : t('title')}</h2>
                 <p>{t('waitingHint')}</p>
+                <Link className="public-action" href="/yards?new=1">
+                  <Plus />
+                  {start('create')}
+                </Link>
               </div>
               {summary && <PaperStack count={summary.pending} />}
             </div>

@@ -21,7 +21,15 @@ const point = ref('Point');
 const points = array(point);
 const vehicle = shape({ ...labeled, length: number, width: number }, ['label']);
 const position = shape({ vehicleId: text, center: point, headingDeg: number });
-const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant };
+const review = oneOf('PENDING', 'APPROVED', 'REJECTED');
+const yardSummary = { id: uuid, name: text, revision: integer, updatedAt: instant, review };
+const orNull = (schema: object) => ({ anyOf: [schema, { type: 'null' }] });
+const place = {
+  address: orNull({ ...text, maxLength: 200 }),
+  point: orNull(
+    shape({ lat: { ...number, minimum: -90, maximum: 90 }, lng: { ...number, minimum: -180, maximum: 180 } }),
+  ),
+};
 const password = { ...text, format: 'password', minLength: 10, maxLength: 128, description: 'At most 128 UTF-8 bytes' };
 
 export const schemas = {
@@ -62,13 +70,18 @@ export const schemas = {
   ),
   Snapshot: shape({ schemaVersion: version, yardId: uuid, vehicles: array(vehicle), positions: array(position) }),
   Document: shape({ yard: ref('Yard'), snapshot: ref('Snapshot') }, ['snapshot']),
-  CreateYard: shape({ document: ref('Document') }),
+  Place: shape(place),
+  CreateYard: shape({ document: ref('Document'), place: ref('Place') }, ['place']),
+  ReviewState: shape({ review }),
   UpdateYard: shape({ revision: { ...integer, minimum: 1, maximum: 2147483646 }, document: ref('Document') }),
   YardSummary: shape(yardSummary),
   YardPage: shape({ items: array(ref('YardSummary')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
   StoredYard: shape({
     id: uuid,
     role: oneOf('ADMIN', 'RESIDENT'),
+    review,
+    place: ref('Place'),
+    viewer: { type: 'boolean' },
     revision: integer,
     updatedAt: instant,
     createdAt: instant,
@@ -168,20 +181,20 @@ export const schemas = {
     id: uuid,
     username: text,
     name: text,
-    yardAccess: oneOf('NONE', 'PENDING', 'APPROVED', 'REJECTED'),
     appAdmin: { type: 'boolean' },
   }),
-  AccessRequest: shape({
+  YardReview: shape({
     id: uuid,
-    username: text,
     name: text,
-    status: oneOf('PENDING', 'APPROVED', 'REJECTED'),
-    requestedAt: { anyOf: [instant, { type: 'null' }] },
-    decidedAt: { anyOf: [instant, { type: 'null' }] },
+    status: review,
+    creator: orNull(shape({ username: text, name: text })),
+    requestedAt: orNull(instant),
+    decidedAt: orNull(instant),
+    ...place,
   }),
-  AccessRequestPage: shape({
-    items: array(ref('AccessRequest')),
-    nextAfter: { anyOf: [uuid, { type: 'null' }] },
+  YardReviewPage: shape({
+    items: array(ref('YardReview')),
+    nextAfter: orNull(uuid),
     pending: integer,
   }),
   AdminSummary: shape({ pending: integer, approved: integer, rejected: integer, accounts: integer }),
@@ -200,7 +213,8 @@ export const schemas = {
           'not_found',
           'unauthorized',
           'forbidden',
-          'approval_required',
+          'yard_limit',
+          'yard_pending',
           'rate_limited',
           'account_conflict',
           'invalid_invitation',

@@ -199,7 +199,18 @@ export function demoSource(t: Text): ParkingSource {
       const document = demoPlan(t);
       const at = new Date().toISOString();
       const { revision } = store;
-      return { id: document.yard.id, revision, document, role: 'ADMIN', createdAt: at, updatedAt: at, warnings: [] };
+      return {
+        id: document.yard.id,
+        revision,
+        document,
+        role: 'ADMIN',
+        review: 'APPROVED',
+        place: { address: null, point: null },
+        viewer: false,
+        createdAt: at,
+        updatedAt: at,
+        warnings: [],
+      };
     },
     state: async () => read(current(t), t),
     scene: async () => demoScene,

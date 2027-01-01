@@ -11,8 +11,6 @@ import { hashPassword, readCredentials, readRegistration, verifyPassword } from 
 
 const identityOf = ({ username, name, email }: ReturnType<typeof readRegistration>) => ({ username, name, email });
 
-/** Bounds what open registration can put into the queue. */
-const PENDING_LIMIT = 100;
 const invalidInvitation = () => new RequestError(404, 'invalid_invitation', 'Invalid or expired invitation');
 
 const accountConflict = (error: unknown) =>
@@ -40,12 +38,11 @@ export class Members {
   async register(body: unknown, request: Request, response: Response): Promise<Account> {
     const { password, ...identity } = readRegistration(body);
     if (await this.sessions.account(request, response)) throw invalid('Already signed in');
-    await this.roomInQueue(this.database.client);
     const passwordHash = await hashPassword(password);
     try {
       const { account, token } = await this.database.client.$transaction(async (tx) => {
         const account = await tx.user.create({
-          data: { ...identity, passwordHash, yardAccess: 'PENDING', accessRequestedAt: new Date() },
+          data: { ...identity, passwordHash },
           select: accountColumns,
         });
         return { account, token: await this.sessions.rotate(tx, request, account.id) };
@@ -57,30 +54,6 @@ export class Members {
     }
   }
 
-  /** Changes only an account that never asked. Any other keeps its state. */
-  async requestAccess(userId: string, body: unknown): Promise<Account> {
-    exactBody(body, []);
-    const where = { id: userId, yardAccess: 'NONE' as const };
-    if (await this.database.client.user.count({ where })) {
-      await this.roomInQueue(this.database.client);
-      await this.database.client.user.updateMany({
-        where,
-        data: { yardAccess: 'PENDING', accessRequestedAt: new Date() },
-      });
-    }
-    const account = await this.database.client.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: accountColumns,
-    });
-    return toAccount(account);
-  }
-
-  private async roomInQueue(client: Prisma.TransactionClient): Promise<void> {
-    if ((await client.user.count({ where: { yardAccess: 'PENDING' } })) >= PENDING_LIMIT) {
-      throw new RequestError(429, 'rate_limited', 'Too many requests are waiting');
-    }
-  }
-
   async signOut(body: unknown, request: Request, response: Response): Promise<void> {
     exactBody(body, []);
     await this.sessions.revoke(this.database.client, request);
@@ -89,6 +62,9 @@ export class Members {
 
   async invite(yardId: string, body: unknown): Promise<InvitationLink> {
     exactBody(body, []);
+    if (!(await this.database.client.yard.count({ where: { id: yardId, review: 'APPROVED' } }))) {
+      throw new RequestError(409, 'yard_pending', 'The yard is not approved');
+    }
     const token = newToken();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await this.database.client.invitation.create({ data: { digest: digest(token), yardId, expiresAt } });
@@ -100,7 +76,7 @@ export class Members {
     if (!validToken(token)) throw invalid('Invalid invitation token');
     const key = digest(token);
     const available = await this.database.client.invitation.findUnique({
-      where: { digest: key, usedAt: null, expiresAt: { gt: new Date() } },
+      where: { digest: key, usedAt: null, expiresAt: { gt: new Date() }, yard: { review: 'APPROVED' } },
       select: { yardId: true },
     });
     if (!available) throw invalidInvitation();

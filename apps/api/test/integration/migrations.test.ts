@@ -77,6 +77,20 @@ test('every migration can be applied, undone and applied again', async () => {
   assert.deepEqual(await latest(db), applied);
 });
 
+test('yards from before the review stay approved, and new ones wait', async () => {
+  await rollback(db, true);
+  const all = (await status(db)).pending;
+  for (const name of all.filter((name) => name < '2027_01_01')) await db.migrate.up({ name });
+  const yard = (id: string) => ({ id, name: 'fictional', revision: 1, updated_at: new Date() });
+  await db('yards').insert(yard('00000000-0000-4000-8000-000000000011'));
+  await latest(db);
+  await db('yards').insert(yard('00000000-0000-4000-8000-000000000012'));
+  assert.deepEqual(await db('yards').orderBy('id').pluck('review'), ['APPROVED', 'PENDING']);
+  // One batch for the next test, as it was found.
+  await db.raw('DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA migrations CASCADE');
+  await latest(db);
+});
+
 test('a database that Prisma migrated keeps its tables and data', async () => {
   await prismaHistory(PRISMA);
   await db('users').insert({ id: '00000000-0000-4000-8000-000000000001', username: 'kept', password_hash: '' });

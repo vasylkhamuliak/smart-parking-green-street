@@ -18,6 +18,7 @@ import { LookBar } from '../look/LookBar';
 import { LookDialog } from '../look/LookDialog';
 import { useLook } from '../look/use-look';
 import { saveYard } from './save';
+import { ReviewNote } from './ReviewNote';
 import { Canvas, type Controls } from './Canvas';
 import { Dialog } from './Dialogs';
 import { Inspector } from './Inspector';
@@ -47,7 +48,8 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
   const creating = tool === 'boundary';
-  const readOnly = guest || source.role === 'RESIDENT';
+  const readOnly = guest || source.stored?.role === 'RESIDENT' || !!source.stored?.viewer;
+  const [review, setReview] = useState(source.stored?.review);
   const drawingTool = tool !== 'select' && tool !== 'pan';
   const canvas = useRef<Controls>(null);
   const active = useRef(false);
@@ -119,11 +121,19 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
     const id = copy ? crypto.randomUUID() : (failure?.currentId ?? state.id);
     send(copy ? { type: 'saving', copyId: id } : { type: 'saving' });
     try {
-      const result = await saveYard(forServer({ doc, id }), version, copy ? [] : state.uncertain, controller.signal);
+      const result = await saveYard(
+        forServer({ doc, id }),
+        version,
+        copy ? [] : state.uncertain,
+        controller.signal,
+        source.place,
+      );
       if (!active.current || controller.signal.aborted) return;
       send(result);
-      if (result.type === 'saved') address(result.record.id);
-      else if (result.adopted) address(result.adopted.id);
+      if (result.type === 'saved') {
+        setReview(result.record.review);
+        address(result.record.id);
+      } else if (result.adopted) address(result.adopted.id);
     } finally {
       pending.current = null;
     }
@@ -289,6 +299,9 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
             <button onClick={() => void save()}>{t('saveError.again')}</button>
           )}
         </div>
+      )}
+      {review && !!revision && !guest && (
+        <ReviewNote key={state.id + review} yardId={state.id} review={review} viewer={!!source.stored?.viewer} />
       )}
       <div className="work" inert={busy}>
         <EditorStage doc={doc} scene={guest ? demoScene : (look.draft ?? look.scene)}>

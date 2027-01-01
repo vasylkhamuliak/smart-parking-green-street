@@ -10,7 +10,6 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type {
-  AccessRequestPage,
   AdminUserPage,
   Account,
   ApiError,
@@ -18,6 +17,7 @@ import type {
   ParkingState,
   StoredYard,
   YardPage,
+  YardReviewPage,
 } from '@spgs/shared';
 import { parkingSpaces } from '@spgs/yard';
 import pg from 'pg';
@@ -118,10 +118,12 @@ function assertHeaders({ headers }: Response): void {
   assert.equal(headers.get('access-control-allow-origin'), null);
 }
 
+/** A yard that passed the review, which has tests of its own. */
 async function create(document: unknown = fixture()): Promise<StoredYard> {
   const { status, body } = await call('POST', '/yards', { document });
   assert.equal(status, 201, JSON.stringify(body));
-  return body;
+  await db.query("UPDATE yards SET review = 'APPROVED' WHERE id = $1", [body.id]);
+  return { ...body, review: 'APPROVED' };
 }
 
 function assertError(result: { status: number; body: any }, status: number, code: string): void {
@@ -305,7 +307,7 @@ test('paginates in stable id order even when an earlier yard is edited', async (
     sorted.slice(1),
   );
   assert.equal(more.nextAfter, null);
-  assert.deepEqual(Object.keys(page.items[0]!).sort(), ['id', 'name', 'revision', 'updatedAt']);
+  assert.deepEqual(Object.keys(page.items[0]!).sort(), ['id', 'name', 'review', 'revision', 'updatedAt']);
   assertError(await call('GET', '/yards?limit=101'), 400, 'invalid_request');
   assertError(await call('GET', '/yards?after=bad'), 400, 'invalid_request');
 });
@@ -682,7 +684,7 @@ describe('behind HTTPS, as for a test on a phone', () => {
   });
 });
 
-describe('approval to create yards', () => {
+describe('accounts and the review of yards', () => {
   const password = 'fictional-password-123';
   const appAdmin = { username: 'fictional-app-admin', password };
   let appAdminCookie = '';
@@ -691,7 +693,7 @@ describe('approval to create yards', () => {
     assert.equal(await provision(['--admin', appAdmin.username], password), 0);
     const signedIn = await send('POST', '/auth/sign-in', appAdmin, '');
     appAdminCookie = cookieOf(signedIn);
-    assert.partialDeepStrictEqual(await signedIn.json(), { appAdmin: true, yardAccess: 'APPROVED' });
+    assert.partialDeepStrictEqual(await signedIn.json(), { appAdmin: true });
   });
 
   const emailOf = (who: string) => who + '@example.test';
@@ -702,81 +704,182 @@ describe('approval to create yards', () => {
     const account = (await response.json()) as Account;
     return { account, cookie: cookieOf(response) };
   }
-  const make = (cookie: string) => send('POST', '/yards', { document: fixture() }, cookie);
+  const make = (cookie: string, place?: unknown) =>
+    send('POST', '/yards', { document: fixture(), ...(place !== undefined && { place }) }, cookie);
+  async function made(cookie: string, place?: unknown): Promise<StoredYard> {
+    const response = await make(cookie, place);
+    assert.equal(response.status, 201);
+    return (await response.json()) as StoredYard;
+  }
   const decide = (id: string, status: string, cookie = appAdminCookie) =>
-    send('PUT', '/admin/requests/' + id, { status }, cookie);
+    send('PUT', '/admin/yards/' + id, { status }, cookie);
   const code = async (response: Response) => ((await response.json()) as ApiError).error.code;
+  const waiting = async (status = 'PENDING') => {
+    const listed = await send('GET', '/admin/yards?limit=100&status=' + status, undefined, appAdminCookie);
+    return (await listed.json()) as YardReviewPage;
+  };
 
-  test('a guest and an unapproved account create nothing, an approved one does', async () => {
+  test('a new account creates a yard that waits until it is approved', async () => {
     assert.equal((await make('')).status, 401);
     const { account, cookie } = await register('fictional-applicant');
-    assert.partialDeepStrictEqual(account, { yardAccess: 'PENDING', appAdmin: false });
-    const refused = await make(cookie);
-    assert.equal(refused.status, 403);
-    assert.equal(await code(refused), 'approval_required');
-    assert.equal((await db.query('SELECT 1 FROM yards')).rowCount, 0);
+    const place = { address: '  вул. Вигадана, 1 ', point: { lat: 49.5, lng: 24 } };
+    const yard = await made(cookie, place);
+    const stored = { address: 'вул. Вигадана, 1', point: { lat: 49.5, lng: 24 } };
+    assert.partialDeepStrictEqual(yard, { review: 'PENDING', role: 'ADMIN', viewer: false, place: stored });
 
-    const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
-    const { items, pending } = (await listed.json()) as AccessRequestPage;
+    const refused = await send('POST', `/yards/${yard.id}/invitations`, {}, cookie);
+    assert.equal(refused.status, 409);
+    assert.equal(await code(refused), 'yard_pending');
+
+    const { items, pending } = await waiting();
     assert.equal(pending, 1);
-    assert.deepEqual(
-      items.map((item) => [item.id, item.status]),
-      [[account.id, 'PENDING']],
+    assert.partialDeepStrictEqual(items, [
+      { id: yard.id, status: 'PENDING', creator: { username: account.username, name: account.name }, ...stored },
+    ]);
+    assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
+    assert.equal((await send('POST', `/yards/${yard.id}/invitations`, {}, cookie)).status, 201);
+    // An approved yard stays approved.
+    assert.equal((await decide(yard.id, 'REJECTED')).status, 404);
+  });
+
+  test('a rejected yard can be sent again, and three may wait at once', async () => {
+    const { cookie } = await register('fictional-eager');
+    const first = await made(cookie);
+    await made(cookie);
+    await made(cookie);
+    const fourth = await make(cookie);
+    assert.equal(fourth.status, 409);
+    assert.equal(await code(fourth), 'yard_limit');
+
+    assert.equal((await decide(first.id, 'REJECTED')).status, 200);
+    const replacement = await made(cookie);
+    const resubmit = () => send('POST', `/yards/${first.id}/review`, {}, cookie);
+    assert.equal(await code(await resubmit()), 'yard_limit');
+    assert.equal((await waiting('REJECTED')).items.length, 1);
+    assert.equal((await decide(replacement.id, 'APPROVED')).status, 200);
+    assert.deepEqual(await (await resubmit()).json(), { review: 'PENDING' });
+    assert.equal((await waiting()).pending, 3);
+    // Sending an approved yard changes nothing.
+    const kept = await send('POST', `/yards/${replacement.id}/review`, {}, cookie);
+    assert.deepEqual(await kept.json(), { review: 'APPROVED' });
+  });
+
+  test('concurrent creates stop at three waiting yards', async () => {
+    const { cookie } = await register('fictional-parallel');
+    const results = await Promise.all(Array.from({ length: 5 }, () => make(cookie)));
+    assert.deepEqual(results.map((response) => response.status).sort(), [201, 201, 201, 409, 409]);
+  });
+
+  test('the queue of waiting yards is bounded', async () => {
+    const { cookie } = await register('fictional-late');
+    await db.query(
+      "INSERT INTO yards (id, name, revision, updated_at) SELECT gen_random_uuid(), 'queued', 1, now() FROM generate_series(1, 100)",
     );
+    assert.equal((await make(cookie)).status, 429);
+  });
 
-    assert.equal((await decide(account.id, 'APPROVED')).status, 200);
-    const made = await make(cookie);
-    assert.equal(made.status, 201);
-    const yard = (await made.json()) as StoredYard;
+  test('the yard of an application administrator needs no review', async () => {
+    assert.partialDeepStrictEqual(await made(appAdminCookie), { review: 'APPROVED' });
+    assert.equal((await waiting()).pending, 0);
+  });
 
-    // Withdrawing stops new yards and keeps the existing one.
-    assert.equal((await decide(account.id, 'REJECTED')).status, 200);
-    assert.equal(await code(await make(cookie)), 'approval_required');
-    const saved = await send('PUT', '/yards/' + yard.id, { revision: 1, document: yard.document }, cookie);
-    assert.equal(saved.status, 200);
-    // A rejected account cannot put itself back into the queue.
-    const again = await send('POST', '/auth/access-request', {}, cookie);
-    assert.partialDeepStrictEqual(await again.json(), { yardAccess: 'REJECTED' });
+  test('an application administrator reads any yard and changes nothing there', async () => {
+    const { cookie } = await register('fictional-owner');
+    const yard = await made(cookie);
+    const path = '/yards/' + yard.id;
+    const read = await send('GET', path, undefined, appAdminCookie);
+    assert.partialDeepStrictEqual(await read.json(), { id: yard.id, role: 'ADMIN', viewer: true });
+    for (const part of ['/parking', '/scene', '/photo']) {
+      assert.equal((await send('GET', path + part, undefined, appAdminCookie)).status, 200, part);
+    }
+    assert.equal((await send('GET', '/yards/' + MISSING, undefined, appAdminCookie)).status, 404);
+    for (const [method, part, body] of [
+      ['PUT', '', { revision: 1, document: yard.document }],
+      ['PUT', '/place', { address: null, point: null }],
+      ['POST', '/review', {}],
+      ['POST', '/invitations', {}],
+      ['POST', '/cars', { label: 'x', size: 'small' }],
+      ['PUT', '/contact', { phone: null, share: false }],
+    ] as const) {
+      assert.equal((await send(method, path + part, body, appAdminCookie)).status, 404, method + part);
+    }
+    // The creator of one yard sees nothing of another.
+    const other = await register('fictional-stranger');
+    assert.equal((await send('GET', path, undefined, other.cookie)).status, 404);
+    assert.equal((await send('PUT', path + '/place', { address: null, point: null }, other.cookie)).status, 404);
+    const listed = await send('GET', '/yards', undefined, appAdminCookie);
+    assert.ok(!((await listed.json()) as YardPage).items.some((item) => item.id === yard.id));
+  });
 
-    // The application administrator is not a member of the yard.
-    assert.equal((await send('GET', '/yards/' + yard.id, undefined, appAdminCookie)).status, 404);
-    assert.equal(
-      (await send('PUT', '/yards/' + yard.id, { revision: 2, document: yard.document }, appAdminCookie)).status,
-      404,
-    );
+  test('an address and a point are optional, bounded and stored by the yard administrator', async () => {
+    const { cookie } = await register('fictional-mapper');
+    const yard = await made(cookie);
+    assert.deepEqual(yard.place, { address: null, point: null });
+    const put = (body: unknown) => send('PUT', `/yards/${yard.id}/place`, body, cookie);
+    for (const wrong of [
+      { address: 'x'.repeat(201), point: null },
+      { address: 'a\u202eb', point: null },
+      { address: 5, point: null },
+      { address: null, point: { lat: 91, lng: 0 } },
+      { address: null, point: { lat: 0, lng: 181 } },
+      { address: null, point: { lat: '1', lng: 0 } },
+      { address: null, point: { lat: 1 } },
+      { address: null },
+    ]) {
+      assert.equal((await put(wrong)).status, 400, JSON.stringify(wrong));
+    }
+    assert.equal((await make(cookie, { address: null, point: { lat: 100, lng: 0 } })).status, 400);
+    const saved = await put({ address: '   ', point: { lat: -90, lng: 180 } });
+    assert.deepEqual(await saved.json(), { address: null, point: { lat: -90, lng: 180 } });
+    const read = await send('GET', '/yards/' + yard.id, undefined, cookie);
+    assert.partialDeepStrictEqual(await read.json(), { place: { address: null, point: { lat: -90, lng: 180 } } });
   });
 
   test('administration is closed to guests, other accounts and yard administrators', async () => {
-    const { account, cookie } = await register('fictional-outsider');
+    const { cookie } = await register('fictional-outsider');
+    const yard = await made(cookie);
     for (const [who, status] of [
       ['', 401],
       [cookie, 403],
       [adminCookie, 403],
     ] as const) {
-      assert.equal((await send('GET', '/admin/requests', undefined, who)).status, status);
-      assert.equal((await decide(account.id, 'APPROVED', who)).status, status);
+      for (const path of ['/admin/yards', '/admin/summary', '/admin/users']) {
+        assert.equal((await send('GET', path, undefined, who)).status, status, path);
+      }
+      assert.equal((await decide(yard.id, 'APPROVED', who)).status, status);
     }
-    assert.equal(
-      (await send('PUT', '/admin/requests/' + account.id, { status: 'APPROVED' }, appAdminCookie, 'http://other.test'))
-        .status,
-      403,
+    const foreign = await send(
+      'PUT',
+      '/admin/yards/' + yard.id,
+      { status: 'APPROVED' },
+      appAdminCookie,
+      'http://other.test',
     );
-    const { rows } = await db.query('SELECT yard_access FROM users WHERE id = $1', [account.id]);
-    assert.deepEqual(rows, [{ yard_access: 'PENDING' }]);
-  });
-
-  test('decides only real requests, with a valid status', async () => {
-    const { rows } = await db.query('SELECT id, username FROM users');
-    const id = (username: string) => rows.find((row) => row.username === username)!.id as string;
-    assert.equal((await decide(id(appAdmin.username), 'REJECTED')).status, 404);
+    assert.equal(foreign.status, 403);
+    assert.equal((await waiting()).pending, 1);
     assert.equal((await decide(MISSING, 'APPROVED')).status, 404);
     for (const status of ['PENDING', 'NONE', 'approved']) {
-      assert.equal((await decide(id(emailOf('fictional-outsider')), status)).status, 400);
+      assert.equal((await decide(yard.id, status)).status, 400);
     }
-    assert.equal((await send('GET', '/admin/requests?status=NONE', undefined, appAdminCookie)).status, 400);
+    assert.equal((await send('GET', '/admin/yards?status=NONE', undefined, appAdminCookie)).status, 400);
   });
 
-  test('a registered account signs in by its email and administration sees its name', async () => {
+  test('the summary counts yards, and the list of users names accounts', async () => {
+    const { cookie } = await register('fictional-counted');
+    await made(cookie);
+    const { rows } = await db.query('SELECT count(*)::int AS accounts FROM users');
+    const summary = await send('GET', '/admin/summary', undefined, appAdminCookie);
+    assert.deepEqual(await summary.json(), { pending: 1, approved: 0, rejected: 0, accounts: rows[0].accounts });
+
+    const first = await send('GET', '/admin/users?limit=1', undefined, appAdminCookie);
+    const page = (await first.json()) as AdminUserPage;
+    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'id', 'name', 'username']);
+    const second = await send('GET', '/admin/users?limit=100&after=' + page.nextAfter, undefined, appAdminCookie);
+    assert.equal(((await second.json()) as AdminUserPage).items.length + 1, rows[0].accounts);
+    assert.equal((await send('GET', '/admin/users?status=PENDING', undefined, appAdminCookie)).status, 400);
+  });
+
+  test('a registered account signs in by its email', async () => {
     const answered = await send(
       'POST',
       '/auth/register',
@@ -788,41 +891,6 @@ describe('approval to create yards', () => {
     assert.partialDeepStrictEqual(account, { username: 'fictional.person@example.test', name: 'Вигадана Особа' });
     const signedIn = await send('POST', '/auth/sign-in', { username: account.username, password }, '');
     assert.equal(signedIn.status, 200);
-    const listed = await send('GET', '/admin/requests', undefined, appAdminCookie);
-    const { items } = (await listed.json()) as AccessRequestPage;
-    assert.partialDeepStrictEqual(
-      items.find((item) => item.id === account.id),
-      { username: account.username, name: 'Вигадана Особа' },
-    );
-  });
-
-  test('the summary and the list of users are for application administrators only', async () => {
-    const { cookie } = await register('fictional-curious');
-    for (const path of ['/admin/summary', '/admin/users']) {
-      for (const [who, status] of [
-        ['', 401],
-        [cookie, 403],
-        [adminCookie, 403],
-      ] as const) {
-        assert.equal((await send('GET', path, undefined, who)).status, status);
-      }
-    }
-    const { rows } = await db.query(
-      `SELECT count(*)::int AS accounts,
-        count(*) FILTER (WHERE yard_access = 'PENDING' AND NOT is_admin)::int AS pending,
-        count(*) FILTER (WHERE yard_access = 'APPROVED' AND NOT is_admin)::int AS approved,
-        count(*) FILTER (WHERE yard_access = 'REJECTED' AND NOT is_admin)::int AS rejected FROM users`,
-    );
-    const summary = await send('GET', '/admin/summary', undefined, appAdminCookie);
-    assert.deepEqual(await summary.json(), rows[0]);
-
-    const first = await send('GET', '/admin/users?limit=1', undefined, appAdminCookie);
-    const page = (await first.json()) as AdminUserPage;
-    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'id', 'name', 'username', 'yardAccess']);
-    const second = await send('GET', '/admin/users?limit=100&after=' + page.nextAfter, undefined, appAdminCookie);
-    const rest = (await second.json()) as AdminUserPage;
-    assert.equal(rest.items.length + 1, rows[0].accounts);
-    assert.equal((await send('GET', '/admin/users?status=PENDING', undefined, appAdminCookie)).status, 400);
   });
 
   test('a registration needs a readable name, an email and a long password', async () => {
@@ -843,48 +911,18 @@ describe('approval to create yards', () => {
     assert.equal((await db.query("SELECT 1 FROM users WHERE username LIKE 'fictional-invalid%'")).rowCount, 0);
   });
 
-  test('ten characters are enough for a password', async () => {
+  test('ten characters are enough for a password, and a taken email is refused', async () => {
     const short = { ...registration('fictional-ten'), password: '1234567890' };
     assert.equal((await send('POST', '/auth/register', short, '')).status, 201);
-  });
-
-  test('a taken email is refused and the queue is bounded', async () => {
-    await register('fictional-first');
-    const taken = await send(
-      'POST',
-      '/auth/register',
-      { ...registration('fictional-first'), email: emailOf('FICTIONAL-FIRST') },
-      '',
-    );
+    const taken = await send('POST', '/auth/register', { ...short, email: emailOf('FICTIONAL-TEN') }, '');
     assert.equal(taken.status, 409);
-    try {
-      await db.query(
-        "INSERT INTO users (id, username, password_hash, yard_access) SELECT gen_random_uuid(), 'queued-' || n, '', 'PENDING' FROM generate_series(1, 100) n",
-      );
-      const full = await send('POST', '/auth/register', registration('fictional-late'), '');
-      assert.equal(full.status, 429);
-      assert.equal((await db.query('SELECT 1 FROM users WHERE email = $1', [emailOf('fictional-late')])).rowCount, 0);
-    } finally {
-      await db.query("DELETE FROM users WHERE username LIKE 'queued-%'");
-    }
-  });
-
-  test('an invited resident asks later', async () => {
-    const yard = await create();
-    const invited = await send('POST', '/yards/' + yard.id + '/invitations', {});
-    const { token } = (await invited.json()) as InvitationLink;
-    const joined = await send('POST', '/auth/join', { token, account: registration('fictional-neighbour') }, '');
-    const cookie = cookieOf(joined);
-    assert.equal(await code(await make(cookie)), 'approval_required');
-    const asked = await send('POST', '/auth/access-request', {}, cookie);
-    assert.partialDeepStrictEqual(await asked.json(), { yardAccess: 'PENDING' });
   });
 
   test('an operator promotes an existing account without its password', async () => {
     const { account } = await register('fictional-promoted');
     assert.equal(await provision(['--admin', account.username], ''), 0);
-    const { rows } = await db.query('SELECT is_admin, yard_access FROM users WHERE id = $1', [account.id]);
-    assert.deepEqual(rows, [{ is_admin: true, yard_access: 'APPROVED' }]);
+    const { rows } = await db.query('SELECT is_admin FROM users WHERE id = $1', [account.id]);
+    assert.deepEqual(rows, [{ is_admin: true }]);
     assert.notEqual(await provision(['--admin', 'fictional-nobody'], ''), 0);
   });
 });

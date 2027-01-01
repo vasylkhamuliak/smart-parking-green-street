@@ -23,21 +23,19 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const email = (login: string) => `${login}@seed.example.test`;
 
-/** login, name, right to create yards, phone, car */
+/** login, name, phone, car */
 const people = [
-  ['admin', 'Вигаданий Суперадмін', 'APPROVED', null, null],
-  ['olha', 'Ольга Вигадана', 'APPROVED', '+38 000 000 00 01', 'Білий кросовер'],
-  ['petro', 'Петро Приклад', 'APPROVED', '+38 000 000 00 02', 'Сірий седан'],
-  ['iryna', 'Ірина Тестова', 'NONE', '+38 000 000 00 03', 'Синій хетчбек'],
-  ['andrii', 'Андрій Уявний', 'NONE', '+38 000 000 00 04', 'Чорний універсал'],
-  ['sofiia', 'Софія Зразкова', 'NONE', null, 'Червоний компакт'],
-  ['maksym', 'Максим Видуманий', 'NONE', '+38 000 000 00 06', 'Зелений пікап'],
-  ['daryna', 'Дарина Демо', 'NONE', null, 'Жовте міні'],
-  ['bohdan', 'Богдан Перевірка', 'NONE', null, 'Срібний ліфтбек'],
-  ['kateryna', 'Катерина Заявниця', 'PENDING', null, null],
-  ['oleh', 'Олег Очікує', 'PENDING', null, null],
-  ['nadiia', 'Надія Нова', 'PENDING', null, null],
-  ['taras', 'Тарас Відхилений', 'REJECTED', null, null],
+  ['admin', 'Вигаданий Суперадмін', null, null],
+  ['olha', 'Ольга Вигадана', '+38 000 000 00 01', 'Білий кросовер'],
+  ['petro', 'Петро Приклад', '+38 000 000 00 02', 'Сірий седан'],
+  ['iryna', 'Ірина Тестова', '+38 000 000 00 03', 'Синій хетчбек'],
+  ['andrii', 'Андрій Уявний', '+38 000 000 00 04', 'Чорний універсал'],
+  ['sofiia', 'Софія Зразкова', null, 'Червоний компакт'],
+  ['maksym', 'Максим Видуманий', '+38 000 000 00 06', 'Зелений пікап'],
+  ['daryna', 'Дарина Демо', null, 'Жовте міні'],
+  ['bohdan', 'Богдан Перевірка', null, 'Срібний ліфтбек'],
+  ['kateryna', 'Катерина Заявниця', null, null],
+  ['taras', 'Тарас Відхилений', null, null],
 ] as const;
 type Login = (typeof people)[number][0];
 
@@ -49,13 +47,18 @@ const yards = [
     owner: 'petro',
   },
 ] as const;
+/** Yards that wait for the application administrator, or were rejected. */
+const reviewed = [
+  { id: '5eed0000-0000-4000-8000-000000000003', name: 'Тестовий двір «Дубовий»', owner: 'kateryna', review: 'PENDING' },
+  { id: '5eed0000-0000-4000-8000-000000000004', name: 'Тестовий двір «Вербовий»', owner: 'taras', review: 'REJECTED' },
+] as const;
 
 const password = process.env.SPGS_SEED_PASSWORD || randomBytes(9).toString('base64url');
 const database = new Database();
 try {
   const passwordHash = await hashPassword(password);
   await database.client.$transaction(async (tx) => {
-    const yardIds = yards.map((yard) => yard.id);
+    const yardIds = [...yards, ...reviewed].map((yard) => yard.id);
     await tx.parkingSession.deleteMany({ where: { yardId: { in: yardIds } } });
     await tx.car.deleteMany({ where: { yardId: { in: yardIds } } });
     await tx.yard.deleteMany({ where: { id: { in: yardIds } } });
@@ -63,7 +66,7 @@ try {
 
     const now = Date.now();
     const ids = new Map<Login, string>();
-    for (const [index, [login, name, yardAccess, phone]] of people.entries()) {
+    for (const [login, name, phone] of people) {
       const id = randomUUID();
       ids.set(login, id);
       await tx.user.create({
@@ -75,14 +78,11 @@ try {
           phone,
           passwordHash,
           isAdmin: login === 'admin',
-          yardAccess,
-          accessRequestedAt: yardAccess === 'NONE' ? null : new Date(now - (index + 1) * HOUR),
-          accessDecidedAt: yardAccess === 'APPROVED' || yardAccess === 'REJECTED' ? new Date(now - HOUR) : null,
         },
       });
     }
 
-    const residents = people.filter(([, , , , car]) => car);
+    const residents = people.filter(([, , , car]) => car);
     // The accounts that already administer the application also get to see the seeded yards.
     const owners = await tx.user.findMany({
       where: { isAdmin: true, email: null },
@@ -90,14 +90,14 @@ try {
     });
     for (const { id, name, owner } of yards) {
       const layout: Yard = { ...demo, id, name };
-      await tx.yard.create({ data: { id, name, revision: 1, creatorId: ids.get(owner)! } });
+      await tx.yard.create({ data: { id, name, revision: 1, creatorId: ids.get(owner)!, review: 'APPROVED' } });
       await tx.layoutVersion.create({
         data: { yardId: id, revision: 1, layout: layout as unknown as Prisma.InputJsonValue },
       });
       await tx.yardScene.create({ data: { yardId: id, scene } });
       await tx.membership.createMany({
         data: [
-          ...residents.map(([login, , , phone]) => ({
+          ...residents.map(([login, , phone]) => ({
             yardId: id,
             userId: ids.get(login)!,
             role: login === owner ? ('ADMIN' as const) : ('RESIDENT' as const),
@@ -108,11 +108,32 @@ try {
       });
     }
 
+    for (const { id, name, owner, review } of reviewed) {
+      const userId = ids.get(owner)!;
+      const layout: Yard = { ...demo, id, name };
+      await tx.yard.create({
+        data: {
+          id,
+          name,
+          revision: 1,
+          creatorId: userId,
+          review,
+          reviewRequestedAt: new Date(now - HOUR),
+          reviewedAt: review === 'PENDING' ? null : new Date(now),
+          address: 'вул. Вигадана, 1',
+        },
+      });
+      await tx.layoutVersion.create({
+        data: { yardId: id, revision: 1, layout: layout as unknown as Prisma.InputJsonValue },
+      });
+      await tx.membership.create({ data: { yardId: id, userId, role: 'ADMIN' } });
+    }
+
     // The first yard is busy and has a month of history. The second one stays almost empty.
     const yardId = yards[0].id;
     const spaces = parkingSpaces({ ...demo, id: yardId });
     const cars = new Map<Login, string>();
-    for (const [index, [login, , , , label]] of residents.entries()) {
+    for (const [index, [login, , , label]] of residents.entries()) {
       const id = randomUUID();
       cars.set(login, id);
       await tx.car.create({
@@ -154,7 +175,7 @@ try {
       `  ${email('admin')}  administrator of the application\n` +
       `  ${email('olha')}  administrator of the first yard\n` +
       `  ${email('iryna')}  resident\n` +
-      `  ${email('kateryna')}  waits for approval\n`,
+      `  ${email('kateryna')}  has a yard that waits for review\n`,
   );
 } catch (error) {
   process.stderr.write(`Seeding failed: ${error instanceof Error ? error.message : 'unknown error'}\n`);
