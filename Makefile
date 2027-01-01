@@ -72,7 +72,18 @@ check:
 test-analytics:
 	cd services/analytics && uv run --locked python -m pytest -q
 
+# In a linked worktree these targets need its own stack, or Compose would fall back to the main one.
+.PHONY: own-stack
+own-stack:
+	@[ "$$(git rev-parse --path-format=absolute --git-dir 2>/dev/null)" = "$$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ] || \
+	case "$${COMPOSE_PROJECT_NAME:-$$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env 2>/dev/null)}" in \
+	spgs-wt-*) ;; \
+	*) echo "This worktree has no stack of its own. Run \`make wt-up\` first." >&2; exit 1 ;; \
+	esac
+
 .PHONY: up down restart logs migrate migrate-rollback migrate-status migration
+up down restart logs migrate migrate-rollback migrate-status app-admin seed preview-up: own-stack
+
 up:
 	$(COMPOSE) up --build --wait web
 	@echo "http://localhost:$$($(COMPOSE) port web 3080 | sed 's/.*://')"
@@ -91,7 +102,7 @@ migrate:
 
 # Undoes the last batch. `force=1` is needed to drop the first tables with their data.
 migrate-rollback:
-	$(COMPOSE) run --rm --build api npm run migrate:rollback -- $(if $(force),--force)
+	$(COMPOSE) run --rm --build api npm run migrate:rollback -- $(if $(filter 1,$(force)),--force)
 
 migrate-status:
 	$(COMPOSE) run --rm --build api npm run migrate:status
@@ -140,3 +151,16 @@ preview:
 preview-up:
 	$(COMPOSE) --profile preview up --build --wait preview
 	@echo "http://localhost:3081"
+
+# A separate stack for a Git worktree, see docs/ai/workflow.md. `copy=1` copies the main database.
+.PHONY: wt-up wt-stop wt-down
+# The seed password only from the command line: a PASSWORD that happens to be in the environment stays out.
+wt-up: export SPGS_SEED_PASSWORD = $(if $(filter command line,$(origin PASSWORD)),$(PASSWORD))
+wt-up:
+	@node scripts/worktree.mjs up $(if $(filter 1,$(copy)),--copy) $(if $(filter 1,$(force)),--force)
+
+wt-stop:
+	@node scripts/worktree.mjs stop
+
+wt-down:
+	@node scripts/worktree.mjs down

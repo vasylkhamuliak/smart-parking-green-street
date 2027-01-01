@@ -72,5 +72,5 @@ Use [project guidance](docs/ai/tasks.md#project) for architecture, case studies 
 
 ## Orca
 
-Only on request. The coordinator reads the [workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the
-`.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.
+Only on request, except the [review before a PR](docs/ai/workflow.md#review-before-a-pr). The coordinator reads the
+[workflow](docs/ai/workflow.md) and the [model guide](docs/ai/models.md) first and owns the `.orca/` files. A dispatched worker reports to the coordinator, starts no workers, and does not change Git state or edit `.orca/`.

@@ -1,0 +1,4 @@
+# Each new worktree gets its own stack, removed together with the worktree. See docs/ai/workflow.md.
+scripts:
+  setup: node scripts/worktree.mjs up
+  archive: node scripts/worktree.mjs down
