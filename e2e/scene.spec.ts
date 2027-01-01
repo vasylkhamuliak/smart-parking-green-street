@@ -78,7 +78,8 @@ test('a photo is laid under the plan and scaled by two points', async ({ page, r
   await expect(page.locator('.underlay')).not.toHaveAttribute('transform', before!);
 });
 
-test('the plan turns into 3D and back @phone', async ({ page }) => {
+test('the plan turns into 3D and back @phone', async ({ page }, { project }) => {
+  test.skip(project.name.endsWith('-en'), 'The language does not change the 3D view, and it is slow to draw.');
   // Without a graphics card one frame of the yard takes long, more so beside other tests.
   test.setTimeout(120_000);
   await page.goto('/demo');

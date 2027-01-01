@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: python3 -m pip install uv==0.13.7 pip-audit==2.9.0
       - run: make test-analytics
-      - run: cd services/analytics && uv export --locked --no-dev --no-emit-project --format requirements-txt | pip-audit --requirement /dev/stdin
+      - run: cd services/analytics && uv export --locked --no-dev --no-emit-project --format requirements-txt | pip-audit --require-hashes --disable-pip --requirement /dev/stdin
   check:
     name: Types, linter and unit tests
     runs-on: ubuntu-latest
@@ -60,8 +60,12 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # The runner already has the system libraries of a browser. Fetching them again can take minutes.
+      - run: npx playwright install --only-shell chromium
+      # A pull request skips the second run of the suite in English. The push to master runs everything.
       - run: make test-e2e
+        env:
+          E2E_QUICK: ${{ github.event_name == 'pull_request' && '1' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
