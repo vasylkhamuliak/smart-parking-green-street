@@ -206,6 +206,19 @@ export const schemas = {
   Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),
   Joined: shape({ yardId: uuid }),
   Invitation: shape({ token, expiresAt: instant }),
+  JoinState: shape({ state: oneOf('none', 'waiting', 'rejected', 'member') }),
+  DirectoryPage: shape({
+    items: array(
+      shape({ id: uuid, name: text, address: orNull(text), state: oneOf('none', 'waiting', 'rejected', 'member') }),
+    ),
+    nextAfter: orNull(uuid),
+  }),
+  JoinRequestPage: shape({
+    items: array(shape({ userId: uuid, name: text, username: text, requestedAt: instant })),
+    nextAfter: orNull(uuid),
+    pending: integer,
+  }),
+  YardSearch: shape({ listed: { type: 'boolean' }, address: { type: 'boolean' } }),
   Health: shape({ status: oneOf('ok', 'unavailable'), environment: oneOf('test') }, ['environment']),
   Error: shape({
     error: shape(
@@ -217,6 +230,8 @@ export const schemas = {
           'forbidden',
           'yard_limit',
           'yard_pending',
+          'join_wait',
+          'join_limit',
           'rate_limited',
           'account_conflict',
           'invalid_invitation',

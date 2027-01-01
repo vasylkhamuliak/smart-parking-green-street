@@ -13,6 +13,9 @@ import type {
   AdminUserPage,
   Account,
   ApiError,
+  DirectoryPage,
+  JoinRequestPage,
+  YardSearch,
   InvitationLink,
   ParkingState,
   StoredYard,
@@ -851,6 +854,157 @@ describe('accounts and the review of yards', () => {
     const left = await send('POST', `${path}/parking/${mark!.id}/leave`, {}, resident);
     assert.deepEqual(await marksOf(left), []);
     assert.equal((await move(owner.cookie, to)).status, 404);
+  });
+
+  describe('joining a yard', () => {
+    before(async () => {
+      await restart();
+      host = await register('fictional-join-host');
+      otherHost = await register('fictional-join-other-host');
+    });
+    after(restart);
+
+    type Owner = Awaited<ReturnType<typeof register>>;
+    let host: Owner;
+    let otherHost: Owner;
+    /** Registration has one budget for everyone, and these tests use much of it. */
+    async function restart() {
+      await stopApi(api);
+      api = await startApi(PORT, { SPGS_ANALYTICS_URL: 'http://127.0.0.1:3988' });
+    }
+    /** An approved yard, shown in the search unless asked otherwise. */
+    async function listedYard(owner: Owner, search: YardSearch | null = { listed: true, address: false }) {
+      const yard = await made(owner.cookie, { address: 'Fictional street 1', point: { lat: 1, lng: 2 } });
+      assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
+      if (search) assert.equal((await send('PUT', `/yards/${yard.id}/search`, search, owner.cookie)).status, 200);
+      return { ...yard, owner };
+    }
+    const found = async (cookie: string, query = 'yard', after?: string) => {
+      const params = new URLSearchParams({ query, ...(after && { after }) });
+      const response = await send('GET', '/yards/directory?' + params, undefined, cookie);
+      assert.equal(response.status, 200, await response.clone().text());
+      return (await response.json()) as DirectoryPage;
+    };
+    const ask = (yardId: string, cookie: string) => send('POST', `/yards/${yardId}/join-requests`, {}, cookie);
+    const requests = (yardId: string, cookie: string) =>
+      send('GET', `/yards/${yardId}/join-requests`, undefined, cookie);
+    const answer = (yardId: string, userId: string, status: string, cookie: string) =>
+      send('PUT', `/yards/${yardId}/join-requests/${userId}`, { status }, cookie);
+
+    test('the search shows only yards that are turned on, by name, with the address only when shown', async () => {
+      const hidden = await listedYard(host, null);
+      const shown = await listedYard(host);
+      const { cookie } = await register('fictional-join-seeker');
+      const name = shown.document.yard.name;
+      const fragment = name.slice(1, 5).toUpperCase();
+      const page = await found(cookie, fragment);
+      assert.deepEqual(page, { items: [{ id: shown.id, name, address: null, state: 'none' }], nextAfter: null });
+      assert.deepEqual((await found(cookie, '%%')).items, []);
+      assert.deepEqual((await found(cookie, '__')).items, []);
+      for (const query of ['', 'a', ' a ', 'x'.repeat(121)]) {
+        const response = await send('GET', '/yards/directory?query=' + encodeURIComponent(query), undefined, cookie);
+        assert.equal(response.status, 400, query);
+      }
+      assert.equal((await send('GET', '/yards/directory?query=yard', undefined, '')).status, 401);
+      assert.equal((await ask(hidden.id, cookie)).status, 404);
+      assert.equal((await ask(MISSING, cookie)).status, 404);
+
+      const search = `/yards/${shown.id}/search`;
+      assert.equal((await send('PUT', search, { listed: true, address: true }, cookie)).status, 404);
+      assert.equal((await send('PUT', search, { listed: true, address: true }, appAdminCookie)).status, 404);
+      assert.equal((await send('PUT', search, { listed: 'yes', address: true }, shown.owner.cookie)).status, 400);
+      assert.equal((await send('PUT', search, { listed: true, address: true }, shown.owner.cookie)).status, 200);
+      assert.deepEqual((await found(cookie, fragment)).items[0]?.address, 'Fictional street 1');
+      assert.equal((await send('PUT', search, { listed: false, address: true }, shown.owner.cookie)).status, 200);
+      assert.deepEqual((await found(cookie, fragment)).items, []);
+      assert.equal((await ask(shown.id, cookie)).status, 404);
+
+      const waitingYard = await made(shown.owner.cookie);
+      const early = await send(
+        'PUT',
+        `/yards/${waitingYard.id}/search`,
+        { listed: true, address: false },
+        shown.owner.cookie,
+      );
+      assert.equal(early.status, 409);
+      assert.equal(await code(early), 'yard_pending');
+    });
+
+    test('a person asks to join, the yard administrator approves, and the person is a resident', async () => {
+      const yard = await listedYard(host);
+      const other = await listedYard(otherHost);
+      const { cookie, account } = await register('fictional-join-guest');
+      assert.deepEqual(await (await ask(yard.id, cookie)).json(), { state: 'waiting' });
+      assert.deepEqual(await (await ask(yard.id, cookie)).json(), { state: 'waiting' });
+      assert.equal((await send('GET', '/yards/' + yard.id, undefined, cookie)).status, 404);
+
+      const listed = (await (await requests(yard.id, yard.owner.cookie)).json()) as JoinRequestPage;
+      assert.equal(listed.pending, 1);
+      assert.partialDeepStrictEqual(listed.items, [{ userId: account.id, username: emailOf('fictional-join-guest') }]);
+      // Neither the person who asks nor the administrator of another yard sees or decides.
+      for (const who of [cookie, other.owner.cookie]) {
+        assert.equal((await requests(yard.id, who)).status, 404);
+        assert.equal((await answer(yard.id, account.id, 'APPROVED', who)).status, 404);
+      }
+      assert.equal((await answer(other.id, account.id, 'APPROVED', other.owner.cookie)).status, 404);
+      assert.equal((await answer(yard.id, account.id, 'PENDING', yard.owner.cookie)).status, 400);
+
+      assert.equal((await answer(yard.id, account.id, 'APPROVED', yard.owner.cookie)).status, 204);
+      assert.equal((await answer(yard.id, account.id, 'REJECTED', yard.owner.cookie)).status, 404);
+      const joined = await send('GET', '/yards/' + yard.id, undefined, cookie);
+      assert.partialDeepStrictEqual(await joined.json(), { role: 'RESIDENT' });
+      assert.deepEqual(await (await ask(yard.id, cookie)).json(), { state: 'member' });
+      // A resident does not decide.
+      assert.equal((await requests(yard.id, cookie)).status, 403);
+      assert.equal((await answer(yard.id, account.id, 'APPROVED', cookie)).status, 403);
+    });
+
+    test('an application administrator decides in any yard, also one where it lives', async () => {
+      const yard = await listedYard(host);
+      const first = await register('fictional-join-first');
+      const second = await register('fictional-join-second');
+      await ask(yard.id, first.cookie);
+      await ask(yard.id, second.cookie);
+      assert.equal((await requests(yard.id, appAdminCookie)).status, 200);
+      assert.equal((await answer(yard.id, first.account.id, 'APPROVED', appAdminCookie)).status, 204);
+      await db.query(
+        `INSERT INTO memberships (yard_id, user_id, role)
+         SELECT $1, id, 'RESIDENT' FROM users WHERE username = $2`,
+        [yard.id, appAdmin.username],
+      );
+      assert.equal((await answer(yard.id, second.account.id, 'APPROVED', appAdminCookie)).status, 204);
+    });
+
+    test('a rejected person asks again after a day, and five requests may wait at once', async () => {
+      const yards = [];
+      for (let i = 0; i < 6; i++) yards.push(await listedYard(host));
+      const [first, ...rest] = yards as [(typeof yards)[number], ...typeof yards];
+      const { cookie, account } = await register('fictional-join-eager');
+      await ask(first.id, cookie);
+      assert.equal((await answer(first.id, account.id, 'REJECTED', first.owner.cookie)).status, 204);
+      assert.equal((await found(cookie)).items.find((item) => item.id === first.id)?.state, 'rejected');
+      const soon = await ask(first.id, cookie);
+      assert.equal(soon.status, 409);
+      assert.equal(await code(soon), 'join_wait');
+      await db.query("UPDATE join_requests SET decided_at = now() - interval '25 hours'");
+      assert.deepEqual(await (await ask(first.id, cookie)).json(), { state: 'waiting' });
+
+      // The sixth at the same moment as the others is refused, not stored.
+      const results = await Promise.all(rest.map((yard) => ask(yard.id, cookie)));
+      assert.deepEqual(results.map((response) => response.status).sort(), [200, 200, 200, 200, 409]);
+      assert.equal(await code(results.find((response) => response.status === 409)!), 'join_limit');
+    });
+
+    test('searches of one account are limited', async () => {
+      const { cookie } = await register('fictional-join-restless');
+      const statuses = [];
+      for (let i = 0; i < 40; i++) {
+        statuses.push((await send('GET', '/yards/directory?query=yard', undefined, cookie)).status);
+      }
+      assert.ok(statuses.includes(429));
+      const other = await register('fictional-join-calm');
+      assert.deepEqual((await found(other.cookie)).items, []);
+    });
   });
 
   test('an address and a point are optional, bounded and stored by the yard administrator', async () => {

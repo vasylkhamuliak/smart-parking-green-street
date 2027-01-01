@@ -49,7 +49,12 @@ Existing yards become `APPROVED`.
 | `GET /admin/yards`, `PUT /admin/yards/:id` | Application administrator |
 | `PUT /yards/:id/place` | Yard administrator |
 | `POST /yards/:id/review` (send a rejected yard again) | Yard administrator |
+| `GET`, `PUT /yards/:id/search` (shown in search, address shown) | Yard administrator |
 
+- A search result also says where the asking account stands with that yard: member, waiting, rejected or nothing.
+- Whoever decides a join request sees the name and the email of the person who asks.
+- Only an approved yard can be turned on for the search, and only a yard in the search takes join requests.
+- The map of a yard tells its administrator and an application administrator that requests wait.
 - The search reveals that a yard exists. It is paged and rate limited, and asks for at least two characters.
 - Reading any yard by an application administrator replaces the earlier rule that administration gives no access to
   other people's yards. It changes the threat model and roadmap stage 03.6.

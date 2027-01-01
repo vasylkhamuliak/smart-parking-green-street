@@ -9,12 +9,14 @@ import type {
   PhotoPlacement,
   Place,
   ReviewState,
+  YardSearch,
 } from '@spgs/shared';
 import {
   CAR_SIZES,
   type CarSize,
   COORDINATE_LIMIT_M,
   SCENE_LIMITS,
+  TEXT_LIMIT,
   parseYardDocument,
   parseYardScene,
 } from '@spgs/yard';
@@ -116,6 +118,29 @@ function readCursor(query: unknown, names: string[]) {
   if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) throw invalid('Invalid page limit');
   if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
   return { query, limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
+}
+
+/** At least two characters, so the search cannot list every yard. */
+export function readDirectoryQuery(input: unknown): { text: string; after?: string } {
+  if (!isObject(input) || Object.keys(input).some((key) => key !== 'query' && key !== 'after')) {
+    throw invalid('Invalid search');
+  }
+  const { query, after } = input;
+  const text = typeof query === 'string' ? query.trim() : '';
+  if ([...text].length < 2 || text.length > TEXT_LIMIT || /\p{C}/u.test(text)) throw invalid('Invalid search text');
+  if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
+  return { text, ...(after !== undefined && { after: readId(after) }) };
+}
+
+export function readJoinPage(query: unknown): { limit: number; after?: string } {
+  const { query: _, ...page } = readCursor(query, ['limit', 'after']);
+  return page;
+}
+
+export function readSearch(body: unknown): YardSearch {
+  const { listed, address } = exactBody(body, ['listed', 'address']);
+  if (typeof listed !== 'boolean' || typeof address !== 'boolean') throw invalid('Invalid search settings');
+  return { listed, address };
 }
 
 export function readReviewPage(query: unknown): { status: ReviewState; limit: number; after?: string } {

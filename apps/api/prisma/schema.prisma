@@ -31,6 +31,12 @@ model Yard {
   latitude          Float?
   longitude         Float?
 
+  /// Found by name in the search, and shown there with the address. Both are off until the administrator turns them on.
+  listed      Boolean @default(false)
+  listAddress Boolean @default(false) @map("list_address")
+
+  joinRequests JoinRequest[]
+
   layouts     LayoutVersion[]
   members     Membership[]
   cars        Car[]
@@ -85,6 +91,7 @@ model User {
   accessDecidedById String?    @map("access_decided_by_id") @db.Uuid
   cars              Car[]
   parkingReports    ParkingSession[]
+  joinRequests      JoinRequest[]
 
   @@index([yardAccess, id])
   @@map("users")
@@ -102,6 +109,23 @@ model Membership {
   @@id([yardId, userId])
   @@index([userId, yardId])
   @@map("memberships")
+}
+
+/// A signed-in account asks to become a resident. One row for a yard and an account.
+model JoinRequest {
+  yardId      String      @map("yard_id") @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  state       ReviewState @default(PENDING)
+  requestedAt DateTime    @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedAt   DateTime?   @map("decided_at") @db.Timestamptz(3)
+  decidedById String?     @map("decided_by_id") @db.Uuid
+  yard        Yard        @relation(fields: [yardId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([yardId, userId])
+  @@index([userId, state])
+  @@index([yardId, state, userId])
+  @@map("join_requests")
 }
 
 model LoginSession {

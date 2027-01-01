@@ -20,6 +20,7 @@ const tables = async () => {
 const ALL = [
   'cars',
   'invitations',
+  'join_requests',
   'layout_versions',
   'login_sessions',
   'memberships',
@@ -104,6 +105,7 @@ test('a database that Prisma migrated keeps its tables and data', async () => {
 test('a database that stopped between Prisma migrations is left alone', async () => {
   await prismaHistory(PRISMA.slice(0, 3));
   await assert.rejects(latest(db), /previous version/);
-  // The tables of stage 02.7 come from a later migration.
-  assert.deepEqual(await tables(), ['_prisma_migrations', ...ALL.filter((table) => !table.startsWith('yard_'))]);
+  // The tables of stage 02.7 and of join requests come from later migrations.
+  const early = ALL.filter((table) => !table.startsWith('yard_') && table !== 'join_requests');
+  assert.deepEqual(await tables(), ['_prisma_migrations', ...early]);
 });

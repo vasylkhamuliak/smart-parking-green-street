@@ -153,6 +153,44 @@ const operations = {
       summary: 'Issue an invitation as a yard administrator',
       errors: [404],
     },
+    directory: {
+      auth: true,
+      response: 'DirectoryPage',
+      summary: 'Find listed yards by name',
+      errors: [400, 429],
+    },
+    ask: {
+      auth: true,
+      body: 'Empty',
+      response: 'JoinState',
+      summary: 'Ask to join a listed yard',
+      errors: [404, 409],
+    },
+    waiting: {
+      auth: true,
+      response: 'JoinRequestPage',
+      summary: 'List waiting requests, as a yard or application administrator',
+      errors: [400, 403, 404],
+    },
+    decide: {
+      auth: true,
+      body: 'Decision',
+      summary: 'Approve or reject a request, as a yard or application administrator',
+      errors: [403, 404],
+    },
+    search: {
+      auth: true,
+      response: 'YardSearch',
+      summary: 'Read whether the yard is in the search',
+      errors: [403, 404],
+    },
+    setSearch: {
+      auth: true,
+      body: 'YardSearch',
+      response: 'YardSearch',
+      summary: 'Put the yard in the search or take it out, as its administrator',
+      errors: [404, 409],
+    },
     car: { auth: true, response: 'YardCar', summary: 'Read a car in the given yard', errors: [400, 404] },
   },
   scene: {
@@ -228,6 +266,16 @@ for (const [tag, controller] of Object.entries({
       parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED'] } });
     if (tag === 'statistics')
       parameters.push({ in: 'query', name: 'day', required: true, schema: { type: 'string', format: 'date' } });
+    if (operation === 'directory')
+      parameters.push(
+        { in: 'query', name: 'query', required: true, schema: { type: 'string', minLength: 2, maxLength: 120 } },
+        { in: 'query', name: 'after', schema: uuid },
+      );
+    if (operation === 'waiting')
+      parameters.push(
+        { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+        { in: 'query', name: 'after', schema: uuid },
+      );
     if (operation === 'list' || operation === 'users')
       parameters.push(
         { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },

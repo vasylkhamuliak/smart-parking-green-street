@@ -38,13 +38,14 @@ export class MembershipGuard implements CanActivate {
       where: { yardId_userId: { yardId, userId: request.account.id } },
       select: { role: true },
     });
+    const writes = this.reflector.get<boolean>(APP_ADMIN_WRITES, context.getHandler());
     if (!member) {
       // An application administrator reads any yard as its administrator does, and changes only what is marked.
-      const writes = this.reflector.get<boolean>(APP_ADMIN_WRITES, context.getHandler());
       if (!request.account.appAdmin || (request.method !== 'GET' && !writes)) throw notFound();
       if (!(await this.database.client.yard.count({ where: { id: yardId } }))) throw notFound();
     } else if (this.reflector.get<boolean>(ADMIN_REQUIRED, context.getHandler()) && member.role !== 'ADMIN') {
-      throw forbidden();
+      // On a marked route an application administrator who lives here decides as one who does not.
+      if (!writes || !request.account.appAdmin) throw forbidden();
     }
     request.yardRole = member?.role ?? 'ADMIN';
     request.viewer = !member;
