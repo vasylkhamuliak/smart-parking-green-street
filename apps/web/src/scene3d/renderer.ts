@@ -1,12 +1,17 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { boundsOf } from '@spgs/yard';
+import { boundsOf, type Point } from '@spgs/yard';
 import { populate, type View } from './yard';
 import { palette, type Paint } from './palette';
 import type { Assets } from './assets';
 import { clearScene } from './parts';
 
 const FOV = 24;
+/** A finger that moves further than this turns the camera and does not choose anything. */
+const TAP_PX = 8;
+
+/** The spot under the finger on a level above the ground, or null above the horizon. */
+export type PointAt = (height: number) => Point | null;
 
 /** A sky above and warm ground below, for the reflections on cars and windows. */
 function reflections(generator: T.PMREMGenerator, color: Paint) {
@@ -61,6 +66,7 @@ export function mount(
   assets: Assets,
   ready: () => void,
   failed: () => void,
+  tap: (pointAt: PointAt) => void,
 ): Controller {
   const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
   const scene = new T.Scene();
@@ -234,6 +240,31 @@ export function mount(
     }
     event.preventDefault();
   }
+  const ray = new T.Raycaster();
+  let pressed: { id: number; x: number; y: number } | null = null;
+  function press(event: PointerEvent) {
+    // A second finger means zooming, and only the main button chooses.
+    pressed =
+      event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  }
+  function release(event: PointerEvent) {
+    const from = pressed;
+    pressed = null;
+    if (!controls.enabled || from?.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_PX) return;
+    const box = canvas.getBoundingClientRect();
+    const screen = new T.Vector2(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      1 - ((event.clientY - box.top) / box.height) * 2,
+    );
+    ray.setFromCamera(screen, camera);
+    tap((height) => {
+      const hit = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -height), new T.Vector3());
+      return hit && { x: hit.x, y: hit.z };
+    });
+  }
+  canvas.addEventListener('pointerdown', press);
+  canvas.addEventListener('pointerup', release);
   const size = new ResizeObserver(resize);
   const theme = new MutationObserver(relight);
   size.observe(canvas);
@@ -266,6 +297,8 @@ export function mount(
     system.removeEventListener('change', relight);
     canvas.removeEventListener('webglcontextlost', failed);
     canvas.removeEventListener('keydown', key);
+    canvas.removeEventListener('pointerdown', press);
+    canvas.removeEventListener('pointerup', release);
     controls.removeEventListener('change', invalidate);
     controls.dispose();
     clearScene(scene);

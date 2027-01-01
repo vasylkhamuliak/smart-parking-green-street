@@ -2,6 +2,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Yard3D } from './Yard3D';
+import type { PointAt } from './renderer';
 import type { View } from './yard';
 
 type Mode = 'plan' | 'loading' | 'ready' | 'leaving' | 'webgl' | 'failed';
@@ -10,8 +11,13 @@ type Mode = 'plan' | 'loading' | 'ready' | 'leaving' | 'webgl' | 'failed';
 export function Stage({
   children,
   panel,
+  onTap,
   ...view
-}: View & { children: ReactNode; panel?: (switcher: ReactNode) => ReactNode }) {
+}: View & {
+  children: ReactNode;
+  panel?: (switcher: ReactNode) => ReactNode;
+  onTap?: (pointAt: PointAt) => void;
+}) {
   const t = useTranslations('scene3d');
   const [mode, setMode] = useState<Mode>('plan');
   const open = mode === 'loading' || mode === 'ready' || mode === 'leaving';
@@ -37,7 +43,14 @@ export function Stage({
         </div>
         {open && (
           <div className="scene-wrap" data-ready={mode !== 'loading'}>
-            <Yard3D {...view} leaving={mode === 'leaving'} onReady={ready} onLeft={left} onFailure={setMode} />
+            <Yard3D
+              {...view}
+              leaving={mode === 'leaving'}
+              onReady={ready}
+              onLeft={left}
+              onFailure={setMode}
+              onTap={onTap}
+            />
           </div>
         )}
         {!panel && switcher}

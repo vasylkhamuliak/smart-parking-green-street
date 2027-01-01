@@ -16,6 +16,18 @@ const phone = {
 const emulated = [
   { name: 'iphone', use: devices['iPhone 13'], grep: /@phone/ },
   { name: 'android', use: devices['Pixel 7'], grep: /@phone/ },
+  {
+    name: 'iphone-en',
+    use: { ...devices['iPhone 13'], locale: 'en-GB' },
+    grep: /@phone/,
+    testIgnore: /(languages|recent|security|themes)\.spec\.ts/,
+  },
+  {
+    name: 'android-en',
+    use: { ...devices['Pixel 7'], locale: 'en-GB' },
+    grep: /@phone/,
+    testIgnore: /(languages|recent|security|themes)\.spec\.ts/,
+  },
 ];
 // These choose their own language, theme and screen size. recent also runs once only: two runs would share its account.
 const own = /(languages|recent|security|themes)\.spec\.ts/;

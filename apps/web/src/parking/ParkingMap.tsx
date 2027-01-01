@@ -19,6 +19,7 @@ import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from '../editor/AccountButton';
 import { Dialog, useYardPages } from '../editor/Dialogs';
+import { tapTarget, type Target } from './tap3d';
 import { ParkingPlan } from './ParkingPlan';
 import { Stage } from '../scene3d/Stage';
 import { FirstCar, OfferPanel } from './OfferPanel';
@@ -182,6 +183,23 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     } else open({ kind: 'park', draft: { center, headingDeg, id: crypto.randomUUID() } });
   };
   const other = () => draft && open({ kind: 'park', draft });
+  const ghost = draft ? { ...draft, length: size.length, width: size.width, blocked } : null;
+  /** A tap on free ground chooses that point. */
+  const ground = placing || !!offer.car;
+  const pick = (target: Target) => {
+    if ('mark' in target) open({ kind: 'mark', id: target.mark });
+    else if ('space' in target) chooseSpace(target.space);
+    else {
+      offer.pick(at(target.point));
+      setPlacing(true);
+    }
+  };
+  // The same rules as on the plan: while placing, a space is ground like any other.
+  const tap3d = (pointAt: (height: number) => Placement['center'] | null) => {
+    const open = placing ? [] : spaces.flatMap((space, index) => (space.state === 'free' ? { ...space, index } : []));
+    const target = tapTarget(pointAt, state.marks, open);
+    if (target && (ground || !('point' in target))) pick(target);
+  };
   const chosen = sheet?.kind === 'mark' ? marks.find((mark) => mark.id === sheet.id) : undefined;
 
   return (
@@ -196,6 +214,8 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
         scene={scene}
         cars={state.marks}
         free={free}
+        ghost={ghost}
+        onTap={tap3d}
         panel={(switcher) => (
           <section className="parking-panel">
             {placing ? (
@@ -355,17 +375,10 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           scene={scene}
           spaces={spaces}
           marks={marks}
-          ghost={draft ? { ...draft, length: size.length, width: size.width, blocked } : null}
+          ghost={ghost}
           placing={placing}
-          ground={placing || !!offer.car}
-          pick={(target) => {
-            if ('mark' in target) open({ kind: 'mark', id: target.mark });
-            else if ('space' in target) chooseSpace(target.space);
-            else {
-              offer.pick(at(target.point));
-              setPlacing(true);
-            }
-          }}
+          ground={ground}
+          pick={pick}
           nudge={(dx, dy) => {
             if (!draft) return;
             move({ center: { x: draft.center.x + dx, y: draft.center.y + dy } });

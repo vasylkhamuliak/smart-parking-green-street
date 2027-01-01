@@ -56,7 +56,8 @@ also without markings."
 - [ ] Browser tests: first visit, yard without zones, conflict, two cars, blocked storage, undo, several unnamed marks
 - [ ] API tests with a fake clock: renewal, once a day, expired, signed out, parallel requests racing sign-out
 - [ ] Browser test: in the demo, edit the yard, park and reload; no write request, nothing kept, real account unchanged
-- [ ] Both languages and themes, 320 px, keyboard; counts repeated on a physical iPhone
+- [x] Both languages and themes, 320 px, keyboard; on emulated iPhone and Android (`make test-phones`) a returning driver
+      parks in one tap and leaves in one. The owner accepted emulation on 2027-01-01; a physical phone is checked later
 - [ ] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
