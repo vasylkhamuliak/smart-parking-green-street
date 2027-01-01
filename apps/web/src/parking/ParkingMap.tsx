@@ -361,19 +361,20 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     </Link>
                   )}
                   <div className="spacer" />
-                  <button
-                    hidden={viewer}
-                    className={offer.car || spaces.length ? 'outline-btn park' : 'primary park'}
-                    onClick={(event) => {
-                      setError(null);
-                      const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
-                      // A keyboard cannot tap the map, so its car starts in the middle and is moved from there.
-                      offer.pick(event.detail === 0 ? at({ x: minX + width / 2, y: minY + depth / 2 }) : null);
-                      setPlacing(true);
-                    }}
-                  >
-                    {t('manual')}
-                  </button>
+                  {!viewer && (
+                    <button
+                      className={offer.car || spaces.length ? 'outline-btn park' : 'primary park'}
+                      onClick={(event) => {
+                        setError(null);
+                        const { minX, minY, width, depth } = boundsOf(layout.boundary.vertices);
+                        // A keyboard cannot tap the map, so its car starts in the middle and is moved from there.
+                        offer.pick(event.detail === 0 ? at({ x: minX + width / 2, y: minY + depth / 2 }) : null);
+                        setPlacing(true);
+                      }}
+                    >
+                      {t('manual')}
+                    </button>
+                  )}
                 </div>
               </>
             )}

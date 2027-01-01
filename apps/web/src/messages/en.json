@@ -272,7 +272,7 @@
     "showPassword": "Show password",
     "minPassword": "At least 10 characters",
     "createHint": "Create an account to add your yard.",
-    "createAccount": "Create account",
+    "createAccount": "Create an account",
     "yard_limit": "Three of your yards are already waiting for review. Wait for a decision.",
     "yard_pending": "Invitations open once the yard is approved."
   },

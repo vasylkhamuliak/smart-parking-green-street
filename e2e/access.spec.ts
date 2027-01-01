@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { button, createViaApi, expect, field, invented, open, test, tr } from './support.ts';
+import { button, createViaApi, expect, field, invented, open, save, test, tr } from './support.ts';
 import { appAdminAccount } from './test-stack.ts';
 
 async function fillRegistration(page: Page, name: string, email: string, password: string) {
@@ -37,7 +37,7 @@ test('an invitation link opens a private yard and sign-out returns to the locali
   try {
     const guest = await context.newPage();
     await guest.goto('/register');
-    await expect(button(guest, 'Подати заявку')).toBeVisible();
+    await expect(button(guest, 'Створити обліковий запис')).toBeVisible();
     await guest.goto(await link.inputValue());
     await expect(guest.getByRole('heading', { name: tr('Зареєструватися') })).toBeVisible();
     const email = 'fiction-' + crypto.randomUUID().slice(0, 8) + '@example.test';
@@ -111,34 +111,62 @@ test.describe('public pages', () => {
     await expect(button(page, 'Зберегти')).toHaveCount(0);
   });
 
-  test('a new account waits for approval before it can create a yard @phone', async ({
+  test('a new account creates a yard, and an application administrator reviews it @phone', async ({
     page,
     browser,
+    context,
     baseURL,
     viewport,
     locale,
     isMobile,
     hasTouch,
+    allowedErrors,
   }) => {
+    // The invitation that the server refuses for a waiting yard.
+    allowedErrors.push(/status of 409/);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 49.5, longitude: 24.25 });
     const id = crypto.randomUUID().slice(0, 8);
     const email = 'fiction-' + id + '@example.test';
-    const person = 'Заявник ' + id;
+    const yardTitle = 'Двір на розгляді ' + id;
     await page.goto('/register');
-    await fillRegistration(page, person, email, 'fictional-applicant-password');
+    await fillRegistration(page, 'Заявник ' + id, email, 'fictional-applicant-password');
     await page.getByLabel(tr('Пароль ще раз'), { exact: true }).fill('fictional-applicant-passwort');
-    await button(page, 'Подати заявку').click();
+    await button(page, 'Створити обліковий запис').click();
     await expect(page.getByRole('alert').filter({ hasText: tr('Паролі не збігаються.') })).toBeVisible();
     await page.getByLabel(tr('Пароль ще раз'), { exact: true }).fill('fictional-applicant-password');
-    await button(page, 'Подати заявку').click();
+    await button(page, 'Створити обліковий запис').click();
     await expect(page).toHaveURL('/yards');
-    await expect(page.getByText(tr('Заявка чекає на погодження'))).toBeVisible();
-    await expect(button(page, 'Створити двір')).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Green Street' }).click();
-    await expect(page).toHaveURL('/');
-    await expect(page.getByRole('link', { name: tr('Увійти'), exact: true })).toHaveCount(0);
+    await button(page, 'Створити двір').click();
+    await field(page, 'Назва двору').fill(yardTitle);
+    await page.getByText(tr('Адреса й місце (необов’язково)')).click();
+    await field(page, 'Адреса').fill('вул. Вигадана, 1');
+    await button(page, 'Моє місце').click();
+    await expect(field(page, 'Широта')).toHaveValue('49.5');
+    await button(page, 'Прямокутник').click();
+    await button(page, 'Створити прямокутник').click();
+    const yardId = await save(page);
+    const waiting = page.getByText(
+      tr('Двір чекає на розгляд. План можна малювати, а запрошення відкриються після погодження.'),
+    );
+    await expect(waiting).toBeVisible();
+    await button(page, 'Обліковий запис').click();
+    await button(page, 'Створити запрошення').click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: tr('Запрошення стануть доступними, коли двір погодять.') }),
+    ).toBeVisible();
+    await button(page, 'Адреса й місце').click();
+    await expect(field(page, 'Адреса')).toHaveValue('вул. Вигадана, 1');
+    await expect(field(page, 'Довгота')).toHaveValue('24.25');
+    await field(page, 'Довгота').fill('');
+    await button(page, 'Зберегти').last().click();
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+    await field(page, 'Довгота').fill('24');
+    await button(page, 'Зберегти').last().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    const context = await browser.newContext({
+    const admin = await browser.newContext({
       baseURL: baseURL!,
       viewport,
       locale: locale!,
@@ -148,67 +176,80 @@ test.describe('public pages', () => {
       storageState: { cookies: [], origins: [] },
     });
     try {
-      const admin = await context.newPage();
-      await admin.goto('/admin');
-      await expect(admin).toHaveURL('/login?next=admin');
-      await field(admin, 'Email або ім’я користувача').fill(appAdminAccount.username);
-      await admin.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
-      await button(admin, 'Увійти').click();
-      await expect(admin).toHaveURL('/admin');
-      await expect(admin.getByRole('heading', { name: tr('Чекають на рішення') })).toBeVisible();
+      const review = await admin.newPage();
+      await review.goto('/admin');
+      await expect(review).toHaveURL('/login?next=admin');
+      await field(review, 'Email або ім’я користувача').fill(appAdminAccount.username);
+      await review.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
+      await button(review, 'Увійти').click();
+      await expect(review).toHaveURL('/admin');
+      await expect(review.getByRole('link', { name: tr('Створити двір'), exact: true })).toBeVisible();
       const section = (name: string) =>
-        admin.getByRole('navigation').getByRole('link', { name: new RegExp('^' + tr(name)) });
+        review.getByRole('navigation').getByRole('link', { name: new RegExp('^' + tr(name)) });
       await section('Заявки').click();
-      await expect(admin).toHaveURL('/admin/requests');
+      await expect(review).toHaveURL('/admin/requests');
 
-      const decide = (action: string) =>
-        admin.getByRole('button', { name: tr(action) + ': ' + person + ', ' + email, exact: true });
-      const tab = (name: string) => admin.getByRole('button', { name: new RegExp('^' + tr(name)) });
-      // Other runs of this test leave decided accounts, so a row can be on a later page.
-      const find = async (action: string) => {
-        const more = button(admin, 'Показати більше');
-        await expect(decide(action).or(more).first()).toBeVisible();
-        while (!(await decide(action).isVisible())) await more.click();
-        return decide(action);
+      // "Відхилити" is also another button of the application, so the English name is written here.
+      const action = (name: RegExp) =>
+        review.getByRole('button', { name: new RegExp(`^(${name.source}): ${yardTitle}$`) });
+      const plan = review.getByRole('link', { name: tr('Переглянути план') + ': ' + yardTitle, exact: true });
+      // Other runs of this test leave yards behind, so a row can be on a later page.
+      const find = async () => {
+        const more = button(review, 'Показати більше');
+        await expect(plan.or(more).first()).toBeVisible();
+        while (!(await plan.isVisible())) await more.click();
       };
-      await (await find('Погодити')).click();
-      await expect(decide('Погодити')).toHaveCount(0);
-      await tab('Погоджені').click();
-      await (await find('Відкликати')).click();
-      await expect(decide('Відкликати')).toHaveCount(0);
-      await tab('Відхилені').click();
-      await expect(admin).toHaveURL(/status=REJECTED/);
-      await admin.reload();
-      await expect(tab('Відхилені')).toHaveAttribute('aria-pressed', 'true');
-      await (await find('Погодити')).click();
-      await expect(decide('Погодити')).toHaveCount(0);
+      await find();
+      await plan.click();
+      await expect(review).toHaveURL('/yards/' + yardId);
+      await expect(review.getByText(tr('Лише перегляд: двір чекає на розгляд.'))).toBeVisible();
+      await expect(button(review, 'Поставити вручну')).toBeHidden();
+      await expect(review.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
+
+      await review.goto('/admin/requests');
+      await find();
+      await action(/Відхилити|Decline/).click();
+      await expect(plan).toHaveCount(0);
+
+      await page.reload();
+      await expect(page.getByText(tr('Двір відхилено. Виправте план і надішліть ще раз.'))).toBeVisible();
+      await button(page, 'Надіслати ще раз').click();
+      await expect(waiting).toBeVisible();
+
+      await review.reload();
+      await find();
+      await action(/Погодити|Approve/).click();
+      await expect(plan).toHaveCount(0);
 
       await section('Користувачі').click();
-      await expect(admin).toHaveURL('/admin/users');
+      await expect(review).toHaveURL('/admin/users');
       // Accounts are ordered by ID, so the new one can be on any page.
-      const row = admin.getByRole('listitem').filter({ hasText: email });
-      const more = button(admin, 'Показати більше');
+      const row = review.getByRole('listitem').filter({ hasText: email });
+      const more = button(review, 'Показати більше');
       await expect(row.or(more).first()).toBeVisible();
       while (!(await row.isVisible())) await more.click();
-      await expect(row).toContainText(tr('Створює двори'));
 
-      await admin.getByRole('link', { name: 'Green Street' }).click();
-      await expect(admin).toHaveURL('/');
-      await expect(admin.getByRole('img', { name: tr('План вигаданого Липового двору') })).toBeVisible();
-      await button(admin, 'Обліковий запис').click();
-      await expect(admin.getByRole('link', { name: tr('Адмінка'), exact: true })).toBeVisible();
-      await button(admin, 'Вийти').click();
-      await expect(admin).toHaveURL('/');
-      await expect(admin.locator('header').getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
+      await review.getByRole('link', { name: 'Green Street' }).click();
+      await button(review, 'Обліковий запис').click();
+      await button(review, 'Вийти').click();
+      await expect(review.locator('header').getByRole('link', { name: tr('Увійти'), exact: true })).toBeVisible();
     } finally {
-      await context.close();
+      await admin.close();
     }
+
+    await page.reload();
+    await expect(button(page, 'Двори')).toHaveText(yardTitle);
+    await expect(waiting).toHaveCount(0);
+    // The list of yards on the map offers another one.
+    await page.goto('/yards/' + yardId);
+    await button(page, 'Двори').click();
+    await page.getByRole('link', { name: tr('Створити двір'), exact: true }).click();
+    await expect(page).toHaveURL('/yards?new=1');
+    await expect(page.getByRole('dialog', { name: tr('Новий двір') })).toBeVisible();
 
     await page.goto('/admin');
     await expect(page.getByText(tr('Ця сторінка доступна лише адміністратору застосунку.'))).toBeVisible();
     await page.goto('/?home');
     await expect(page.getByRole('link', { name: tr('Адмінка'), exact: true })).toHaveCount(0);
-    await page.getByRole('link', { name: tr('Двори'), exact: true }).click();
-    await expect(button(page, 'Створити двір')).toBeVisible();
   });
 });
