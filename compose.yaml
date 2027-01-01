@@ -41,6 +41,8 @@ services:
       PORT: '3001'
       SPGS_PORT: ${SPGS_PORT:-3080}
       SPGS_COOKIE_SUFFIX: ${SPGS_COOKIE_SUFFIX:-}
+      # Set only by `make phone-up`: the one HTTPS origin that may write, with a secure session cookie.
+      SPGS_ORIGIN: ${SPGS_ORIGIN:-}
       SPGS_ANALYTICS_URL: http://analytics:8000
       # Lets `make seed` add fictional data. No other environment sets it.
       SPGS_SEED: allowed
@@ -92,6 +94,7 @@ services:
     command: ['npm', 'run', 'dev', '-w', '@spgs/web']
     environment:
       API_URL: http://api:3001
+      SPGS_PHONE_HOST: ${SPGS_PHONE_HOST:-}
     ports:
       - '127.0.0.1:${SPGS_PORT:-3080}:3080'
     # Only sources are mounted: node_modules and .next stay inside the container.
@@ -104,6 +107,20 @@ services:
       api:
         condition: service_healthy
     healthcheck: *web-healthcheck
+
+  # HTTPS for a test on a phone in the home network, see the README. Runs only between `make phone-up` and `phone-down`.
+  phone:
+    profiles: ['phone']
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - '3443:3443'
+    volumes:
+      - ./tools/phone/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.phone/host.crt:/certs/host.crt:ro
+      - ./.phone/host.key:/certs/host.key:ro
+    depends_on:
+      web:
+        condition: service_healthy
 
   preview:
     profiles: ['preview']

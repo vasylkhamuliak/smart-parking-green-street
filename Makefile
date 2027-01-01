@@ -82,14 +82,14 @@ own-stack:
 	esac
 
 .PHONY: up down restart logs migrate migrate-rollback migrate-status migration
-up down restart logs migrate migrate-rollback migrate-status app-admin seed preview-up: own-stack
+up down restart logs migrate migrate-rollback migrate-status app-admin seed preview-up phone-up phone-down: own-stack
 
 up:
 	$(COMPOSE) up --build --wait web
 	@echo "http://localhost:$$($(COMPOSE) port web 3080 | sed 's/.*://')"
 
 down:
-	$(COMPOSE) --profile preview down
+	$(COMPOSE) --profile preview --profile phone down
 
 restart:
 	$(COMPOSE) restart
@@ -151,6 +151,19 @@ preview:
 preview-up:
 	$(COMPOSE) --profile preview up --build --wait preview
 	@echo "http://localhost:3081"
+
+# HTTPS for a test on a phone in the home network. The application is open to that network until `phone-down`,
+# and meanwhile accepts writes only through the HTTPS address.
+PHONE_HOST = $(shell scutil --get LocalHostName | tr 'A-Z' 'a-z').local
+.PHONY: phone-up phone-down
+phone-up:
+	@./tools/phone/cert.sh $(PHONE_HOST)
+	SPGS_PHONE_HOST=$(PHONE_HOST) SPGS_ORIGIN=https://$(PHONE_HOST):3443 $(COMPOSE) --profile phone up --build --wait phone
+	@echo "https://$(PHONE_HOST):3443"
+
+phone-down:
+	$(COMPOSE) --profile phone rm --stop --force phone
+	$(COMPOSE) up --wait web
 
 # A separate stack for a Git worktree, see docs/ai/workflow.md. `copy=1` copies the main database.
 .PHONY: wt-up wt-stop wt-down
