@@ -25,18 +25,10 @@ interface Actions {
   close: () => void;
 }
 
-function lastCar(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
 export function ChooseCar({
   cars,
   parked,
-  preference,
+  last,
   busy,
   error,
   close,
@@ -45,7 +37,7 @@ export function ChooseCar({
 }: Actions & {
   cars: YardCar[];
   parked: Set<string | null>;
-  preference: string;
+  last: string | null;
   park: (carId: string | null) => void;
   add: Save<AddCarRequest>;
 }) {
@@ -53,9 +45,8 @@ export function ChooseCar({
   const returnToChoice = useRef(false);
   const [adding, setAdding] = useState(false);
   const [choice, setChoice] = useState<string | { label: string } | null>(() => {
-    const last = lastCar(preference);
     const available = cars.filter((car) => !parked.has(car.id));
-    return last === '' ? null : ((available.find((car) => car.id === last) ?? available[0])?.id ?? null);
+    return (available.find((car) => car.id === last) ?? available[0])?.id ?? null;
   });
   const selected = cars.find((car) =>
     choice && typeof choice === 'object' ? car.label === choice.label : car.id === choice,

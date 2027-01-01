@@ -232,7 +232,8 @@
     "name": "Linden Yard",
     "playground": "Playground",
     "guests": "Guests",
-    "noParking": "No parking"
+    "noParking": "No parking",
+    "myCar": "My car"
   },
   "access": {
     "account": "Account",
@@ -445,13 +446,28 @@
     "spotShort": "space {number}",
     "editCar": "Change “{label}”",
     "statistics": "Statistics",
-    "tap": "Tap your space on the plan",
     "manual": "Place manually",
     "other": "Other car",
     "optional": "Plate and size",
     "freeSpaces": "Free spaces",
     "removePhone": "Remove phone",
-    "confirmRemove": "Remove “{label}” and its mark on the plan?"
+    "confirmRemove": "Remove “{label}” and its mark on the plan?",
+    "parkNow": "Park here",
+    "usual": "Your usual space {number}",
+    "usualPoint": "Where you stood last time",
+    "nearest": "Nearest free: {number}",
+    "usualTaken": "Your space {number} is taken.",
+    "atSpace": "Space {number}",
+    "atPoint": "Chosen place",
+    "whereAreYou": "Where are you standing?",
+    "tapToPlace": "Tap the place on the plan. Next time it is suggested for you.",
+    "savedAtSpace": "Saved: space {number}",
+    "saved": "Saved",
+    "undo": "Undo",
+    "replaces": "The old mark here will be removed.",
+    "turn": "Heading of the car",
+    "fineLeft": "A little left, 15°",
+    "fineRight": "A little right, 15°"
   },
   "statistics": {
     "title": "Yard statistics",

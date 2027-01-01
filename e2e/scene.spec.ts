@@ -84,7 +84,8 @@ test('the plan turns into 3D and back @phone', async ({ page }) => {
   await page.goto('/demo');
   await button(page, '3D').click();
   await expect(page.locator('.scene-wrap[data-ready="true"]')).toBeVisible({ timeout: 60_000 });
-  await button(page, 'План').click();
+  // A slow frame holds the click back as well.
+  await button(page, 'План').click({ timeout: 60_000 });
   // The camera flies back first.
   await expect(page.locator('.scene-wrap')).toHaveCount(0, { timeout: 30_000 });
 });

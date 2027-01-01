@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { Check, ChevronDown, CloudOff, Layers, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
-import { WARNING_LIMIT, parseYardDocument } from '@spgs/yard';
+import { WARNING_LIMIT, parseYardDocument, type YardDocument } from '@spgs/yard';
 import { EditorStage, demoScene } from '../scene3d/EditorStage';
 import { LookBar } from '../look/LookBar';
 import { LookDialog } from '../look/LookDialog';
@@ -39,8 +39,10 @@ interface Props {
   open: (id: string) => void;
   reload: (id: string) => void;
   cancelNew: (name: string) => void;
+  /** Takes every finished, valid plan. The demo has no server to save to. */
+  keep?: (doc: YardDocument) => void;
 }
-export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, guest = false }: Props) {
+export function Editor({ source, busy, changed, open, reload, cancelNew, accountMenu, keep, guest = false }: Props) {
   const t = useTranslations();
   const [state, send] = useReducer(reducer, source, (s) => initial(s.doc, s.revision));
   const { doc, target, tool, saving, revision, failure, drawing } = state;
@@ -71,6 +73,10 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
       : validation.errors;
   const notices = [...blocking, ...validation.warnings, ...(revision ? [] : source.warnings)];
   const unsaved = dirty(state);
+  const kept = !state.drag && validation.ok ? doc : null;
+  useEffect(() => {
+    if (kept) keep?.(kept);
+  }, [kept, keep]);
   const untouched = !!source.demo && doc === state.origin && !revision && !state.uncertain.length;
   const demoText = useTranslations('demo');
   // Until it is saved, the fictional demo speaks the language of the interface. Saved names belong to the yard.

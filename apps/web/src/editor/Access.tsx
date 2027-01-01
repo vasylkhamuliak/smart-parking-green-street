@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Map as MapIcon } from 'lucide-react';
-import type { Account, InvitationLink, YardPage } from '@spgs/shared';
+import type { Account, InvitationLink } from '@spgs/shared';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialogs';
 import { ApprovalStatus } from './ApprovalStatus';
 import { Workspace } from './Workspace';
 import { failure, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
+import { openingYard } from './opening-yard';
 import { ParkingMap } from '../parking/ParkingMap';
 
 /** Without `edit` an id opens the parking map of the yard. */
@@ -26,22 +27,23 @@ export function Access({ id, edit }: { id?: string; edit?: boolean }) {
     }
   }, [account, id]);
 
-  // The list of yards starts at the map of the latest one. Without a yard it stays here to create the first.
+  // The list of yards starts at the map of the own yard. Without a yard it stays here to create the first.
   const [recent, setRecent] = useState<'checking' | 'none'>('checking');
-  const signedIn = !!account;
+  const accountId = account?.id;
   useEffect(() => {
-    if (id || !signedIn) return;
-    const abort = new AbortController();
-    void fetch('/api/yards?recent=1', { cache: 'no-store', signal: abort.signal })
-      .then((response) => (response.ok ? (response.json() as Promise<YardPage>) : null))
-      .then((page) => {
-        const latest = page?.items[0]?.id;
-        if (latest) location.replace('/yards/' + encodeURIComponent(latest));
+    if (id || !accountId) return;
+    let current = true;
+    void openingYard(accountId)
+      .then((yard) => {
+        if (!current) return;
+        if (yard) location.replace('/yards/' + encodeURIComponent(yard));
         else setRecent('none');
       })
-      .catch(() => !abort.signal.aborted && setRecent('none'));
-    return () => abort.abort();
-  }, [id, signedIn]);
+      .catch(() => current && setRecent('none'));
+    return () => {
+      current = false;
+    };
+  }, [id, accountId]);
 
   async function signOut() {
     setBusy(true);

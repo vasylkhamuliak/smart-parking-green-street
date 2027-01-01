@@ -13,13 +13,16 @@ also without markings."
 ## Behavior
 
 1. Opening the application signed in leads to the map of the yard visited last. The home screen icon does the same.
+   Links back to the start page from inside the application stay on it.
 2. The offer is for a saved car of the driver. When the chosen car has no mark, the panel offers a place and one button "Park here". One tap stores the mark.
    Opening a page never stores a mark by itself.
-3. The car is the one used last on this device. Other own cars are one tap away. With no saved car, the panel asks once for a
+3. The car is the one used last on this device. Other own cars are one tap away. While the car used last stands
+   in the yard, another one is offered only after the driver chooses it. With no saved car, the panel asks once for a
    car name. An unnamed mark is an observation of somebody's car: it stays a secondary action, never counts as the
    driver's parked car, and is ended on the map by its own mark.
 4. The offered place is chosen in this order: the last place of this car if no fresh mark overlaps it and the car still
    fits the plan; else the free space nearest to it (drawn spaces, or virtual ones from allowed zones); else no offer.
+   An accessible or electric space is offered only as the last place of this car.
    A place under an old (unknown) mark is never offered. If the driver taps it, the panel says that the old mark will
    be removed before the confirmation.
 5. With no offer (first time, another device, blocked storage, or no free place near a yard without spaces) the panel
@@ -30,7 +33,7 @@ also without markings."
 8. After parking, the panel shows the mark with "I left", and "Undo" for a few seconds. Undo ends that mark.
 9. When the server refuses (`space_taken`, `does_not_fit`, a limit, no connection), the reason is shown, the state is
    reloaded and the next offer is made. Nothing is retried without a tap.
-10. `/demo` shows the same parking screen and the same editor on an invented yard. Actions work in memory only, a label
+10. `/demo` shows the same parking screen, and `/demo/edit` the same editor, on an invented yard. Actions work in memory only, a label
     says that nothing is saved, and a reload resets it. No request writes to the server.
 11. The session lasts 60 days from the last use. Sign-out still ends it at once.
 

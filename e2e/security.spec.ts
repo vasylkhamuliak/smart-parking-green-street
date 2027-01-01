@@ -24,7 +24,7 @@ test('pages and API answers have security headers', async ({ page, request }) =>
   expect(api['content-security-policy']).toContain("default-src 'none'");
   expect(api['cache-control']).toBe('no-store');
 
-  await page.goto('/');
+  await page.goto('/?home');
   const file = await page.locator('script[src*="/_next/static/"]').first().getAttribute('src');
   expect((await request.get(file!)).headers()['x-content-type-options']).toBe('nosniff');
 });
@@ -46,7 +46,7 @@ test.describe('an unknown address', () => {
 test.describe('a script that got into the page', () => {
   test.use({ allowedErrors: [/Content Security Policy/] });
   test('does not run', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?home');
     await expect(page.locator('main')).toBeVisible();
     await page.evaluate((html) => {
       document.body.insertAdjacentHTML('beforeend', html);

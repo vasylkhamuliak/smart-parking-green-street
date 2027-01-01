@@ -26,6 +26,8 @@ interface Props {
   ghost: Ghost | null;
   /** While placing, a tap on the ground moves the new car there. */
   placing: boolean;
+  /** A tap on free ground chooses that point. */
+  ground: boolean;
   pick: (target: { space: number } | { mark: string } | { point: Point }) => void;
   nudge: (dx: number, dy: number) => void;
 }
@@ -48,14 +50,15 @@ function Body({ length, width }: { length: number; width: number }) {
   );
 }
 
-export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, pick, nudge }: Props) {
+export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, ground, pick, nudge }: Props) {
   const t = useTranslations('parking');
   const svg = useRef<SVGSVGElement>(null);
   const draft = useRef<SVGGElement>(null);
-  const hasDraft = !!ghost;
+  // Only a car placed by hand takes the focus: a suggestion must not, as it appears by itself.
+  const byHand = placing && !!ghost;
   useEffect(() => {
-    if (hasDraft) draft.current?.focus();
-  }, [hasDraft]);
+    if (byHand) draft.current?.focus();
+  }, [byHand]);
   const plan = useRef<SVGGElement>(null);
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -78,7 +81,7 @@ export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, pick, 
 
   function tap(event: MouseEvent) {
     const matrix = plan.current!.getScreenCTM();
-    if (!placing || !matrix) return;
+    if (!ground || !matrix) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     pick({ point: { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 } });
   }

@@ -10,8 +10,9 @@ and the exit conditions. Each release is one branch, or several small ones, and 
 | R1 One-tap parking | A returning driver parks in one tap; the demo behaves the same | Now | The acceptance list of the [spec](specs/one-tap-parking.md) passes |
 | R2 My yard | The owner's yard is drawn and every real car can be placed | R1 (the admin limit can start earlier) | All cars of one evening are on the map, checked against the yard |
 | R3 Photo analysis | A photo proposes which places are taken; a person confirms | R2 | The measured quality reaches the threshold agreed before integration |
+| Hosting | The application opens for others outside this computer | R3 works | A phone outside the home network signs in and parks |
 | R4 Telegram | The yard group gets free, taken and unknown counts | R2; R3 is not required | Messages match the map, and the map works with Telegram down |
-| Later | Blocked cars, live updates, forecast, catalogue, server, pilot | Owner's choice | Per stage |
+| Later | Blocked cars, live updates, forecast, catalogue, pilot | Owner's choice | Per stage |
 
 ## First steps of each release
 
@@ -33,13 +34,16 @@ and the exit conditions. Each release is one branch, or several small ones, and 
 
 | Risk | Effect | Answer |
 |---|---|---|
-| The application runs only on this computer | Neighbours cannot use it on their phones, and group links do not open | Decide on hosting before inviting anyone; the server, deployment and domain tasks of stage 09 can move ahead of R4 without photo storage or queues |
+| The application runs only on this computer | Neighbours cannot use it on their phones, and group links do not open | Keep it local until photo analysis works, then move the server, deployment and domain tasks of stage 09 forward; invite neighbours only after that |
 | Ground level photos hide far cars | R3 cannot see the whole yard | Experiment first; several viewpoints or a high camera; unseen places stay unknown |
 | Marks become unknown after 12 hours | The map empties without confirmations | Measure in R2; photos and group reminders reduce it |
 | People other than the owner appear in photos and data | Privacy and consent | Own test data first; written consent before real neighbours |
 
+## Decided
+
+- 2027-01-01: hosting moves forward only once the Python analysis of taken places works.
+
 ## Decisions still needed
 
-1. Before inviting neighbours or starting R4: keep it local for one person, or move hosting forward?
-2. Before R3: photos taken by hand, or a fixed camera later?
-3. Before R4: how often the group report may arrive, and the quiet hours?
+1. Before R3: photos taken by hand, or a fixed camera later?
+2. Before R4: how often the group report may arrive, and the quiet hours?
