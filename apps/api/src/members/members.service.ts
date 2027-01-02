@@ -1,15 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { Account, InvitationLink, YardMembers } from '@spgs/shared';
+import type { Account, ActiveInvitation, ActiveInvitations, InvitationLink, YardMembers } from '@spgs/shared';
 import { Database } from '../database.ts';
 import { exactBody, invalid } from '../envelope.ts';
-import { RequestError } from '../errors.ts';
+import { notFound, RequestError } from '../errors.ts';
 import { digest, newToken, Sessions, unauthorized, validToken } from '../sessions/sessions.ts';
 import { ownColumns, accountConflict, personColumns, toOwnAccount, toPerson } from './accounts.ts';
 import { hashPassword, readCredentials, readRegistration, verifyPassword } from './credentials.ts';
 import { removeMember } from './removal.ts';
 
 const identityOf = ({ username, name, email }: ReturnType<typeof readRegistration>) => ({ username, name, email });
+
+const INVITATION_MS = 24 * 60 * 60 * 1000;
+const INVITATION_PAGE = 100;
+const INVITATION_ID = /^[0-9a-f]{64}$/;
+const activeIn = (yardId: string) => ({ yardId, usedAt: null, expiresAt: { gt: new Date() } });
+const toInvitation = ({ digest, expiresAt }: { digest: string; expiresAt: Date }): ActiveInvitation => ({
+  id: digest,
+  createdAt: new Date(expiresAt.getTime() - INVITATION_MS).toISOString(),
+  expiresAt: expiresAt.toISOString(),
+});
 
 const invalidInvitation = () => new RequestError(404, 'invalid_invitation', 'Invalid or expired invitation');
 
@@ -84,9 +94,30 @@ export class Members {
       throw new RequestError(409, 'yard_pending', 'The yard is not approved');
     }
     const token = newToken();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await this.database.client.invitation.create({ data: { digest: digest(token), yardId, expiresAt } });
-    return { token, expiresAt: expiresAt.toISOString() };
+    const row = { digest: digest(token), yardId, expiresAt: new Date(Date.now() + INVITATION_MS) };
+    await this.database.client.invitation.create({ data: row });
+    return { ...toInvitation(row), token };
+  }
+
+  /** The links that still work, newest first. */
+  async invitations(yardId: string): Promise<ActiveInvitations> {
+    const where = activeIn(yardId);
+    const [total, rows] = await Promise.all([
+      this.database.client.invitation.count({ where }),
+      this.database.client.invitation.findMany({
+        where,
+        orderBy: [{ expiresAt: 'desc' }, { digest: 'asc' }],
+        take: INVITATION_PAGE,
+      }),
+    ]);
+    return { total, items: rows.map(toInvitation) };
+  }
+
+  /** One statement, so a person who joins at the same moment either has the link or does not. */
+  async revokeInvitation(yardId: string, id: string): Promise<void> {
+    if (!INVITATION_ID.test(id)) throw invalid('Invalid invitation id');
+    const { count } = await this.database.client.invitation.deleteMany({ where: { digest: id, ...activeIn(yardId) } });
+    if (!count) throw notFound();
   }
 
   async join(body: unknown, request: Request, response: Response): Promise<{ yardId: string }> {

@@ -512,3 +512,122 @@ test('an application administrator manages a yard of others', async ({ browser, 
   await expect(manager.locator('.people li')).toHaveCount(1);
   await context.close();
 });
+
+test.describe('invitation links', () => {
+  test.use({ allowedErrors: [/404 \(Not Found\)|ERR_FAILED/] });
+
+  test('the working links of a yard are listed, and a revoked one lets nobody in @phone', async ({
+    page,
+    browser,
+    baseURL,
+    request,
+  }) => {
+    const yard = await createViaApi(request, spaceYard());
+    const working = (count: number) =>
+      page.getByRole('heading', { name: tr('Діючі посилання: ' + count), exact: true });
+    const revoke = page.getByRole('button', {
+      name: isEnglish() ? /^Revoke the link created/ : /^Відкликати посилання, /,
+    });
+    const shown = field(page, 'Посилання-запрошення (діє 24 години)');
+    const dialog = page.getByRole('dialog', { name: tr('Відкликати посилання?') });
+
+    await page.goto(`/yards/${yard.id}/manage/invitations`);
+    await button(page, 'Створити посилання').click();
+    await expect(working(1)).toBeVisible();
+    const first = (await shown.inputValue()).split('#invite=')[1]!;
+    await button(page, 'Створити ще одне').click();
+    await expect(working(2)).toBeVisible();
+    const mine = row(page, tr('Це посилання показано вище'));
+    await expect(mine).toHaveCount(1);
+    const box = (await revoke.first().boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(await fits(page)).toBe(true);
+
+    // Keeping changes nothing. Revoking the link above takes it off the page with its actions.
+    await mine.getByRole('button').click();
+    await button(page, 'Залишити').click();
+    await expect(working(2)).toBeVisible();
+    await mine.getByRole('button').click();
+    await dialog.getByRole('button', { name: tr('Відкликати'), exact: true }).click();
+    await expect(news(page, tr('Посилання відкликано.'))).toBeVisible();
+    await expect(working(1)).toBeVisible();
+    await expect(shown).toHaveCount(0);
+
+    // The other link is used while its question is open.
+    await revoke.click();
+    const guest = await person(browser, baseURL!);
+    await api(guest, 'post', 'auth/join', { token: first, account: null });
+    await dialog.getByRole('button', { name: tr('Відкликати'), exact: true }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      tr('Це посилання вже використали, відкликали, або його строк минув.'),
+    );
+    await button(page, 'Залишити').click();
+    await expect(revoke).toHaveCount(0);
+    await guest.context.close();
+  });
+
+  test('a list of links that did not load is named, and a link is still created', async ({ page, request }) => {
+    const yard = await createViaApi(request, spaceYard());
+    let broken = true;
+    await page.route('**/invitations', (route) =>
+      broken && route.request().method() === 'GET' && route.request().url().includes('/api/')
+        ? route.abort()
+        : route.continue(),
+    );
+    await page.goto(`/yards/${yard.id}/manage/invitations`);
+    const alert = page.getByRole('alert').filter({ hasText: tr('Не вдалося завантажити діючі посилання.') });
+    await expect(alert).toBeVisible();
+    await button(page, 'Створити посилання').click();
+    await expect(field(page, 'Посилання-запрошення (діє 24 години)')).toHaveValue(/#invite=/);
+    broken = false;
+    await button(page, 'Спробувати ще раз').click();
+    await expect(page.getByRole('heading', { name: tr('Діючі посилання: 1') })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+});
+
+test('the content stands under its menu on every page of the cabinet, and links are easy to touch @phone', async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await person(browser, baseURL!);
+  const page = await owner.context.newPage();
+  await page.goto('/yards');
+  await expect(page.getByRole('heading', { name: tr('Де ви паркуєтеся?') })).toBeVisible();
+  const inText = page.locator('.first-visit a:not(.public-action)');
+  await expect(inText).toHaveCount(2);
+  for (const target of await inText.all()) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const created = await api(owner, 'post', 'yards', { document: spaceYard() });
+  const { id } = (await created.json()) as StoredYard;
+  const manage = `/yards/${id}/manage`;
+  const edges = new Set<string>();
+  for (const path of ['/yards', '/cars', '/profile', manage, manage + '/invitations', `/yards/${id}/statistics`]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const [menu, content] = await page.evaluate(() =>
+      ['.sections .page', '.cabinet'].map((selector) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        return [Math.round(box.left), Math.round(box.right)].join();
+      }),
+    );
+    expect(content, path).toBe(menu);
+    // The widest block of the page reaches both edges of the content.
+    const inner = await page.locator('.cabinet').evaluate((cabinet) => {
+      const style = getComputedStyle(cabinet);
+      const box = cabinet.getBoundingClientRect();
+      const child = [...cabinet.children]
+        .find((item) => item.getBoundingClientRect().width > 0)!
+        .getBoundingClientRect();
+      return [
+        child.left - box.left - parseFloat(style.paddingLeft),
+        box.right - child.right - parseFloat(style.paddingRight),
+      ];
+    });
+    for (const gap of inner) expect(Math.abs(gap), path).toBeLessThanOrEqual(1);
+    edges.add(menu!);
+  }
+  expect(edges.size).toBe(1);
+  await owner.context.close();
+});

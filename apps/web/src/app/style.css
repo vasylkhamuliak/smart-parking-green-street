@@ -2204,6 +2204,8 @@ header:has(> .brand) {
   border-top: 0;
 }
 .record section a.person {
+  min-height: 44px;
+  justify-content: center;
   color: var(--ink);
   text-decoration: none;
 }
@@ -2382,7 +2384,11 @@ header:has(> .brand) {
   }
 }
 
-/* The pages of a person and of one yard: a heading, then groups of rows divided by lines. */
+/* The pages of a person and of one yard: a heading, then groups of rows divided by lines.
+   The menu and the content share one width, so their edges meet and the menu stays put between sections. */
+.cabinet-page .page {
+  max-width: 1036px;
+}
 .cabinet {
   display: flex;
   flex-direction: column;
@@ -2392,9 +2398,6 @@ header:has(> .brand) {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  width: 100%;
-  max-width: 860px;
-  margin-inline: auto;
 }
 .cabinet h1 {
   margin: 0;
@@ -2510,8 +2513,9 @@ header:has(> .brand) {
   padding-block: min(8vh, 72px);
 }
 .first-visit a:not(.public-action) {
-  display: inline-block;
-  padding-block: 6px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink);
 }
 .cabinet header {

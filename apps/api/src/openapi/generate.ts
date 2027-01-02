@@ -252,6 +252,18 @@ const operations = {
       summary: 'Issue an invitation as a yard administrator',
       errors: [404],
     },
+    invitations: {
+      auth: true,
+      response: 'ActiveInvitations',
+      summary: 'Read the invitations that still work',
+      errors: [400, 403, 404],
+    },
+    revokeInvitation: {
+      auth: true,
+      body: 'Empty',
+      summary: 'Revoke an invitation that still works',
+      errors: [400, 403, 404],
+    },
     directory: {
       auth: true,
       response: 'DirectoryPage',
