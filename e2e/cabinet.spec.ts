@@ -385,7 +385,8 @@ test('an administrator sees the phones of members and removes a resident @phone'
   await expect(page.getByRole('heading', { level: 1, name: created.document.yard.name })).toBeVisible();
   await button(page, 'Прийняти: ' + waiting.name).click();
   await expect(news(page, waiting.name)).toBeVisible();
-  await expect(row(page, waiting.name)).toBeVisible();
+  // The two lists are read again one by one, so for a moment the person can be in both.
+  await expect(row(page, waiting.name).getByRole('button')).toHaveText([tr('Прибрати…')]);
   await expect(page.getByRole('navigation').locator('b')).toHaveCount(0);
 
   const member = row(page, resident.name);
