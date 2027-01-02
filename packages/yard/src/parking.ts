@@ -25,9 +25,25 @@ const MAX_SPACES = 500;
 
 export const MARK_FRESH_MS = 12 * 60 * 60 * 1000;
 
-/** Fresh marks one member may keep at once, and saved cars in one yard. */
+/** Fresh marks a resident may keep at once, and saved cars of one member in one yard. */
 export const MEMBER_MARKS = 3;
 export const MEMBER_CARS = 5;
+/** Marks that stand in one yard at once, fresh and old. */
+export const YARD_MARKS = 200;
+
+/** True when this account may not make one more mark fresh. Who manages the yard is limited only by the yard. */
+export const atOwnLimit = (manages: boolean, ownFresh: number): boolean => !manages && ownFresh >= MEMBER_MARKS;
+
+/**
+ * The old marks to close so that one more fits the yard, the oldest first, or null when fresh marks fill it.
+ * An old mark stays on the map until its room is needed: an unknown place never turns free by itself.
+ */
+export function marksToClose(marks: { id: string; fresh: boolean; confirmedAt: number }[]): string[] | null {
+  const excess = marks.length + 1 - YARD_MARKS;
+  if (excess <= 0) return [];
+  const old = marks.filter((mark) => !mark.fresh).sort((a, b) => a.confirmedAt - b.confirmedAt);
+  return old.length >= excess ? old.slice(0, excess).map((mark) => mark.id) : null;
+}
 
 /**
  * The old marks that a car on this ground replaces, or null when a fresh mark is in the way.

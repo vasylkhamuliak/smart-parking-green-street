@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { parseYardDocument } from '@spgs/yard';
+import { parkingSpaces, parseYardDocument } from '@spgs/yard';
 import { createTranslator } from 'next-intl';
 import { demoYard as create } from '../src/editor/demo';
+import { demoSource } from '../src/parking/demo-source';
 import type { Locale } from '../src/i18n/locale';
 import { catalogs } from '../src/i18n/locale';
 
@@ -26,4 +27,17 @@ test('the demo is named in the current language', () => {
   const english = demoYard('en');
   expect(english.yard.name).toBe('Linden Yard');
   expect(JSON.stringify(english)).not.toMatch(/\p{Script=Cyrillic}/u);
+});
+
+test('the visitor administers the demo yard, so three cars are not the limit', async () => {
+  const source = demoSource(createTranslator({ locale: 'uk', messages: catalogs.uk, namespace: 'demo' }));
+  const { yard } = (await source.yard()).document;
+  let { marks } = await source.state();
+  // An empty yard first, so that the places do not depend on how full the demo is.
+  for (const { id } of marks) ({ marks } = await source.change(`parking/${id}/leave`, {}, 'POST'));
+  for (const { center, headingDeg } of parkingSpaces(yard).slice(0, 4)) {
+    const body = { id: crypto.randomUUID(), carId: null, x: center.x, y: center.y, headingDeg };
+    ({ marks } = await source.change('parking', body, 'POST'));
+  }
+  expect(marks.filter((mark) => mark.own)).toHaveLength(4);
 });

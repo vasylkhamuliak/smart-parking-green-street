@@ -1,20 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Car,
-  Layers,
-  Users,
-  Pencil,
-  Plus,
-  RotateCcw,
-  RotateCw,
-  Search,
-} from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Car, Layers, Users, Pencil, Plus, Search } from 'lucide-react';
 import { ReviewNote } from '../editor/ReviewNote';
 import {
   boundsOf,
@@ -37,6 +25,9 @@ import { ParkingPlan } from './ParkingPlan';
 import { Stage } from '../scene3d/Stage';
 import { FirstCar, OfferPanel } from './OfferPanel';
 import { useOffer, type Draft } from './use-offer';
+import { useSeries } from './use-series';
+import { SeriesPanel } from './SeriesPanel';
+import { Turns } from './Turns';
 import { ChooseCar, MarkDetails, ParkedCars, MyCars, useAge } from './sheets';
 import { DEMO_SCOPE } from './demo-source';
 import { lastCar, rememberYard } from './memory';
@@ -60,6 +51,9 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const [sheet, setSheet] = useState<Sheet>(null);
   /** The car is being placed by hand, with the buttons that turn it. */
   const [placing, setPlacing] = useState(false);
+  /** An administrator places cars one after another: every tap stores one. */
+  const [inRow, setInRow] = useState(false);
+  const returnToRow = useRef(false);
   /** A standing car that an administrator is moving: its mark and the new place. */
   const [moving, setMoving] = useState<(Placement & { id: string; length: number; width: number }) | null>(null);
   const [done, setDone] = useState<{ id: string; number: string | null } | null>(null);
@@ -98,6 +92,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     return refused;
   }
   const addCar = (car: AddCarRequest) => run('cars', car, () => {});
+  const series = useSeries(state?.marks ?? [], run, reload);
 
   if (!yard || !state || !layout)
     return (
@@ -146,7 +141,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
 
   const { size } = offer;
   // By hand only the shown place counts; otherwise the suggestion stands in until another place is tapped.
-  const draft = placing && !offer.picked ? null : offer.draft;
+  const draft = inRow || (placing && !offer.picked) ? null : offer.draft;
   // Someone else may have taken the car away while it was being moved.
   if (moving && !state.marks.some((mark) => mark.id === moving.id)) setMoving(null);
   // A moved car is drawn only at its new place, and does not stand in its own way.
@@ -180,6 +175,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     setMoving(null);
     setPlacing(false);
     offer.pick(null);
+  };
+  const startRow = () => {
+    stopPlacing();
+    setDone(null);
+    setError(null);
+    series.reset();
+    setInRow(true);
   };
 
   const park = async (at: Draft, carId: string | null) => {
@@ -218,13 +220,23 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   /** A tap on free ground chooses that point. */
   // An application administrator who is not a member parks nothing here.
   const viewer = yard.viewer;
-  const ground = !!moving || (!viewer && (placing || !!offer.car));
+  const ground = !!moving || (!viewer && (placing || inRow || !!offer.car));
   const pick = (target: Target) => {
     if (moving) {
       if ('point' in target) setMoving({ ...moving, center: target.point });
       else if ('space' in target) chooseSpace(target.space);
-    } else if ('mark' in target) open({ kind: 'mark', id: target.mark });
-    else if ('space' in target) chooseSpace(target.space);
+    } else if ('mark' in target) {
+      const mark = state.marks.find((item) => item.id === target.mark)!;
+      // In a row, a tap on an old car without a name says that a car stands there now.
+      if (inRow && !mark.fresh && !mark.label && fitsYard(layout, vehicleFootprint(mark, mark))) series.store(mark);
+      else open({ kind: 'mark', id: mark.id });
+    } else if (inRow) {
+      if ('space' in target) series.store(spaces[target.space]!);
+      else {
+        const { point } = target;
+        series.store({ center: point, headingDeg: zoneHeading(layout, point) ?? series.heading ?? 0 });
+      }
+    } else if ('space' in target) chooseSpace(target.space);
     else {
       offer.pick(at(target.point));
       setPlacing(true);
@@ -271,32 +283,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   </p>
                   {switcher}
                 </div>
-                <div className="turns" role="group" aria-label={t('turn')}>
-                  <button
-                    className="outline-btn"
-                    aria-label={t('turnLeft')}
-                    disabled={!placed}
-                    onClick={() => turn(-90)}
-                  >
-                    <RotateCcw />
-                    90°
-                  </button>
-                  <button
-                    className="outline-btn"
-                    aria-label={t('turnRight')}
-                    disabled={!placed}
-                    onClick={() => turn(90)}
-                  >
-                    <RotateCw />
-                    90°
-                  </button>
-                  <button aria-label={t('fineLeft')} disabled={!placed} onClick={() => turn(-15)}>
-                    −15°
-                  </button>
-                  <button aria-label={t('fineRight')} disabled={!placed} onClick={() => turn(15)}>
-                    +15°
-                  </button>
-                </div>
+                <Turns disabled={!placed} turn={turn} />
                 {moving && error && <p role="alert">{t(error)}</p>}
                 <div className="row">
                   <div className="spacer" />
@@ -317,6 +304,17 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                   </button>
                 </div>
               </>
+            ) : inRow ? (
+              <SeriesPanel
+                series={series}
+                error={error}
+                switcher={switcher}
+                done={() => {
+                  returnToRow.current = true;
+                  setError(null);
+                  setInRow(false);
+                }}
+              />
             ) : (
               <>
                 <div className="parking-summary">
@@ -426,6 +424,21 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                     </button>
                   )}
                 </div>
+                {!viewer && yard.role === 'ADMIN' && (
+                  <button
+                    className="outline-btn"
+                    ref={(node) => {
+                      if (node && returnToRow.current) {
+                        node.focus();
+                        returnToRow.current = false;
+                      }
+                    }}
+                    onClick={startRow}
+                  >
+                    <Plus />
+                    {t('series')}
+                  </button>
+                )}
               </>
             )}
           </section>

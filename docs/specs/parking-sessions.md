@@ -35,7 +35,8 @@ checks overlaps in one transaction that locks the yard row. Geometry and expiry 
   unknown one.
 - A person adds and removes only their own cars: a label of up to 40 characters and one of three sizes, at most 5 per
   yard. Removing a car ends its mark and leaves no label in ended marks.
-- A member holds at most 3 fresh marks, a yard at most 200 active ones. A car of an unknown owner counts as medium.
+- A resident holds at most 3 fresh marks, a yard at most 200 active ones, which is the only limit of its
+  administrator ([marks limit](yard-limit.md)). A car of an unknown owner counts as medium.
 
 | Route | Effect |
 |---|---|

@@ -3,18 +3,18 @@ import {
   CAR_SIZES,
   MARK_FRESH_MS,
   MEMBER_CARS,
-  MEMBER_MARKS,
   carsOverlap,
   displacedMarks,
   fitsYard,
   isFresh,
+  marksToClose,
   parkingSpaces,
   spaceState,
   vehicleFootprint,
   type CarSize,
   type YardDocument,
 } from '@spgs/yard';
-import type { Contact, ParkingMark, ParkingState, ParkRequest, YardCar } from '@spgs/shared';
+import type { Contact, MoveRequest, ParkingMark, ParkingState, ParkRequest, YardCar } from '@spgs/shared';
 import { catalogs } from '../i18n/locale';
 import { demoYard, translateDemo } from '../editor/demo';
 import { demoScene } from '../scene3d/EditorStage';
@@ -94,7 +94,8 @@ const carName = (t: Text, label: string | null) =>
 
 function judge(row: Row, { yard }: YardDocument, now: number) {
   const shape = vehicleFootprint(row, row);
-  return { id: row.id, shape, own: row.own, fresh: isFresh(row.confirmedAt, now) && fitsYard(yard, shape) };
+  const fresh = isFresh(row.confirmedAt, now) && fitsYard(yard, shape);
+  return { id: row.id, shape, fresh, confirmedAt: row.confirmedAt };
 }
 
 function read(store: Demo, t: Text): ParkingState {
@@ -140,8 +141,9 @@ function park(store: Demo, { id, carId, x, y, headingDeg }: ParkRequest): void {
   const others = store.marks.filter((other) => !carId || other.carId !== carId);
   const judged = others.map((other) => judge(other, store.doc, row.confirmedAt));
   const displaced = displacedMarks(shape, judged) ?? refuse('space_taken');
-  if (judged.filter((other) => other.own && other.fresh).length >= MEMBER_MARKS) refuse('limit_reached');
-  store.marks = [...others.filter((other) => !displaced.includes(other.id)), row];
+  // The visitor administers the yard, so only the limit of the yard applies.
+  const closed = marksToClose(judged.filter((other) => !displaced.includes(other.id))) ?? refuse('limit_reached');
+  store.marks = [...others.filter((other) => !displaced.includes(other.id) && !closed.includes(other.id)), row];
 }
 
 function act(store: Demo, markId: string, action: string): void {
@@ -159,6 +161,17 @@ function act(store: Demo, markId: string, action: string): void {
   });
   if (taken) refuse('space_taken');
   row.confirmedAt = now;
+}
+
+function move(store: Demo, markId: string, { x, y, headingDeg }: MoveRequest): void {
+  const row = store.marks.find((item) => item.id === markId) ?? refuse('not_found');
+  const moved = { ...row, center: { x, y }, headingDeg, confirmedAt: Date.now() };
+  const shape = vehicleFootprint(moved, moved);
+  if (!fitsYard(store.doc.yard, shape)) refuse('does_not_fit');
+  const others = store.marks.filter((other) => other.id !== markId);
+  const judged = others.map((other) => judge(other, store.doc, moved.confirmedAt));
+  const displaced = displacedMarks(shape, judged) ?? refuse('space_taken');
+  store.marks = [...others.filter((other) => !displaced.includes(other.id)), moved];
 }
 
 type CarBody = { label?: string; size?: CarSize; plate?: string | null };
@@ -185,6 +198,7 @@ function removeCar(store: Demo, carId: string): void {
 function apply(store: Demo, path: string, body: object, method: string): void {
   const [kind, id, action] = path.split('/');
   if (kind === 'contact') store.contact = body as Contact;
+  else if (action === 'move') move(store, id!, body as MoveRequest);
   else if (kind === 'parking') return id ? act(store, id, action!) : park(store, body as ParkRequest);
   else if (!id) addCar(store, body as CarBody);
   else if (method === 'DELETE') removeCar(store, id);
