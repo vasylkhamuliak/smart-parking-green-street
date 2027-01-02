@@ -3,9 +3,23 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const url = process.argv[2];
 async function check() {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    // Emulate browsers whose Canvas API ignores unresolved CSS color functions.
+    await page.addInitScript(() => {
+      const prototype = globalThis.CanvasRenderingContext2D.prototype;
+      for (const key of ['strokeStyle', 'fillStyle']) {
+        const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+        Object.defineProperty(prototype, key, {
+          ...descriptor,
+          set(value) {
+            if (typeof value === 'string' && value.includes('light-dark(')) return;
+            descriptor.set.call(this, value);
+          },
+        });
+      }
+    });
     page.setDefaultTimeout(5000);
     const external = [];
     page.on('request', (r) => {
@@ -86,6 +100,18 @@ async function check() {
         await page.emulateMedia({ colorScheme });
         await page.evaluate(() => globalThis.document.fonts.ready);
         assert(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth));
+        // The fictional fence runs through x=600 from y=587 to y=769.
+        await page.waitForFunction(() => {
+          const map = globalThis.document.getElementById('map');
+          const context = map.getContext('2d');
+          const style = globalThis.getComputedStyle(map);
+          const matches = (pixels, i, color) =>
+            pixels[i + 3] === 255 && 'rgb(' + pixels.slice(i, i + 3).join(', ') + ')' === color;
+          if (!matches(context.getImageData(600, 700, 1, 1).data, 0, style.outlineColor)) return false;
+          const marker = context.getImageData(60, 30, 120, 120).data;
+          for (let i = 0; i < marker.length; i += 4) if (matches(marker, i, style.color)) return true;
+          return false;
+        });
         if (width > 320)
           await page.screenshot({
             path: process.env.BROWSER_CHECK + '/' + width + colorScheme + '.png',

@@ -210,11 +210,16 @@ class Spike(unittest.TestCase):
     @unittest.skipUnless(os.getenv("BROWSER_CHECK"), "explicit browser test required")
     def test_browser(self):
         path = self.root / "labels.json"
-        http, url = server([(self.image, path)], PLAN, 18765)
+        plan = PLAN + [
+            [[1, 2], [3, 2], [3, 4], [1, 4], [1, 2]],
+            [[9, 1], [11, 1], [11, 6], [9, 6], [9, 1]],
+            [[1, 6], [6, 6], [6, 8], [11, 8]],
+        ]
+        http, url = server([(self.image, path)], plan, 18765)
         with http:
             threading.Thread(target=http.serve_forever, daemon=True).start()
             try:
                 subprocess.run(["node", HERE / "browser.cjs", url], check=True)
-                validate(json.loads(path.read_bytes()), self.image, PLAN)
+                validate(json.loads(path.read_bytes()), self.image, plan)
             finally:
                 http.shutdown()

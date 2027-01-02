@@ -72,6 +72,7 @@
       gap: 14px;
     }
     canvas {
+      color: var(--mark);
       display: block;
       width: 100%;
       outline: 1px solid var(--line);
@@ -247,11 +248,11 @@
                   ? 'Виберіть п’ятий орієнтир усередині чотирикутника, подалі від діагоналей.'
                   : 'Позначте чотири кути за годинниковою стрілкою. Починайте кожну пару з фото.');
       photo.getContext('2d').drawImage(picture, 0, 0);
-      const style = getComputedStyle(document.body);
-      const ink = style.color,
-        mark = style.getPropertyValue('--mark');
+      // Read resolved properties so Canvas receives concrete colors in both themes.
+      const ink = getComputedStyle(document.body).color;
+      const { color: mark, outlineColor: lineColor } = getComputedStyle(map);
       map.getContext('2d').clearRect(0, 0, map.width, map.height);
-      for (const line of plan) paint(map, line.map(project), style.getPropertyValue('--line'));
+      for (const line of plan) paint(map, line.map(project), lineColor);
       labels.pairs.forEach(([a, b], i) => {
         paint(photo, [a], mark, false, String(i + 1));
         paint(map, [project(b)], mark, false, String(i + 1));
