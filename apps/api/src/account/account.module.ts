@@ -71,7 +71,7 @@ export class AccountController {
     @Body() body: unknown,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    this.sessions.setCookie(response, await this.own.changePassword(request.account.id, body, request));
+    await this.own.changePassword(request.account.id, body, request, response);
   }
 
   @Delete()

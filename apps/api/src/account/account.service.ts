@@ -1,6 +1,6 @@
 /** What a signed-in person reads and changes about themselves: yards, cars, phone and profile. */
 import { Injectable } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { ManagedYard, OwnCarYard, OwnCars, OwnYard, OwnYards, Profile } from '@spgs/shared';
 import { coveredSpaceIndex, parkingSpaces, sketchOf, spaceState, type MapSpace, type Yard } from '@spgs/yard';
 import { Prisma } from '../../generated/prisma/client.ts';
@@ -273,11 +273,11 @@ export class AccountService {
   }
 
   /** Every other device is signed out. This one gets a new session. */
-  async changePassword(userId: string, body: unknown, request: Request): Promise<string> {
+  async changePassword(userId: string, body: unknown, request: Request, response: Response): Promise<void> {
     const { password, next } = readPasswordChange(body);
     const passwordHash = await this.prove(userId, password);
     const nextHash = await hashPassword(next);
-    return this.database.client.$transaction(async (tx) => {
+    const token = await this.database.client.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({
         where: { id: userId, passwordHash },
         data: { passwordHash: nextHash },
@@ -286,6 +286,7 @@ export class AccountService {
       await tx.loginSession.deleteMany({ where: { userId } });
       return this.sessions.rotate(tx, request, userId);
     });
+    this.sessions.setCookie(response, token);
   }
 
   async remove(userId: string, appAdmin: boolean, body: unknown): Promise<void> {
