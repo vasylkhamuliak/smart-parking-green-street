@@ -1,7 +1,7 @@
 // Usage: node migrate.ts [latest | rollback [--force] | status | make <name>]
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { connect, directory, latest, rollback, status } from './migrator.ts';
+import { connect, directory, latest, ping, rollback, status, waitForDatabase } from './migrator.ts';
 
 const [command = 'latest', argument] = process.argv.slice(2);
 
@@ -35,6 +35,7 @@ function make(name = '') {
 async function run() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
+  if (command === 'latest') await waitForDatabase(() => ping(url));
   const db = connect(url);
   try {
     if (command === 'status') {

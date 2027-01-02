@@ -1,6 +1,8 @@
 /** Database migrations with Knex. Prisma only queries the database. */
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import knex, { type Knex } from 'knex';
+import pg from 'pg';
 
 export const directory = fileURLToPath(new URL('./migrations', import.meta.url));
 /** Knex keeps its own tables apart, so they are not part of the application schema. */
@@ -14,6 +16,41 @@ export const connect = (connection: string, searchPath?: string) =>
     ...(searchPath && { searchPath }),
     migrations: { directory, schemaName, tableName: table, loadExtensions: ['.ts'] },
   });
+
+/** PostgreSQL is starting or recovering (57P03), does not listen yet, or its container has no name in the network yet. */
+const NOT_READY = new Set(['57P03', 'ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN']);
+const errorCode = (error: unknown) => String((error as { code?: unknown } | null)?.code);
+
+/** One connection of its own, because Knex prints a stack trace for each one that fails. */
+export async function ping(connectionString: string) {
+  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 5_000 });
+  try {
+    await client.connect();
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Docker Desktop starts all containers at once, so the database may need some seconds more than the API.
+ * Any other failure, such as a wrong password, is thrown at once.
+ */
+export async function waitForDatabase(attempt: () => Promise<void>, { timeout = 30_000, pause = 1_000 } = {}) {
+  const deadline = Date.now() + timeout;
+  for (let waiting = false; ; waiting = true) {
+    try {
+      return await attempt();
+    } catch (error) {
+      const code = errorCode(error);
+      if (!NOT_READY.has(code)) throw error;
+      if (Date.now() + pause > deadline) {
+        throw new Error(`The database did not start within ${timeout / 1000} seconds (${code})`, { cause: error });
+      }
+      if (!waiting) console.log('Waiting for the database to start');
+    }
+    await sleep(pause);
+  }
+}
 
 /** The tables that existed while Prisma ran the migrations. */
 export const BASELINE = [
