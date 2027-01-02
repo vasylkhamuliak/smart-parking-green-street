@@ -1,6 +1,6 @@
 # Invitation links of a yard
 
-Status: in progress
+Status: done
 Date: 2027-01-02
 
 ## Problem
@@ -45,7 +45,7 @@ No migration. The digest of a token names an invitation: a token has 256 random 
 | 1 to 5 | Browser tests in two sizes and two languages | pass | `e2e/cabinet.spec.ts` |
 | 6 and the height of links | Browser test that measures edges and heights | pass | `e2e/cabinet.spec.ts` |
 | Screens | Images at 390 × 844 light and 1440 × 900 dark, opened beside Review | pass | Report of the change |
-| Independent acceptance | One reviewer of the other provider | pending | Pull request |
+| Independent acceptance | `gpt-6.3-astra`, two rounds. `99e54c4`: 2 high, 4 medium, 2 low. `b4605b7`: seven fixed, no new high | one low left open | See Decisions |
 
 ## Left out
 
@@ -54,6 +54,8 @@ A note for whom a link is, and who created it: both need a new column. One butto
 ## Decisions
 
 - One width for the menu and the content, 1000 px, instead of moving the content to the left: both edges stay equal.
+- Left open: with more than 100 links, one used between the two reads of the list makes the total wrong until the next read.
+  Nothing else depends on that number.
 - The row is deleted instead of marked: a used link already leaves no history either.
 
 ## Open questions
