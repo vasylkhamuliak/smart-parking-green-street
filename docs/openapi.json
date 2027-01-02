@@ -8169,13 +8169,43 @@
         "required": ["pending", "approved", "rejected", "accounts"],
         "additionalProperties": false
       },
+      "AdminUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "appAdmin": {
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["id", "username", "name", "appAdmin", "email"],
+        "additionalProperties": false
+      },
       "AdminUserPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Account"
+              "$ref": "#/components/schemas/AdminUser"
             }
           },
           "nextAfter": {

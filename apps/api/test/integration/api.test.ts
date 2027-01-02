@@ -1156,6 +1156,9 @@ describe('accounts and the review of yards', () => {
     const signIn = await send('POST', '/auth/sign-in', { username: 'fictional-moved@example.test', password }, '');
     assert.equal(signIn.status, 200);
     assert.equal((await change(id, { name: 'Same Email', email: null })).status, 200);
+    const users = await send('GET', '/admin/users?limit=100', undefined, appAdminCookie);
+    const row = ((await users.json()) as AdminUserPage).items.find((item) => item.id === id);
+    assert.equal(row?.email, 'fictional-moved@example.test');
     assert.equal((await change(MISSING, next)).status, 404);
     assert.equal((await remove(MISSING)).status, 404);
 
@@ -1192,7 +1195,7 @@ describe('accounts and the review of yards', () => {
 
     const first = await send('GET', '/admin/users?limit=1', undefined, appAdminCookie);
     const page = (await first.json()) as AdminUserPage;
-    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'id', 'name', 'username']);
+    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'email', 'id', 'name', 'username']);
     const second = await send('GET', '/admin/users?limit=100&after=' + page.nextAfter, undefined, appAdminCookie);
     assert.equal(((await second.json()) as AdminUserPage).items.length + 1, rows[0].accounts);
     assert.equal((await send('GET', '/admin/users?status=PENDING', undefined, appAdminCookie)).status, 400);

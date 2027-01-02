@@ -90,6 +90,8 @@ export class Members {
     try {
       const { session, yardId } = await this.database.client.$transaction(async (tx) => {
         const now = new Date();
+        // The yard first: a deletion of it then waits, or has already taken the invitation.
+        await tx.$queryRaw`SELECT 1 FROM yards WHERE id = ${available.yardId}::uuid FOR KEY SHARE`;
         const claim = await tx.invitation.updateMany({
           where: { digest: key, usedAt: null, expiresAt: { gt: now } },
           data: { usedAt: now },

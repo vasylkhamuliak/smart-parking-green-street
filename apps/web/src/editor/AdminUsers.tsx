@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Account, AdminUserPage } from '@spgs/shared';
+import type { AdminUserPage } from '@spgs/shared';
 import { Admin } from './Admin';
 import { Avatar } from './Avatar';
 import { Dialog } from './Dialogs';
@@ -19,9 +19,11 @@ export function AdminUsers() {
 function UserList({ changed }: { changed: () => void }) {
   const t = useTranslations('admin');
   const app = useTranslations('app');
-  const [chosen, setChosen] = useState<{ user: Account; action: 'edit' | 'delete' } | null>(null);
+  const [chosen, setChosen] = useState<{ user: AdminUserPage['items'][number]; action: 'edit' | 'delete' } | null>(
+    null,
+  );
   const [done, setDone] = useState('');
-  const [items, setItems] = useState<Account[]>([]);
+  const [items, setItems] = useState<AdminUserPage['items']>([]);
   const [after, setAfter] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -122,7 +124,7 @@ function UserDialog({
   close,
   saved,
 }: {
-  user: Account;
+  user: AdminUserPage['items'][number];
   action: 'edit' | 'delete';
   close: () => void;
   saved: (message: string) => void;
@@ -130,7 +132,7 @@ function UserDialog({
   const t = useTranslations('admin');
   const access = useTranslations('access');
   const [name, setName] = useState(user.name);
-  const [email, setEmail] = useState(user.username.includes('@') ? user.username : '');
+  const [email, setEmail] = useState(user.email ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | null>(null);
   const url = 'admin/users/' + encodeURIComponent(user.id);

@@ -77,11 +77,11 @@ export class Admin {
     const { limit, after } = readUserPage(query);
     const rows = await this.database.client.user.findMany({
       ...(after && { where: { id: { gt: after } } }),
-      select: accountColumns,
+      select: { ...accountColumns, email: true },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    const items = rows.slice(0, limit).map(toAccount);
+    const items = rows.slice(0, limit).map((row) => ({ ...toAccount(row), email: row.email }));
     return { items, nextAfter: rows.length > limit ? items.at(-1)!.id : null };
   }
 
@@ -102,6 +102,8 @@ export class Admin {
     const { name, email } = readAccountChange(body);
     try {
       return await this.database.client.$transaction(async (tx) => {
+        // Locked, so the role cannot be granted between this check and the change.
+        await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
         const user = await tx.user.findUnique({
           where: { id },
           select: { username: true, email: true, isAdmin: true },
@@ -134,15 +136,20 @@ export class Admin {
       // The lock of a change of marks, for the yards where this account has cars.
       await tx.$queryRaw`
         SELECT id FROM yards WHERE id IN (SELECT yard_id FROM cars WHERE owner_id = ${id}::uuid) ORDER BY id FOR UPDATE`;
+      // Yards before the account, as parking locks them. Then no car can be added and no role granted.
+      await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${id}::uuid FOR UPDATE`;
       const user = await tx.user.findUnique({
         where: { id },
-        select: { isAdmin: true, cars: { select: { id: true } } },
+        select: { isAdmin: true, cars: { select: { yardId: true, id: true } } },
       });
       if (!user) throw notFound();
       if (user.isAdmin) throw forbidden();
-      const carId = { in: user.cars.map((car) => car.id) };
-      await tx.parkingSession.updateMany({ where: { carId, endedAt: null }, data: { endedAt: new Date() } });
-      await tx.parkingSession.updateMany({ where: { carId }, data: { carId: null } });
+      // The id of a car is unique only within its yard.
+      const theirs = user.cars.map((car) => ({ yardId: car.yardId, carId: car.id }));
+      if (theirs.length) {
+        await tx.parkingSession.updateMany({ where: { OR: theirs, endedAt: null }, data: { endedAt: new Date() } });
+        await tx.parkingSession.updateMany({ where: { OR: theirs }, data: { carId: null } });
+      }
       await tx.car.deleteMany({ where: { ownerId: id } });
       await tx.user.delete({ where: { id } });
     });

@@ -150,7 +150,8 @@ export interface AdminSummary {
 
 /** GET /admin/users. */
 export interface AdminUserPage {
-  items: Account[];
+  /** With the stored email, which a sign-in name need not be. */
+  items: (Account & { email: string | null })[];
   nextAfter: string | null;
 }
 

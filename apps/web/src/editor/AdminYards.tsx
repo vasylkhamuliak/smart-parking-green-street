@@ -91,7 +91,7 @@ function Yards({ changed }: { changed: () => void }) {
                 {item.name}
                 {item.creator && <small>{`${item.creator.name}, ${item.creator.username}`}</small>}
                 <small>
-                  {item.status !== 'APPROVED' && review(`badge.${item.status}`) + ' · '}
+                  {review(`badge.${item.status}`) + ' · '}
                   {t('members', { count: item.members })}
                 </small>
               </span>
