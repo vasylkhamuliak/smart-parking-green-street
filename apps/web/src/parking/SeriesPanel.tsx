@@ -42,7 +42,7 @@ export function SeriesPanel({
       )}
       <Turns disabled={idle} turn={series.turn} />
       <div className="row">
-        <button className="outline-btn" disabled={idle} onClick={series.undo}>
+        <button className="outline-btn series-undo" disabled={idle} onClick={series.undo}>
           {t('seriesUndo')}
         </button>
         <div className="spacer" />

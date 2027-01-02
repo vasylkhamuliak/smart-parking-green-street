@@ -24,6 +24,9 @@ only three fresh marks, as a resident does, and each car takes a dialog.
    mark, parking its car elsewhere and "I left" end it as before.
 7. A yard administrator chooses "Place cars". Each tap on a free space or point then stores one unnamed car,
    until "Done". "Undo last" takes back the cars of this row one by one. The turn buttons turn the last one.
+   The order is that of the taps, not of the answers. A car stored although its answer was lost belongs to the
+   row, and an answer that comes after "Done" adds nothing to a later row. A turn reads the yard again first,
+   so it turns the car where another administrator may have moved it meanwhile.
 8. In that mode a tap on an old unnamed car stores a car at its place, which ends the old mark. A tap on any
    other car opens its details. A refusal is shown in the panel and the mode stays.
 9. Parallel parking and confirming keep both limits.
@@ -54,19 +57,21 @@ and both rules live in `packages/yard`, shared with the demo, where the visitor 
 | Line | How checked | Result | Evidence |
 | --- | --- | --- | --- |
 | 1-6, 9 limits, confirm, move, closing, parallel | API and unit tests | pass | `make test-api` 101/101 (6 of the new tests failed before the change), `limits.test.ts`, `demo.test.ts` |
-| 7, 8 row mode, both languages | Browser tests | pass | `e2e/parking.spec.ts`: 20 cars in a row, undo, turn, refusal, slow save, old car, resident. `make test-e2e` 350 passed, 4 skipped |
-| Phones, emulated | `make test-phones` | pass | Third run 246 passed, 4 skipped. Runs 1 and 2 each had one unrelated test fail under load (account menu, new password); each passed 3 of 3 alone |
-| First look | Images | pass | Count is the title of the mode, "Done" is the one filled action, "Place cars" is quieter than the main action. `map-*`, `row-*` |
-| Character against the parking panel | Images | owner waiver needed | Cars and taps are on the yard's own places. Reference looks more finished: at 1440 the row panel has a wide gap above "Undo last" and "Done"; the turn buttons mix outlined and flat, as in manual placement |
-| Layout | `getBoundingClientRect` | pass | Panel edges 14-376 at 390 and 22-366 at 1440, no page scroll, the map keeps its size between taps. At 320 × 568 the usual panel scrolls inside, as it did before this button |
-| Access | Measures and tests | pass | No target under 44 px, tokens only, focus goes to the count and back to "Place cars", Tab after Enter reaches the next free space. No new motion |
-| Task | Tests and images | pass | 1 tap per car plus 2, count and map agree, cars stay after reload, a 3D tap stores too (`row-3d-390-light.png`) |
-| Recovery | Tests and images | pass | Empty, saving, refusal, second tap, 21 cars. Lost connection in the row mode was not tried |
+| 7, 8 row mode, both languages | Browser tests | pass | `e2e/parking.spec.ts`: 20 cars in a row, undo, turn, refusal, slow save, old car, resident. `make test-e2e` 366 passed, 4 skipped |
+| 7 late, lost and reordered answers, a move by another administrator | Browser tests | pass | Four tests, each failed on f564506 |
+| 8 demo turns the last car | Browser test | pass | The heading of the drawn car changes by 15° |
+| Phones, emulated | `make test-phones` | pass | 262 passed, 4 skipped |
+| First look | Images | pass | Count is the title of the mode, "Done" is the one filled action, "Undo last" is in the ink colour when it works and dim when it does not, "Place cars" is quieter than the main action |
+| Character against the parking panel | Images | fail, waived by the owner | Cars and taps are on the yard's own places. At 1440 the row panel has a wide gap above "Undo last" and "Done"; the turn buttons mix outlined and flat, as in manual placement |
+| Layout | `getBoundingClientRect` | fail on one point, waived by the owner | The plan and 3D switcher moves between the usual panel and the row mode (160 px lower at 390, from under the counts to the top of the panel at 1440). The rest passes: edges 14-376 at 390 and 22-366 at 1440, no page scroll, the map keeps its size between taps |
+| Access | Measures and tests | fail on one point, waived by the owner | Map spaces on a phone are under 44 px: 40 × 18 in the usual panel, 56 × 26 in the row mode. Fixed later in `yard.fix`. The rest passes: no panel control under 44 px, tokens only, focus goes to the count and back to "Place cars", Tab after Enter reaches the next free space |
+| Task | Tests and images | pass | 1 tap per car plus 2, count and map agree, cars stay after reload, a 3D tap stores too |
+| Recovery | Tests and images | pass | Empty, saving, refusal, second tap, lost and late answers, 21 cars. Working with no connection at all was not tried |
 | Delivery | HTTP of the worktree stack | pass | `/`, `/demo`, `/api/health` answer 200 |
-| Independent acceptance | Reviewer, by the coordinator | pending | |
+| Independent acceptance | Review of f564506 | pending | Findings 1-6 fixed, 7 and 8 waived by the owner. The coordinator has the fixes checked again |
 
-Images of a fictional yard, outside Git: `/tmp/spgs-shots-JRHAm6/` (`map`, `row-empty`, `row-placed`,
-`row-refused`, `row-3d`; `-390-light` and `-1440-dark`).
+Images of a fictional yard, outside Git: `/tmp/spgs-shots-ldyrtD/` (`row-empty`, `row-placed`, `row-refused`,
+`row-3d`) and, for the unchanged usual panel, `/tmp/spgs-shots-JRHAm6/` (`map`); `-390-light` and `-1440-dark`.
 
 ## Left out
 
@@ -77,6 +82,9 @@ Images of a fictional yard, outside Git: `/tmp/spgs-shots-JRHAm6/` (`map`, `row-
 - Statistics: closing an old mark ends its session, as parking over it already does, and the mean session
   length counts the time it stood.
 - A job that closes old marks on a schedule (roadmap `live.queue`).
+- Map targets of 44 px on a phone (`yard.fix`).
+- A move by another administrator in the instant between the read and the turn of a car is still overwritten:
+  refusing it needs a new field in the request.
 
 ## Decisions
 
@@ -87,3 +95,5 @@ Images of a fictional yard, outside Git: `/tmp/spgs-shots-JRHAm6/` (`map`, `row-
   itself, and no scheduled job is needed (owner, 2027-01-02).
 - Only a change from old to fresh is checked on confirm, so "Still here" on a fresh mark always works.
 - A named old car keeps its name: in the row mode a tap opens its details instead of replacing it.
+- The owner accepted as they are the gap above "Undo last" at 1440, the switcher that moves and the small
+  map targets on a phone; the targets are fixed later in `yard.fix` (2027-01-02).

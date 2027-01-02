@@ -98,11 +98,15 @@ export function useParking(source: ParkingSource) {
     },
     [source],
   );
+  /** Reads the state again and returns it, or null when that fails. */
   const reload = useCallback(async () => {
     try {
-      await accept(await source.state());
+      const next = await source.state();
+      await accept(next);
+      return next;
     } catch (error) {
       setFailure(error instanceof Error && error.message === 'not_found' ? 'notFound' : 'offline');
+      return null;
     }
   }, [source, accept]);
 

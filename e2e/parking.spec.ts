@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page, Route } from '@playwright/test';
 import demo from '../packages/yard/fixtures/valid/demo.json' with { type: 'json' };
 import type { YardDocument } from '../packages/yard/src/model.ts';
-import { join, person } from './people.ts';
+import { join, origin, person } from './people.ts';
 import { button, createViaApi, expect, field, press, test, tr, unique } from './support.ts';
 
 /** The fictional demo yard with its zones and no cars. */
@@ -739,6 +739,116 @@ test('a second tap on a place that is being saved stores one car @phone', async 
   expect(sent).toBe(1);
 });
 
+interface Stored {
+  id: string;
+  center: { x: number; y: number };
+  headingDeg: number;
+}
+const storedCars = async (request: APIRequestContext, yardId: string) =>
+  ((await (await request.get(`/api/yards/${yardId}/parking`)).json()) as { marks: Stored[] }).marks;
+
+/** Lets the server store a car of the row, and hands its answer to the test: to hold back or to lose. */
+async function answers(page: Page, yardId: string, reply: (route: Route, send: number) => Promise<void>) {
+  const ids: string[] = [];
+  await page.route(`**/api/yards/${yardId}/parking`, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    ids.push((route.request().postDataJSON() as { id: string }).id);
+    await reply(route, ids.length);
+  });
+  return ids;
+}
+const held = () => {
+  let release = () => {};
+  const wait = new Promise<void>((resolve) => (release = resolve));
+  return { wait, release };
+};
+
+test('the row is ordered by the taps, not by the answers @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await startRow(page);
+  const first = held();
+  const ids = await answers(page, yard.id, async (route, send) => {
+    const response = await route.fetch();
+    if (send === 1) await first.wait;
+    await route.fulfill({ response });
+  });
+  await spaces(page).nth(2).click();
+  await expect.poll(async () => (await storedCars(request, yard.id)).length).toBe(1);
+  await spaces(page).nth(5).click();
+  await expect(cars(page)).toHaveCount(2);
+  const late = page.waitForResponse((response) => response.request().method() === 'POST');
+  first.release();
+  await late;
+  await placed(page, 2);
+
+  const [early, last] = [ids[0]!, ids[1]!];
+  const headingOf = async (id: string) => (await storedCars(request, yard.id)).find((car) => car.id === id)!.headingDeg;
+  const [was, other] = [await headingOf(last), await headingOf(early)];
+  await button(page, 'Трохи праворуч, на 15°').click();
+  await expect.poll(() => headingOf(last)).toBeCloseTo((was + 15) % 360);
+  expect(await headingOf(early)).toBe(other);
+  await button(page, 'Скасувати останнє').click();
+  await placed(page, 1);
+  expect((await storedCars(request, yard.id)).map((car) => car.id)).toEqual([early]);
+});
+
+test('an answer that comes after the row has ended adds nothing to the next one @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await startRow(page);
+  const answer = held();
+  await answers(page, yard.id, async (route) => {
+    const response = await route.fetch();
+    await answer.wait;
+    await route.fulfill({ response });
+  });
+  await spaces(page).first().click();
+  await expect.poll(async () => (await storedCars(request, yard.id)).length).toBe(1);
+  await button(page, 'Готово').click();
+  await startRow(page);
+  answer.release();
+  await expect(cars(page)).toHaveCount(1);
+  await expect(page.locator('.series-note')).toHaveText(tr('Торкайтеся місць, де стоять авто.'));
+  await placed(page, 0);
+  await expect(button(page, 'Скасувати останнє')).toBeDisabled();
+});
+
+test('a car whose answer is lost still belongs to the row @phone', async ({ page, request, allowedErrors }) => {
+  allowedErrors.push(/ERR_FAILED/);
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await startRow(page);
+  await answers(page, yard.id, async (route) => {
+    await route.fetch();
+    await route.abort('failed');
+  });
+  await spaces(page).first().click();
+  await expect(cars(page)).toHaveCount(1);
+  await placed(page, 1);
+  await button(page, 'Скасувати останнє').click();
+  await placed(page, 0);
+  await expect(cars(page)).toHaveCount(0);
+});
+
+test('turning the last car keeps a newer move of another administrator @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await startRow(page);
+  await spaces(page).first().click();
+  await placed(page, 1);
+  const [car] = await storedCars(request, yard.id);
+  const to = { x: car!.center.x + 10, y: car!.center.y, headingDeg: car!.headingDeg };
+  const moved = await request.post(`/api/yards/${yard.id}/parking/${car!.id}/move`, { headers: origin(), data: to });
+  expect(moved.status()).toBe(200);
+
+  await button(page, 'Трохи праворуч, на 15°').click();
+  await expect
+    .poll(async () => (await storedCars(request, yard.id))[0]!.headingDeg)
+    .toBeCloseTo((to.headingDeg + 15) % 360);
+  expect((await storedCars(request, yard.id))[0]!.center).toEqual({ x: to.x, y: to.y });
+});
+
 test('in a row, one tap on an old car says that a car stands there now @phone', async ({ page }) => {
   await page.goto('/demo');
   const old = plan(page).locator('.parked.stale');
@@ -752,9 +862,14 @@ test('in a row, one tap on an old car says that a car stands there now @phone', 
   await expect(cars(page)).toHaveCount(all);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // The demo turns it too, and a fresh car still opens its details.
+  // The demo turns it too: the car of the row is the last one drawn.
+  const heading = async () =>
+    Number((await cars(page).last().getAttribute('transform'))!.match(/rotate\((-?[\d.]+)\)/)![1]);
+  const before = await heading();
   await button(page, 'Трохи ліворуч, на 15°').click();
+  await expect.poll(async () => ((((await heading()) - before) % 360) + 360) % 360).toBeCloseTo(345);
   await expect(panel(page).getByRole('alert')).toHaveCount(0);
+  // A fresh car still opens its details.
   await plan(page).locator('.parked:not(.stale)').first().press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
 });

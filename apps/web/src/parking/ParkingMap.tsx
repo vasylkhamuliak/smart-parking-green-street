@@ -92,7 +92,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
     return refused;
   }
   const addCar = (car: AddCarRequest) => run('cars', car, () => {});
-  const series = useSeries(state?.marks ?? [], run);
+  const series = useSeries(state?.marks ?? [], run, reload);
 
   if (!yard || !state || !layout)
     return (

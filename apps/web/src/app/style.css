@@ -2975,6 +2975,10 @@ dialog summary {
   min-height: 44px;
   color: var(--surface);
 }
+/* The other buttons of a row are quiet; this one must not look as if it were off. */
+.parking-panel .row button.series-undo {
+  color: var(--ink);
+}
 .series-count {
   margin: 0;
   font: 400 22px var(--display);
