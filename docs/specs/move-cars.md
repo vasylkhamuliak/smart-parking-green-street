@@ -24,7 +24,7 @@ map. The owner: "The administrator and the yard administrator can move cars arou
 `POST /yards/:id/parking/:markId/move` with `x`, `y`, `headingDeg`: the yard administrator or an application
 administrator. The mark keeps its id, so that a
 "I left" already on its way still ends it; the old place is stored as an ended row, so that the history keeps both.
-A move is not limited by the three marks of a member, as confirming an old mark is not. A mark in the
+A move is not limited by the [marks limit](yard-limit.md): it adds no mark. A mark in the
 answer says with `canMove` whether the account may move it. No schema change.
 
 This extends point 10 of [yard requests](yard-requests.md): an application administrator changes nothing in the yard
@@ -32,4 +32,4 @@ of others apart from the decisions and moving cars.
 
 ## Out of scope
 
-Dragging, adding cars above the limit of three marks (roadmap task `yard.limit`).
+Dragging. Adding cars above the limit of a resident is in [marks limit](yard-limit.md).

@@ -526,6 +526,12 @@
     "move": "Move",
     "moveHere": "Move here",
     "movePlace": "Tap the new place of the car",
+    "series": "Place cars",
+    "seriesHint": "Tap where the cars stand.",
+    "seriesCount": "Cars placed: {n}",
+    "seriesUndo": "Undo last",
+    "seriesDone": "Done",
+    "seriesSaving": "Saving…",
     "phoneHint": "The yard administrator and the application administrator see the number. Neighbours see it only if you allow it."
   },
   "statistics": {

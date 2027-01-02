@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import demo from '../packages/yard/fixtures/valid/demo.json' with { type: 'json' };
 import type { YardDocument } from '../packages/yard/src/model.ts';
-import { button, createViaApi, expect, field, test, tr, unique } from './support.ts';
+import { join, person } from './people.ts';
+import { button, createViaApi, expect, field, press, test, tr, unique } from './support.ts';
 
 /** The fictional demo yard with its zones and no cars. */
 function parkingYard(): YardDocument {
@@ -645,4 +646,128 @@ test('a yard administrator moves a car, and the editor keeps no second set of ca
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.locator('.ghost')).toHaveCount(0);
   await expect(button(page, 'Переставити сюди')).toHaveCount(0);
+});
+
+const startRow = (page: Page) => button(page, 'Розставити авто').click();
+const panel = (page: Page) => page.locator('.parking-panel');
+const placed = (page: Page, n: number) =>
+  expect(panel(page).getByRole('status')).toHaveText(tr(`Поставлено авто: ${n}`));
+const tapOn = async (page: Page, selector: string, touch: boolean) => {
+  const box = (await plan(page).locator(selector).first().boundingBox())!;
+  await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, touch);
+};
+
+test('a yard administrator places twenty cars one after another, one tap each @phone', async ({
+  page,
+  request,
+  hasTouch,
+  allowedErrors,
+}) => {
+  allowedErrors.push(/422/);
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await button(page, 'Розставити авто').press('Enter');
+  await placed(page, 0);
+  await expect(panel(page).getByRole('status')).toBeFocused();
+  await expect(button(page, 'Скасувати останнє')).toBeDisabled();
+
+  // Twenty cars, far past the three of a resident, with no dialog and nothing to type. The keyboard places too.
+  for (let n = 1; n <= 19; n++) {
+    await spaces(page).first().click();
+    await placed(page, n);
+  }
+  await spaces(page).first().press('Enter');
+  await placed(page, 20);
+  await expect(cars(page)).toHaveCount(20);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await button(page, 'Скасувати останнє').click();
+  await placed(page, 19);
+  await expect(cars(page)).toHaveCount(19);
+
+  // Off the marked spaces, and the last car is turned.
+  await tapOn(page, '.yard-forbidden', hasTouch);
+  await placed(page, 20);
+  const last = async () => {
+    const state = await (await request.get(`/api/yards/${yard.id}/parking`)).json();
+    return state.marks.at(-1) as { headingDeg: number };
+  };
+  const before = (await last()).headingDeg;
+  await button(page, 'Трохи праворуч, на 15°').click();
+  await expect.poll(async () => (await last()).headingDeg).toBeCloseTo((before + 15) % 360);
+  await expect(button(page, 'Скасувати останнє')).toBeEnabled();
+
+  // A refusal is said in place, and the row goes on.
+  await tapOn(page, '.yard-obstacle.building', hasTouch);
+  await expect(panel(page).getByRole('alert')).toHaveText(tr('Авто тут не вміщається.'));
+  await placed(page, 20);
+  await spaces(page).first().click();
+  await placed(page, 21);
+  await expect(panel(page).getByRole('alert')).toHaveCount(0);
+
+  await button(page, 'Готово').click();
+  await expect(summary(page)).toBeVisible();
+  await expect(button(page, 'Розставити авто')).toBeFocused();
+  await page.reload();
+  await expect(cars(page)).toHaveCount(21);
+  // A new row starts at zero and takes back only its own cars.
+  await startRow(page);
+  await placed(page, 0);
+  await expect(button(page, 'Скасувати останнє')).toBeDisabled();
+});
+
+test('a second tap on a place that is being saved stores one car @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await startRow(page);
+  let sent = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(`**/api/yards/${yard.id}/parking`, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    sent++;
+    await held;
+    await route.continue();
+  });
+  const space = spaces(page).first();
+  await space.click();
+  await expect(page.locator('.series-note')).toHaveText(tr('Зберігаємо…'));
+  await space.click();
+  answer();
+  await placed(page, 1);
+  await expect(cars(page)).toHaveCount(1);
+  expect(sent).toBe(1);
+});
+
+test('in a row, one tap on an old car says that a car stands there now @phone', async ({ page }) => {
+  await page.goto('/demo');
+  const old = plan(page).locator('.parked.stale');
+  await expect(old).not.toHaveCount(0);
+  const stale = await old.count();
+  const all = await cars(page).count();
+  await startRow(page);
+  await old.first().click();
+  await placed(page, 1);
+  await expect(old).toHaveCount(stale - 1);
+  await expect(cars(page)).toHaveCount(all);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The demo turns it too, and a fresh car still opens its details.
+  await button(page, 'Трохи ліворуч, на 15°').click();
+  await expect(panel(page).getByRole('alert')).toHaveCount(0);
+  await plan(page).locator('.parked:not(.stale)').first().press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('a resident is not offered to place cars in a row', async ({ page, request, browser, baseURL }) => {
+  const yard = await createViaApi(request, parkingYard());
+  await page.goto('/yards/' + yard.id);
+  await expect(button(page, 'Розставити авто')).toBeVisible();
+  const resident = await person(browser, baseURL!);
+  await join(request, yard.id, resident);
+  const theirs = await resident.context.newPage();
+  await theirs.goto('/yards/' + yard.id);
+  await expect(button(theirs, 'Поставити вручну')).toBeVisible();
+  await expect(button(theirs, 'Розставити авто')).toHaveCount(0);
+  await resident.context.close();
 });

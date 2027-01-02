@@ -2975,6 +2975,20 @@ dialog summary {
   min-height: 44px;
   color: var(--surface);
 }
+.series-count {
+  margin: 0;
+  font: 400 22px var(--display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.series-note {
+  margin: 0;
+  min-height: 2lh;
+  color: var(--muted);
+}
+.series-note[role='alert'] {
+  color: var(--error);
+}
 .turns {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
