@@ -44,9 +44,10 @@ function Details({ profile, reload }: { profile: Profile; reload: () => void }) 
       password: moves ? password : null,
     };
     if (!(await send('account/profile', change, 'PUT'))) return;
-    setName(change.name);
-    setEmail(change.email?.toLowerCase() ?? '');
-    setPassword('');
+    // What was typed while the answer was on its way stays.
+    setName((now) => (now === name ? change.name : now));
+    setEmail((now) => (now === email ? (change.email?.toLowerCase() ?? '') : now));
+    setPassword((now) => (now === password ? '' : now));
     setNews(t('profileSaved'));
     reload();
   }
@@ -133,7 +134,7 @@ function Details({ profile, reload }: { profile: Profile; reload: () => void }) 
           username={profile.username}
           close={() => setAsked(null)}
           changed={() => {
-            setAsked(null);
+            setAsked((now) => (now === 'password' ? null : now));
             setNews(t('passwordChanged'));
           }}
         />

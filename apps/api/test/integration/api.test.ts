@@ -1463,8 +1463,25 @@ describe('accounts and the review of yards', () => {
 
   describe('the own cabinet', () => {
     const at = { x: 4.25, y: 3, headingDeg: 180 };
-    /** Accounts outlive a test, so each one is new. */
-    const fresh = (who: string) => register(who + '-' + randomUUID().slice(0, 8));
+    /**
+     * Accounts outlive a test, so each one is new. Made directly, as registration spends the shared sign-in budget.
+     * The password is the one of the application administrator.
+     */
+    async function fresh(who: string) {
+      const id = randomUUID();
+      const username = emailOf(`${who}-${id.slice(0, 8)}`);
+      const token = randomBytes(32).toString('base64url');
+      await db.query(
+        `INSERT INTO users (id, username, email, name, password_hash)
+         SELECT $1, $2, $2, $3, password_hash FROM users WHERE username = $4`,
+        [id, username, who, appAdmin.username],
+      );
+      await db.query(
+        "INSERT INTO login_sessions (digest, user_id, expires_at) VALUES ($1, $2, now() + interval '1 day')",
+        [createHash('sha256').update(token).digest('hex'), id],
+      );
+      return { account: { id, username }, cookie: 'spgs_session=' + token };
+    }
     async function resident(yardId: string, who: string) {
       const person = await fresh(who);
       await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [
@@ -1479,6 +1496,25 @@ describe('accounts and the review of yards', () => {
       const parked = await send('POST', `/yards/${yardId}/parking`, { id: randomUUID(), carId, ...at }, cookie);
       assert.equal(parked.status, 200);
       return carId;
+    }
+    /** Sends a request that waits for a lock on the person, and lets `change` win the race. */
+    async function overtaken(change: [sql: string, values: unknown[]][], request: () => Promise<Response>) {
+      await db.query('BEGIN');
+      try {
+        for (const [sql, values] of change) await db.query(sql, values);
+        const answer = request();
+        for (let i = 0; ; i++) {
+          const { rowCount } = await db.query('SELECT 1 FROM pg_locks WHERE NOT granted');
+          if (rowCount) break;
+          assert.ok(i < 200, 'The request did not wait for the lock');
+          await sleep(20);
+        }
+        await db.query('COMMIT');
+        return await answer;
+      } catch (error) {
+        await db.query('ROLLBACK');
+        throw error;
+      }
     }
     const demo = async (cookie: string) => {
       const response = await send('POST', '/yards', { document: fixture('demo') }, cookie);
@@ -1639,6 +1675,34 @@ describe('accounts and the review of yards', () => {
       assert.equal((await read<OwnCars>('cars', petro.cookie)).yards[0]!.share, false);
     });
 
+    test('a number removed in one yard takes the consent of every yard with it', async () => {
+      const olha = await fresh('fictional-olha');
+      const first = await demo(olha.cookie);
+      const second = await demo(olha.cookie);
+      const petro = await resident(first.id, 'fictional-petro');
+      await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [
+        second.id,
+        petro.account.id,
+      ]);
+      const phone = (value: unknown) => send('PUT', '/account/phone', { phone: value }, petro.cookie);
+      const share = () => send('PUT', `/account/yards/${second.id}/share`, { share: true }, petro.cookie);
+      const shared = async () => (await read<OwnCars>('cars', petro.cookie)).yards.map((yard) => yard.share);
+      await phone('+38 000 000 00 01');
+      assert.equal((await share()).status, 200);
+      // The map of the first yard removes the number, whatever its consent says.
+      const contact = { phone: null, share: true };
+      assert.equal((await send('PUT', `/yards/${first.id}/contact`, contact, petro.cookie)).status, 200);
+      assert.deepEqual(await shared(), [false, false]);
+      assert.equal(await code(await share()), 'invalid_request');
+
+      // A consent on its way while the number is removed comes too late.
+      await phone('+38 000 000 00 02');
+      const late = await overtaken([['UPDATE users SET phone = NULL WHERE id = $1', [petro.account.id]]], share);
+      assert.equal(late.status, 400);
+      await phone('+38 000 000 00 03');
+      assert.deepEqual(await shared(), [false, false]);
+    });
+
     test('a new email asks for the password, and becomes the sign-in name', async () => {
       const { account, cookie } = await fresh('fictional-olha');
       const other = await fresh('fictional-taken');
@@ -1698,6 +1762,27 @@ describe('accounts and the review of yards', () => {
       assert.equal((await db.query('SELECT 1 FROM users WHERE id = $1', [olha.account.id])).rowCount, 0);
       assert.equal((await db.query('SELECT 1 FROM cars')).rowCount, 0);
       assert.equal((await db.query('SELECT 1 FROM yards WHERE id = $1', [yard.id])).rowCount, 1);
+    });
+
+    test('a deleted account leaves no active mark, also of a car that was never named', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      const petro = await resident(yard.id, 'fictional-petro');
+      const mark = { id: randomUUID(), carId: null, ...at };
+      assert.equal((await send('POST', `/yards/${yard.id}/parking`, mark, petro.cookie)).status, 200);
+      assert.equal((await send('DELETE', '/account', { password }, petro.cookie)).status, 204);
+      const state = await send('GET', `/yards/${yard.id}/parking`, undefined, olha.cookie);
+      assert.deepEqual(((await state.json()) as ParkingState).marks, []);
+    });
+
+    test('a password changed meanwhile stops the deletion that waits', async () => {
+      const olha = await fresh('fictional-olha');
+      const refused = await overtaken(
+        [["UPDATE users SET password_hash = 'changed' WHERE id = $1", [olha.account.id]]],
+        () => send('DELETE', '/account', { password }, olha.cookie),
+      );
+      assert.equal(await code(refused), 'wrong_password');
+      assert.equal((await db.query('SELECT 1 FROM users WHERE id = $1', [olha.account.id])).rowCount, 1);
     });
   });
 });
@@ -2019,7 +2104,8 @@ describe('parking marks', () => {
     await age(markId, 0);
     await put('contact', { phone: '', share: true }, owner);
     assert.equal((await seen()).phone, null);
-    assert.deepEqual((await state(yard.id, owner)).contact, { phone: null, share: true });
+    // The consent goes with the number, so the next one starts hidden.
+    assert.deepEqual((await state(yard.id, owner)).contact, { phone: null, share: false });
 
     // Another person cannot change the plate, and a wrong value changes nothing.
     assert.equal((await put('cars/' + car.id, { plate: 'XX' }, viewer)).status, 404);

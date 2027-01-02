@@ -22,6 +22,7 @@ export interface ManageContext {
   yard: StoredYard;
   /** The first page of the waiting requests, null until it is known. */
   requests: JoinRequestPage | null;
+  requestsFailed: boolean;
   reloadRequests: () => void;
 }
 
@@ -56,7 +57,15 @@ export function Manage({
     >
       {(account) => (
         <Yard path={base} appAdmin={account.appAdmin}>
-          {(yard) => children({ account, yard, requests: requests.data, reloadRequests: requests.reload })}
+          {(yard) =>
+            children({
+              account,
+              yard,
+              requests: requests.data,
+              requestsFailed: !!requests.failure,
+              reloadRequests: requests.reload,
+            })
+          }
         </Yard>
       )}
     </SignedIn>

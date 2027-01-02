@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Account, OwnRequest, OwnYard, OwnYards } from '@spgs/shared';
-import { mainYard } from '../editor/opening-yard';
+import { mainYard, openingYard } from '../editor/opening-yard';
 import { PlanPicture } from '../parking/PlanPicture';
 import { useAge } from '../parking/sheets';
 import { Cabinet } from './Cabinet';
@@ -17,9 +17,6 @@ import { useSend } from './use-send';
 const launched = () => matchMedia('(display-mode: standalone)').matches && history.length === 1;
 
 export function MyYards() {
-  useEffect(() => {
-    if (launched()) location.replace('/open');
-  }, []);
   return <Cabinet section="yards">{(account) => <Yards account={account} />}</Cabinet>;
 }
 
@@ -33,6 +30,14 @@ function Yards({ account }: { account: Account }) {
   const { busy, error, send } = useSend();
   const [leaving, setLeaving] = useState<OwnYard | null>(null);
   const [news, setNews] = useState('');
+
+  useEffect(() => {
+    if (!launched()) return;
+    // Only to a yard. Without one /open leads back here.
+    void openingYard(account.id)
+      .catch(() => null)
+      .then((yard) => yard && location.replace('/yards/' + encodeURIComponent(yard)));
+  }, [account.id]);
 
   if (!data) return failure ? <Failed text={t('yardsFailed')} retry={reload} /> : <p role="status">{app('loading')}</p>;
   const main = mainYard(data.items, account.id);
@@ -128,7 +133,7 @@ function Yards({ account }: { account: Account }) {
           yard={leaving}
           close={() => setLeaving(null)}
           left={() => {
-            setLeaving(null);
+            setLeaving((now) => (now === leaving ? null : now));
             setNews(t('left', { name: leaving.name }));
             reload();
           }}

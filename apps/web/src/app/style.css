@@ -796,6 +796,10 @@ dialog::backdrop,
 .busy {
   background: var(--scrim);
 }
+dialog::backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
 .dialog-body {
   padding: 18px 22px 22px;
   gap: 18px;

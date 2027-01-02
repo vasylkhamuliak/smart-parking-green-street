@@ -16,6 +16,7 @@ import {
   readProfileChange,
   verifyPassword,
 } from '../members/credentials.ts';
+import { storeConsent, storePhone } from '../members/phone.ts';
 import { removeAccount, removeMember } from '../members/removal.ts';
 import { carColumns, judge } from '../parking/parking.service.ts';
 import { plans } from '../plans.ts';
@@ -211,23 +212,15 @@ export class AccountService {
     return { phone: user.phone, yards };
   }
 
-  /** Without a number nothing is left to show, so a later one is not shown by an old consent. */
   async changePhone(userId: string, body: unknown): Promise<{ phone: string | null }> {
     const phone = readPhoneChange(body);
-    await this.database.client.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { phone } });
-      if (!phone) await tx.membership.updateMany({ where: { userId }, data: { sharePhone: false } });
-    });
+    await this.database.client.$transaction((tx) => storePhone(tx, userId, phone));
     return { phone };
   }
 
   async share(userId: string, yardId: string, body: unknown): Promise<{ share: boolean }> {
     const share = readShare(body);
-    const { count } = await this.database.client.membership.updateMany({
-      where: { userId, yardId },
-      data: { sharePhone: share },
-    });
-    if (!count) throw notFound();
+    await this.database.client.$transaction((tx) => storeConsent(tx, userId, yardId, share));
     return { share };
   }
 
@@ -298,8 +291,13 @@ export class AccountService {
   async remove(userId: string, appAdmin: boolean, body: unknown): Promise<void> {
     const password = readPasswordProof(body);
     if (appAdmin) throw forbidden();
-    await this.prove(userId, password);
-    await this.database.client.$transaction((tx) => removeAccount(tx, userId));
+    const hash = await this.prove(userId, password);
+    await this.database.client.$transaction((tx) =>
+      removeAccount(tx, userId, ({ passwordHash }) => {
+        // Somebody who just took the account back with a new password keeps it.
+        if (passwordHash !== hash) throw wrongPassword();
+      }),
+    );
   }
 
   /** Confirms that the person at the screen knows the password. Returns the hash that it matched. */

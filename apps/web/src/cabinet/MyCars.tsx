@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -28,17 +28,22 @@ function Cars() {
   const consent = useSend();
   /** The choice on its way to the server, shown at once. */
   const [sharing, setSharing] = useState<Record<string, boolean>>({});
-  const [asked, setAsked] = useState<{ yard: OwnCarYard; car?: Car } | 'phone' | null>(null);
+  const [asked, setAsked] = useState<{ yard: OwnCarYard; car?: Car } | { phone: string | null } | null>(null);
+  // The server has the last word, also about a consent that went with the number.
+  useEffect(() => setSharing({}), [data]);
 
   if (!data) return failure ? <Failed text={t('carsFailed')} retry={reload} /> : <p role="status">{app('loading')}</p>;
   const close = () => setAsked(null);
   async function share(yardId: string, value: boolean) {
-    setSharing((previous) => ({ ...previous, [yardId]: value }));
-    if (!(await consent.send(`account/yards/${yardId}/share`, { share: value }, 'PUT')))
-      setSharing(({ [yardId]: _refused, ...others }) => others);
+    const show = (shared: boolean) => setSharing((previous) => ({ ...previous, [yardId]: shared }));
+    show(value);
+    // After a refusal the confirmed choice comes back. The data on the screen may be older than it.
+    if (!(await consent.send(`account/yards/${yardId}/share`, { share: value }, 'PUT'))) show(!value);
+    reload();
   }
+  /** An answer that comes after its dialog was closed leaves the next dialog open. */
   const saved = () => {
-    close();
+    setAsked((now) => (now === asked ? null : now));
     reload();
   };
   return (
@@ -101,7 +106,7 @@ function Cars() {
       <section className="cabinet-group">
         <div className="desk-head">
           <h2>{parking('contact')}</h2>
-          <button className="outline-btn" aria-haspopup="dialog" onClick={() => setAsked('phone')}>
+          <button className="outline-btn" aria-haspopup="dialog" onClick={() => setAsked({ phone: data.phone })}>
             {parking(data.phone ? 'editPhone' : 'addPhone')}
           </button>
         </div>
@@ -132,8 +137,8 @@ function Cars() {
         </ul>
         {consent.error && <p role="alert">{access(consent.error)}</p>}
       </section>
-      {asked === 'phone' ? (
-        <PhoneDialog phone={data.phone} close={close} saved={saved} />
+      {asked && 'phone' in asked ? (
+        <PhoneDialog phone={asked.phone} close={close} saved={saved} />
       ) : (
         asked && <CarDialog yard={asked.yard} {...(asked.car && { car: asked.car })} close={close} saved={saved} />
       )}

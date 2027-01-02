@@ -21,7 +21,7 @@ export function People({ yardId }: { yardId: string }) {
   );
 }
 
-function Lists({ account, yard, requests, reloadRequests }: ManageContext) {
+function Lists({ account, yard, requests, requestsFailed, reloadRequests }: ManageContext) {
   const t = useTranslations('manage');
   const app = useTranslations('app');
   const access = useTranslations('access');
@@ -48,6 +48,7 @@ function Lists({ account, yard, requests, reloadRequests }: ManageContext) {
         {news}
       </p>
       {error && <p role="alert">{error === 'not_found' ? t('alreadyDecided') : access(error)}</p>}
+      {requestsFailed && <Failed text={t('requestsFailed')} retry={reloadRequests} />}
       {!!requests?.pending && (
         <section className="cabinet-group">
           <h2>{t('asking', { count: requests.pending })}</h2>
@@ -128,7 +129,7 @@ function Lists({ account, yard, requests, reloadRequests }: ManageContext) {
           member={removing}
           close={() => setRemoving(null)}
           removed={() => {
-            setRemoving(null);
+            setRemoving((now) => (now === removing ? null : now));
             setNews(t('removed', { name: removing.name }));
             members.reload();
           }}

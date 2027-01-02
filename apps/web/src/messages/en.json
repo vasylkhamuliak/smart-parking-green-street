@@ -755,6 +755,7 @@
     "asking": "Asking to join: {count}",
     "moreAfter": "The other requests appear after your decisions.",
     "members": "Members: {count}",
+    "requestsFailed": "Could not load the requests to join.",
     "membersFailed": "Could not load the members.",
     "invite": "Invite",
     "administrator": "Yard administrator",

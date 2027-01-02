@@ -17,6 +17,7 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
 import { invalid, readCar, readMove, readContact, readPark, readCarChange } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
+import { storeConsent, storePhone } from '../members/phone.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
 /** Fresh marks one member can hold, active marks of one yard and cars of one member. */
@@ -316,8 +317,8 @@ export class Parking {
     return this.change(
       yardId,
       async (tx) => {
-        await tx.user.update({ where: { id: userId }, data: { phone } });
-        await tx.membership.update({ where: { yardId_userId: { yardId, userId } }, data: { sharePhone: share } });
+        await storePhone(tx, userId, phone);
+        await storeConsent(tx, userId, yardId, share && !!phone);
       },
       caller,
     );

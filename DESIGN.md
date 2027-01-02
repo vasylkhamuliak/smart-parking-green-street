@@ -208,8 +208,9 @@ At 860 px and below the record is a page of its own over the list, with Back abo
 - The last action is told in a strip above the record, with Undo when it can be taken back. A failure stays by its button.
 
 [Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. A dialog about one record names it in a box with the detail
-that equal names do not share. A dialog with typed text asks before it closes. Forms put fields before the filled submit
-button. Deletion says what goes, and offers Keep first and an outlined button in `--error` second.
+that equal names do not share. A dialog with typed text asks before it closes. The page outside an open dialog is dimmed and
+blurred by 6 px. Forms put fields before the filled submit button. Deletion says what goes, and offers Keep first and an
+outlined button in `--error` second.
 
 ## Reference screens
 

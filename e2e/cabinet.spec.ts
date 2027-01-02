@@ -55,6 +55,24 @@ test('a person without a yard is asked where they park, and finds the way @phone
   await context.close();
 });
 
+test('an installed application without a yard stays in the cabinet @phone', async ({ browser, baseURL }) => {
+  const { context } = await person(browser, baseURL!);
+  await context.addInitScript(() => {
+    Object.defineProperty(History.prototype, 'length', { get: () => 1 });
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query) => original(query.includes('standalone') ? 'all' : query);
+  });
+  const page = await context.newPage();
+  let visits = 0;
+  page.on('request', (request) => request.isNavigationRequest() && visits++);
+  await page.goto('/open');
+  await expect(page.getByRole('heading', { name: tr('Де ви паркуєтеся?') })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL('/yards');
+  expect(visits).toBe(2);
+  await context.close();
+});
+
 test('the own yard shows its free spaces and the own car, and is left from the cabinet @phone', async ({
   browser,
   baseURL,
@@ -198,6 +216,91 @@ test('cars and the phone are kept outside the map, and a typed car survives clos
   await expect(consent).toBeChecked();
   expect(await fits(page)).toBe(true);
   await resident.context.close();
+});
+
+/** Holds the answers to one kind of request until `release`. */
+async function hold(page: Page, url: string, method: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let waiting = 0;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.continue();
+    waiting++;
+    await held;
+    await route.continue();
+  });
+  return { release, arrived: () => expect.poll(() => waiting).toBe(1) };
+}
+
+test('a late answer leaves the next dialog and newer typing alone', async ({ browser, baseURL, request }) => {
+  const yard = await createViaApi(request, spaceYard());
+  const resident = await person(browser, baseURL!);
+  await join(request, yard.id, resident);
+  const page = await resident.context.newPage();
+  await page.goto('/cars');
+  const add = button(page, 'Додати авто у двір: ' + yard.document.yard.name);
+  const dialog = page.getByRole('dialog');
+  const label = dialog.getByLabel(tr('Назва авто, її побачать сусіди'));
+  const adding = await hold(page, '**/api/yards/*/cars', 'POST');
+  await add.click();
+  await label.fill('Перша вигадана');
+  await dialog.getByRole('button', { name: tr('Додати авто') }).click();
+  await adding.arrived();
+  await dialog.locator('.buttons .outline-btn').click();
+  await add.click();
+  await label.fill('Друга вигадана');
+  adding.release();
+  await expect(page.getByText('Перша вигадана')).toBeAttached();
+  await expect(label).toHaveValue('Друга вигадана');
+
+  await page.goto('/profile');
+  const saving = await hold(page, '**/api/account/profile', 'PUT');
+  const name = field(page, 'Ім’я');
+  await name.fill('Коротке');
+  await button(page, 'Зберегти зміни').click();
+  await saving.arrived();
+  await name.fill('Коротке й довше');
+  saving.release();
+  await expect(news(page, tr('Профіль збережено.'))).toBeVisible();
+  await expect(name).toHaveValue('Коротке й довше');
+  await expect(button(page, 'Зберегти зміни')).toBeEnabled();
+  await resident.context.close();
+});
+
+test('a refused change of the consent shows what is really stored', async ({ browser, baseURL, request }) => {
+  const yard = await createViaApi(request, spaceYard());
+  const resident = await person(browser, baseURL!);
+  await join(request, yard.id, resident);
+  await api(resident, 'put', 'account/phone', { phone: '+380 00 000 00 08' });
+  const page = await resident.context.newPage();
+  await page.goto('/cars');
+  const consent = page.getByRole('checkbox');
+  await consent.check();
+  await expect(consent).toBeEnabled();
+  // Nothing is read again, so only the page itself knows the last confirmed choice.
+  await page.route('**/api/account/cars', (route) => route.abort());
+  await page.route('**/api/account/yards/*/share', (route) => route.abort());
+  await consent.click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  await expect(consent).toBeEnabled();
+  await expect(consent).toBeChecked();
+  await resident.context.close();
+});
+
+test('requests that did not load are named, and load again', async ({ browser, baseURL }) => {
+  const owner = await person(browser, baseURL!);
+  const created = await api(owner, 'post', 'yards', { document: spaceYard() });
+  const yard = (await created.json()) as StoredYard;
+  const page = await owner.context.newPage();
+  let broken = true;
+  await page.route('**/join-requests*', (route) => (broken ? route.abort() : route.continue()));
+  await page.goto(`/yards/${yard.id}/manage`);
+  const alert = page.getByRole('alert').filter({ hasText: tr('Не вдалося завантажити запити на приєднання.') });
+  await expect(alert).toBeVisible();
+  broken = false;
+  await button(page, 'Спробувати ще раз').click();
+  await expect(alert).toHaveCount(0);
+  await owner.context.close();
 });
 
 test('a person changes the own name, email and password, and deletes the account @phone', async ({
