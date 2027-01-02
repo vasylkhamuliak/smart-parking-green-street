@@ -43,6 +43,22 @@ reviewer saw only the diff, a compacted chat lost its skills, and `make test-e2e
 | Runs of the whole browser suite on this computer for one PR | About 5: 21 calls for #46 to #49 | At most 1 |
 | Quota checks in one session | About 8 | At most 3 |
 
+## After the first stage
+
+Compared on 2 January 2027 for #51 to #54, from the session record, the PRs and a look at the screens on a test stack:
+
+| Measure | Result |
+| --- | --- |
+| Functions the owner asked for after delivery | 0 |
+| Corrections of the look by the owner | 3: blur, symmetry, the Close icon |
+| Whole browser suite for one PR | About 2, target 1 |
+| Quota checks in the session | 8, target 3 |
+| Independent reviews | 0 of 3 accepted at first: 22 findings, 13 high. The fixes were not checked again |
+
+Missed by the author and the reviewer: content about 190 px to the right of its menu, links 35 px high, and no way to see or
+revoke an invitation. `make test-phones` was not run. Three rules follow: a second look at the fixes of high findings,
+measured edges in visual acceptance, and the phone tests once per large stage.
+
 ## First stage: administration
 
 Found on a test stack with fictional data or in the code, and checked again on 2 January. All eleven are fixed by the
