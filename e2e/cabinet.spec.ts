@@ -566,6 +566,81 @@ test.describe('invitation links', () => {
     await guest.context.close();
   });
 
+  test('a link that a guest used leaves the page, and two links differ in their rows', async ({
+    page,
+    browser,
+    baseURL,
+    request,
+  }) => {
+    const yard = await createViaApi(request, spaceYard());
+    const dialog = page.getByRole('dialog', { name: tr('Відкликати посилання?') });
+    const shown = field(page, 'Посилання-запрошення (діє 24 години)');
+    await page.goto(`/yards/${yard.id}/manage/invitations`);
+    await button(page, 'Створити посилання').click();
+    await expect(page.getByRole('heading', { name: tr('Діючі посилання: 1') })).toBeVisible();
+    const token = (await shown.inputValue()).split('#invite=')[1]!;
+    await page.waitForTimeout(1100); // Another second, as for a person.
+    await button(page, 'Створити ще одне').click();
+    await expect(page.getByRole('heading', { name: tr('Діючі посилання: 2') })).toBeVisible();
+    const names = await page.locator('.people .text-btn').evaluateAll((all) => all.map((one) => one.ariaLabel));
+    expect(new Set(names).size).toBe(2);
+
+    // Revoked, but the list cannot be read again: the row goes all the same.
+    let broken = false;
+    await page.route('**/api/yards/*/invitations', (route) => (broken ? route.abort() : route.continue()));
+    broken = true;
+    await row(page, tr('Це посилання показано вище')).getByRole('button').click();
+    await dialog.getByRole('button', { name: tr('Відкликати'), exact: true }).click();
+    await expect(page.getByRole('heading', { name: tr('Діючі посилання: 1') })).toBeVisible();
+    await expect(shown).toHaveCount(0);
+    broken = false;
+    await button(page, 'Спробувати ще раз').click();
+
+    // A new link is shown, and a guest uses it before it is revoked.
+    await button(page, 'Створити посилання').click();
+    await expect(shown).toBeVisible();
+    const used = (await shown.inputValue()).split('#invite=')[1]!;
+    expect(used).not.toBe(token);
+    const guest = await person(browser, baseURL!);
+    await api(guest, 'post', 'auth/join', { token: used, account: null });
+    await row(page, tr('Це посилання показано вище')).getByRole('button').click();
+    await dialog.getByRole('button', { name: tr('Відкликати'), exact: true }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(shown).toHaveCount(0);
+    await guest.context.close();
+  });
+
+  test('a copy that finishes late belongs to its own link, and a broken answer shows no old link', async ({
+    page,
+    request,
+  }) => {
+    const yard = await createViaApi(request, spaceYard());
+    await page.addInitScript(() => {
+      const waiting: (() => void)[] = [];
+      Object.assign(window, { allowCopy: () => waiting.forEach((allow) => allow()) });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => new Promise<void>((allow) => waiting.push(allow)) },
+      });
+    });
+    const shown = field(page, 'Посилання-запрошення (діє 24 години)');
+    await page.goto(`/yards/${yard.id}/manage/invitations`);
+    await button(page, 'Створити посилання').click();
+    const first = await shown.inputValue();
+    await button(page, 'Скопіювати посилання').click();
+    await button(page, 'Створити ще одне').click();
+    await expect(shown).not.toHaveValue(first);
+    await page.evaluate(() => (window as unknown as { allowCopy: () => void }).allowCopy());
+    await expect(button(page, 'Скопіювати посилання')).toBeVisible();
+    await expect(button(page, 'Посилання скопійовано')).toHaveCount(0);
+
+    await page.route('**/api/yards/*/invitations', (route) =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 201, body: '{"tok' }) : route.continue(),
+    );
+    await button(page, 'Створити ще одне').click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+    await expect(shown).toHaveCount(0);
+  });
+
   test('a list of links that did not load is named, and a link is still created', async ({ page, request }) => {
     const yard = await createViaApi(request, spaceYard());
     let broken = true;
@@ -577,8 +652,12 @@ test.describe('invitation links', () => {
     await page.goto(`/yards/${yard.id}/manage/invitations`);
     const alert = page.getByRole('alert').filter({ hasText: tr('Не вдалося завантажити діючі посилання.') });
     await expect(alert).toBeVisible();
+    // The list is read again after the creation, and fails again before it is repaired.
+    const readAgain = page.waitForEvent('requestfailed');
     await button(page, 'Створити посилання').click();
     await expect(field(page, 'Посилання-запрошення (діє 24 години)')).toHaveValue(/#invite=/);
+    await readAgain;
+    await expect(alert).toBeVisible();
     broken = false;
     await button(page, 'Спробувати ще раз').click();
     await expect(page.getByRole('heading', { name: tr('Діючі посилання: 1') })).toBeVisible();

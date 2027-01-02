@@ -3326,7 +3326,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "pattern": "^[0-9a-f]{64}$"
             }
           },
           {

@@ -10,7 +10,7 @@ import { ParkingController } from '../parking/parking.module.ts';
 import { StatisticsController } from '../statistics/statistics.module.ts';
 import { YardsController } from '../yards.controller.ts';
 import { SceneController } from '../scene/scene.module.ts';
-import { ref, schemas, uuid } from './schemas.ts';
+import { digest, ref, schemas, uuid } from './schemas.ts';
 
 type SchemaName = keyof typeof schemas;
 interface Contract {
@@ -365,7 +365,7 @@ for (const [tag, controller] of Object.entries({
       in: 'path',
       name: match[1],
       required: true,
-      schema: uuid,
+      schema: match[1] === 'invitationId' ? digest : uuid,
     }));
     if (contract.body)
       parameters.push({

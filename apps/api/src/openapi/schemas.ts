@@ -16,7 +16,8 @@ const shape = (properties: Record<string, object>, optional: string[] = []) => (
   additionalProperties: false,
 });
 
-const invitation = { id: { ...text, pattern: '^[0-9a-f]{64}$' }, createdAt: instant, expiresAt: instant };
+export const digest = { ...text, pattern: '^[0-9a-f]{64}$' };
+const invitation = { id: digest, createdAt: instant, expiresAt: instant };
 const person = { id: uuid, username: text, name: text };
 const labeled = { id: text, label: text };
 const point = ref('Point');

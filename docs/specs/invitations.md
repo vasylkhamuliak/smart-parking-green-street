@@ -11,12 +11,12 @@ about 190 px to the right of its menu on a laptop, and two links of the first vi
 
 ## Behavior
 
-1. Invitations lists the links that still work, newest first, with the time of creation and the end. A used or expired link
+1. Invitations lists the links that still work, newest first, with the time of creation to the second and the end, so two links of one minute differ. A used or expired link
    is not listed. The link itself is shown only once, right after creation, because the server keeps only its digest.
 2. "Revoke…" on a row asks first and names the link by its times. Afterwards nobody can join with it. Members stay.
-3. A link that was used or ended in the meantime cannot be revoked: the page says so and reads the list again.
+3. A link that was used or ended in the meantime cannot be revoked: the page says so, drops the link and reads the list again.
 4. Revoking the link that is shown above also takes it, with its Copy button, off the page.
-5. A list that did not load is named and can be read again. Creating a link works meanwhile.
+5. A list that did not load is named and can be read again. A revoked link is not shown even then. Creating a link works meanwhile.
 6. The pages of a person and of one yard share one width with their menu. It does not move between sections.
 
 ## Screen brief

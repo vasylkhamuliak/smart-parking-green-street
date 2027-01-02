@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ActiveInvitation, ActiveInvitations, InvitationLink, StoredYard } from '@spgs/shared';
@@ -28,26 +28,48 @@ function Invite({ yard }: { yard: StoredYard }) {
   const [invitation, setInvitation] = useState<{ id: string; link: string; until: string } | null>(null);
   const [revoking, setRevoking] = useState<ActiveInvitation | null>(null);
   const [news, setNews] = useState('');
-  const [copied, setCopied] = useState<'yes' | 'refused' | null>(null);
+  const [copying, setCopying] = useState<{ id: string; done: boolean } | null>(null);
+  const [unread, setUnread] = useState(false);
+  /** Revoked or ended here. The list may still show them when it cannot be read again. */
+  const [ended, setEnded] = useState<string[]>([]);
+  const copied = copying?.id === invitation?.id ? copying?.done : undefined;
+  const items = list.data?.items.filter(({ id }) => !ended.includes(id)) ?? [];
+  const total = list.data ? list.data.total - (list.data.items.length - items.length) : 0;
   const { name } = yard.document.yard;
 
   async function create() {
     setNews('');
+    setUnread(false);
     const response = await send(path, {});
     if (!response) return;
-    const { id, token, expiresAt } = (await response.json()) as InvitationLink;
-    setInvitation({ id, link: location.origin + '/register#invite=' + token, until: time(expiresAt) });
-    setCopied(null);
+    const created = (await response.json().catch(() => null)) as InvitationLink | null;
+    setUnread(!created);
+    setInvitation(
+      created && {
+        id: created.id,
+        link: location.origin + '/register#invite=' + created.token,
+        until: time(created.expiresAt),
+      },
+    );
     list.reload();
   }
-  async function copy(link: string) {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied('yes');
-    } catch {
-      setCopied('refused');
-    }
+  // The browser may ask first, and another link may be on the page by then.
+  async function copy({ id, link }: { id: string; link: string }) {
+    const done = await navigator.clipboard.writeText(link).then(
+      () => true,
+      () => false,
+    );
+    setCopying({ id, done });
   }
+  const { reload } = list;
+  const end = useCallback(
+    (id: string) => {
+      setEnded((before) => [...before, id]);
+      setInvitation((now) => (now?.id === id ? null : now));
+      reload();
+    },
+    [reload],
+  );
   const shares = typeof navigator !== 'undefined' && !!navigator.share;
 
   return (
@@ -66,9 +88,9 @@ function Invite({ yard }: { yard: StoredYard }) {
             </label>
             <p>{t('inviteUntil', { time: invitation.until })}</p>
             <div className="cabinet-actions">
-              <button className="primary" onClick={() => void copy(invitation.link)}>
-                {copied === 'yes' ? <Check /> : <Copy />}
-                {t(copied === 'yes' ? 'copied' : 'copy')}
+              <button className="primary" onClick={() => void copy(invitation)}>
+                {copied ? <Check /> : <Copy />}
+                {t(copied ? 'copied' : 'copy')}
               </button>
               {shares && (
                 <button
@@ -81,10 +103,10 @@ function Invite({ yard }: { yard: StoredYard }) {
                 </button>
               )}
             </div>
-            {copied === 'refused' && <p role="alert">{t('copyRefused')}</p>}
+            {copied === false && <p role="alert">{t('copyRefused')}</p>}
           </>
         )}
-        {error && <p role="alert">{access(error)}</p>}
+        {(error || unread) && <p role="alert">{access(error ?? 'internal')}</p>}
         {yard.review === 'APPROVED' ? (
           <button
             className={invitation ? 'outline-btn cabinet-start' : 'primary cabinet-start'}
@@ -98,11 +120,11 @@ function Invite({ yard }: { yard: StoredYard }) {
         )}
       </section>
       {list.failure && <Failed text={t('invitationsFailed')} retry={list.reload} />}
-      {!!list.data?.total && (
+      {list.data && total > 0 && (
         <section className="cabinet-group">
-          <h2>{t('working', { count: list.data.total })}</h2>
+          <h2>{t('working', { count: total })}</h2>
           <ul className="people">
-            {list.data.items.map((item) => (
+            {items.map((item) => (
               <li key={item.id}>
                 <span className="person">
                   {t('created', { time: time(item.createdAt) })}
@@ -120,7 +142,7 @@ function Invite({ yard }: { yard: StoredYard }) {
               </li>
             ))}
           </ul>
-          {list.data.total > list.data.items.length && <p>{t('newest')}</p>}
+          {total > items.length && <p>{t('newest')}</p>}
         </section>
       )}
       {revoking && (
@@ -128,12 +150,11 @@ function Invite({ yard }: { yard: StoredYard }) {
           path={path}
           invitation={revoking}
           close={() => setRevoking(null)}
-          gone={list.reload}
+          gone={end}
           revoked={() => {
             setRevoking((now) => (now === revoking ? null : now));
-            setInvitation((now) => (now?.id === revoking.id ? null : now));
+            end(revoking.id);
             setNews(t('revoked'));
-            list.reload();
           }}
         />
       )}
@@ -142,7 +163,7 @@ function Invite({ yard }: { yard: StoredYard }) {
 }
 
 function useTime() {
-  const format = new Intl.DateTimeFormat(useLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const format = new Intl.DateTimeFormat(useLocale(), { dateStyle: 'medium', timeStyle: 'medium' });
   return (instant: string) => format.format(new Date(instant));
 }
 
@@ -157,7 +178,7 @@ function RevokeDialog({
   invitation: ActiveInvitation;
   close: () => void;
   /** The link ended before it was revoked. */
-  gone: () => void;
+  gone: (id: string) => void;
   revoked: () => void;
 }) {
   const t = useTranslations('manage');
@@ -165,9 +186,13 @@ function RevokeDialog({
   const time = useTime();
   const { busy, error, send } = useSend();
   const ended = error === 'not_found';
+  async function revoke() {
+    if (await send(`${path}/${invitation.id}`, {}, 'DELETE')) revoked();
+  }
+  // The page drops the link, and this question stays to explain why.
   useEffect(() => {
-    if (ended) gone();
-  }, [ended, gone]);
+    if (ended) gone(invitation.id);
+  }, [ended, gone, invitation.id]);
   return (
     <Dialog title={t('revokeTitle')} close={close}>
       <div className="identity">
@@ -182,11 +207,7 @@ function RevokeDialog({
         <button className="outline-btn" onClick={close}>
           {t('keepLink')}
         </button>
-        <button
-          className="outline-btn delete"
-          disabled={busy || ended}
-          onClick={() => void send(`${path}/${invitation.id}`, {}, 'DELETE').then((done) => done && revoked())}
-        >
+        <button className="outline-btn delete" disabled={busy || ended} onClick={() => void revoke()}>
           {t('revokeNow')}
         </button>
       </div>

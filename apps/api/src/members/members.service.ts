@@ -102,14 +102,14 @@ export class Members {
   /** The links that still work, newest first. */
   async invitations(yardId: string): Promise<ActiveInvitations> {
     const where = activeIn(yardId);
-    const [total, rows] = await Promise.all([
-      this.database.client.invitation.count({ where }),
-      this.database.client.invitation.findMany({
-        where,
-        orderBy: [{ expiresAt: 'desc' }, { digest: 'asc' }],
-        take: INVITATION_PAGE,
-      }),
-    ]);
+    const rows = await this.database.client.invitation.findMany({
+      where,
+      orderBy: [{ expiresAt: 'desc' }, { digest: 'asc' }],
+      take: INVITATION_PAGE,
+    });
+    // Counted only when there may be more, so a link used in between cannot make the number and the list disagree.
+    const more = rows.length === INVITATION_PAGE ? await this.database.client.invitation.count({ where }) : 0;
+    const total = Math.max(rows.length, more);
     return { total, items: rows.map(toInvitation) };
   }
 
