@@ -42,8 +42,9 @@ def detect(net, image, confidence):
             for x in range(640 // stride)
         ]
     )
-    scores = rows[:, 4] * rows[:, 7]
-    cars = (rows[:, 5:].argmax(axis=1) == 2) & (scores >= confidence)
+    # COCO car (2) and truck (7) share one target and suppression pass.
+    scores = rows[:, 4] * np.maximum(rows[:, 7], rows[:, 12])
+    cars = np.isin(rows[:, 5:].argmax(axis=1), [2, 7]) & (scores >= confidence)
     grid = anchors[cars]
     size = np.exp(rows[cars, 2:4]) * grid[:, 2:] / scale
     origin = (rows[cars, :2] + grid[:, :2]) * grid[:, 2:] / scale - size / 2

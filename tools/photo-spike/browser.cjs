@@ -5,7 +5,7 @@ const url = process.argv[2];
 async function check() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     page.setDefaultTimeout(5000);
     const external = [];
     page.on('request', (r) => {
@@ -19,6 +19,26 @@ async function check() {
       const box = await page.locator('#' + id).boundingBox();
       await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
     }
+    for (const id of ['photo', 'map']) {
+      await page
+        .locator('#' + id + 'Tools button')
+        .nth(1)
+        .click();
+      const viewport = page.locator('#' + id).locator('..');
+      const rect = await viewport.boundingBox();
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2;
+      const before = await viewport.evaluate((el) => el.scrollLeft);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 60, y);
+      await page.mouse.up();
+      assert((await viewport.evaluate((el) => el.scrollLeft)) > before);
+      await page
+        .locator('#' + id + 'Tools button')
+        .last()
+        .click();
+    }
     for (const [x, y] of [
       [0.1, 0.1],
       [0.9, 0.1],
@@ -26,8 +46,17 @@ async function check() {
       [0.1, 0.9],
     ]) {
       await tap('photo', x, y);
+      if (x === 0.9 && y === 0.9) {
+        await tap('map', 0.5, 0.1);
+        await page.getByText(/Пара 3:/).waitFor();
+      }
       await tap('map', x, y);
+      await page.waitForFunction(() => !globalThis.document.querySelector('#undo').disabled);
     }
+    assert(await page.isDisabled('#save'));
+    await tap('photo', 0.4, 0.25);
+    await tap('map', 0.4, 0.25);
+    await page.getByText(/Похибка точки 5/).waitFor();
     await page.click('#mode');
     for (const [x, y] of [
       [1 / 3, 1 / 3],
@@ -37,6 +66,10 @@ async function check() {
     ])
       await tap('photo', x, y);
     await tap('map', 0.5, 5 / 9);
+    await page.selectOption('#pair', '1');
+    await page.click('#redo');
+    await tap('photo', 0.9, 0.1);
+    await tap('map', 0.9, 0.1);
     await page.click('#save');
     await page.getByText('Збережено.').waitFor();
     const rejected = await page.request.post('http://127.0.0.1:18765/labels/0', {

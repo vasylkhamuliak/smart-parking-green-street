@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -13,13 +14,13 @@ import numpy as np
 
 import detector
 from label import server
-from measure import evaluate, validate
+from measure import check_pairs, evaluate, validate, tape_errors, TapeMismatch
 from storage import export, save
 
 HERE = Path(__file__).resolve().parent
 PLAN = [[[0, 0], [12, 0], [12, 9], [0, 9], [0, 0]]]
 TRUTH = dict(
-    pairs=[[[x * 50, y * 50], [x, y]] for x, y in PLAN[0][:-1]],
+    pairs=[[[x * 50, y * 50], [x, y]] for x, y in PLAN[0][:-1] + [[4, 2]]],
     cars=[[[[200, 150], [400, 150], [400, 250], [200, 250]], [6, 5]]],
 )
 
@@ -81,6 +82,72 @@ class Spike(unittest.TestCase):
         save(model, b"bad")
         with self.assertRaises(ValueError):
             detector.load(model)
+
+    def test_bad_calibration(self):
+        for plane in (0, 1):
+            pairs = deepcopy(TRUTH["pairs"])
+            pairs[2][plane] = [310, 1] if plane == 0 else [6.2, 0.02]
+            with self.assertRaises(ValueError):
+                check_pairs(pairs[:3], self.image, PLAN)
+        for i in range(4):
+            for j in range(i + 1, 4):
+                pairs = deepcopy(TRUTH["pairs"])
+                pairs[i][1], pairs[j][1] = pairs[j][1], pairs[i][1]
+                with self.assertRaises(ValueError):
+                    check_pairs(pairs[:4], self.image, PLAN)
+        with self.assertRaises(ValueError):
+            validate(dict(pairs=TRUTH["pairs"][:4], cars=[]), self.image, PLAN)
+        bad = deepcopy(TRUTH)
+        bad["pairs"][4][1] = [6, 2]
+        _, error = check_pairs(bad["pairs"], self.image, PLAN)
+        self.assertAlmostEqual(error, 2)
+        with self.assertRaises(ValueError):
+            validate(bad, self.image, PLAN)
+        for tape in ([9, 12], [12, 9, 10]):
+            with self.assertRaises(TapeMismatch):
+                tape_errors(TRUTH["pairs"], tape)
+        self.assertEqual(tape_errors(TRUTH["pairs"], [12, 9, 15]), [0, 0, 0])
+
+    def test_no_matches(self):
+        for cars, boxes, expected in [
+            (True, False, 0),
+            (True, True, 0),
+            (False, True, 0),
+            (False, False, None),
+        ]:
+            truth = deepcopy(TRUTH)
+            if not cars:
+                truth["cars"] = []
+            detections = [[2, 2, 10, 10]] if boxes else []
+            report = evaluate([(truth, np.eye(3), detections)], [12, 9], [0.9, 0.85, 1])
+            self.assertEqual(report["meets_targets"], expected)
+
+    def test_unknown_files(self):
+        from spike import frames
+
+        folder = self.home / "evening"
+        folder.mkdir()
+        cv2.imwrite(str(folder / "fiction.png"), self.image)
+        (folder / ".hidden").touch()
+        self.assertEqual(len(list(frames(folder, self.root, False, "test"))), 1)
+        (folder / "other.HEIC").touch()
+        with self.assertRaises(SystemExit):
+            list(frames(folder, self.root, False, "test"))
+
+    def test_truck(self):
+        class Net:
+            def setInput(self, blob):
+                pass
+
+            def forward(self):
+                rows = np.zeros((1, 8400, 85), np.float32)
+                rows[0, 200, 4] = rows[0, 200, 12] = 1
+                return rows
+
+        self.assertEqual(len(detector.detect(Net(), self.image, 0.35)), 1)
+
+    def test_loopback(self):
+        self.assertEqual(self.cli("probe-loopback"), dict(network_denied=1, loopback=1))
 
     def cli(self, *args, fail=False):
         result = subprocess.run(

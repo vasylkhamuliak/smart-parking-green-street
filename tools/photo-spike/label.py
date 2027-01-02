@@ -6,7 +6,7 @@ import webbrowser
 
 import cv2
 
-from measure import validate
+from measure import check_pairs, validate
 from storage import require, save
 
 HERE = Path(__file__).resolve().parent
@@ -57,11 +57,16 @@ def server(frames, plan, port):
                 if self.command == "POST":
                     require(
                         self.headers.get("Origin") == "http://" + host
-                        and route == "labels"
+                        and route in ("labels", "check")
                     )
                     size = int(self.headers["Content-Length"])
                     require(0 < size <= 500000)
                     labels = json.loads(self.rfile.read(size))
+                    if route == "check":
+                        _, residual = check_pairs(labels["pairs"], image, plan)
+                        return self.respond(
+                            200, json.dumps(dict(residual=residual)).encode()
+                        )
                     validate(labels, image, plan)
                     save(path, labels)
                     return self.respond(204)

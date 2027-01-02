@@ -44,7 +44,8 @@
       flex-wrap: wrap;
       gap: 4px;
     }
-    button {
+    button,
+    select {
       font:
         14px Golos,
         sans-serif;
@@ -75,7 +76,28 @@
       width: 100%;
       outline: 1px solid var(--line);
       cursor: crosshair;
+      touch-action: none;
+    }
+    .viewport {
+      overflow: auto;
       margin-top: 10px;
+      outline: 1px solid var(--line);
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .toolbar button {
+      min-width: 44px;
+    }
+    #residual {
+      font-weight: 600;
+    }
+    canvas:active {
+      cursor: grabbing;
     }
     section {
       min-width: 0;
@@ -97,10 +119,23 @@
     <button id="prev">Назад</button><button id="next">Далі</button> <button id="mode">Авто</button
     ><button id="undo">Скасувати крок</button> <button id="save">Зберегти</button>
   </nav>
+  <div class="toolbar">
+    <select id="pair" aria-label="Номер орієнтира"></select>
+    <button id="redo">Повторити пару</button>
+    <span id="residual" role="status"></span>
+  </div>
   <p id="hint" role="status">Завантаження…</p>
   <main>
-    <section><span id="counter"></span><canvas id="photo"></canvas></section>
-    <section>План<canvas id="map" width="1200" height="900"></canvas></section>
+    <section>
+      <span id="counter"></span>
+      <div class="toolbar" id="photoTools"></div>
+      <div class="viewport"><canvas id="photo"></canvas></div>
+    </section>
+    <section>
+      План
+      <div class="toolbar" id="mapTools"></div>
+      <div class="viewport"><canvas id="map" width="1200" height="900"></canvas></div>
+    </section>
   </main>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -118,6 +153,8 @@
       draft = [],
       dirty = false,
       busy = true,
+      replacing = null,
+      residual = null,
       stack = [];
     const photo = $('photo'),
       map = $('map');
@@ -142,13 +179,30 @@
       if (tag) {
         const [x, y] = points[0];
         ctx.beginPath();
-        ctx.arc(x, y, (tag.length > 1 ? 16 : 10) * ratio, 0, 2 * Math.PI);
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          ctx.moveTo(x + dx * 3 * ratio, y + dy * 3 * ratio);
+          ctx.lineTo(x + dx * 9 * ratio, y + dy * 9 * ratio);
+        }
+        const paper = getComputedStyle(document.body).backgroundColor;
+        ctx.lineWidth = 4 * ratio;
+        ctx.strokeStyle = paper;
+        ctx.stroke();
+        ctx.lineWidth = 2 * ratio;
+        ctx.strokeStyle = color;
+        ctx.stroke();
         ctx.font = 'bold ' + 14 * ratio + 'px Golos';
-        ctx.textAlign = 'center';
-        ctx.fillText(tag, x, y + 4 * ratio);
+        const tx = x + (x > canvas.width - 40 * ratio ? -36 : 10) * ratio;
+        const ty = y + (y < 24 * ratio ? 22 : -10) * ratio;
+        ctx.strokeStyle = paper;
+        ctx.lineWidth = 4 * ratio;
+        ctx.strokeText(tag, tx, ty);
+        ctx.fillStyle = color;
+        ctx.fillText(tag, tx, ty);
       }
     }
     function project([x, y]) {
@@ -162,10 +216,21 @@
       }
       $('prev').disabled = dirty || !index;
       $('next').disabled = dirty || index + 1 === count;
-      $('mode').disabled = draft.length > 0 || labels.pairs.length < 4;
+      const n = labels.pairs.length;
+      const ready = residual !== null && residual <= 1 && replacing === null;
+      $('residual').textContent =
+        residual === null
+          ? ''
+          : 'Похибка точки 5 — ' + residual.toFixed(2) + ' м' + (residual > 1 ? ' · Перевірте пари' : '');
+      $('pair').disabled = $('redo').disabled = !n || draft.length > 0;
+      if ($('pair').options.length !== n) {
+        $('pair').replaceChildren(...labels.pairs.map((_, i) => new Option('Орієнтир ' + (i + 1), i)));
+      }
+      $('redo').textContent = replacing === null ? 'Повторити пару' : 'Скасувати заміну';
+      $('mode').disabled = draft.length > 0 || !ready;
       $('mode').textContent = car ? 'Орієнтири' : 'Авто';
-      $('save').disabled = labels.pairs.length < 4 || draft.length > 0;
-      $('undo').disabled = !draft.length && !stack.length && !labels.pairs.length;
+      $('save').disabled = !ready || draft.length > 0;
+      $('undo').disabled = !draft.length && !stack.length && !labels.cars.length && !n;
       $('counter').textContent =
         'Фото ' + (index + 1) + ' / ' + count + ' · Орієнтири ' + labels.pairs.length + ' · Авто ' + labels.cars.length;
       $('hint').textContent =
@@ -174,9 +239,13 @@
           ? 'Обведіть авто точками на фото. На плані вкажіть середину лінії контакту коліс із землею.'
           : draft.length
             ? 'Вкажіть той самий орієнтир на плані.'
-            : labels.pairs.length >= 4
-              ? 'Перейдіть до «Авто» або додайте ще одну пару орієнтирів.'
-              : 'Позначте на фото орієнтир на землі. Потрібно щонайменше чотири пари.');
+            : replacing !== null
+              ? 'Повторіть пару ' + (replacing + 1) + '. Почніть із фото.'
+              : n === 5
+                ? 'Перевірте похибку точки 5. Перейдіть до «Авто» або виправте пару.'
+                : n === 4
+                  ? 'Виберіть п’ятий орієнтир усередині чотирикутника, подалі від діагоналей.'
+                  : 'Позначте чотири кути за годинниковою стрілкою. Починайте кожну пару з фото.');
       photo.getContext('2d').drawImage(picture, 0, 0);
       const style = getComputedStyle(document.body);
       const ink = style.color,
@@ -210,7 +279,9 @@
         const sizes = axes.map((a) => Math.max(...a) - Math.min(...a));
         scale = Math.min(1120 / sizes[0], 820 / sizes[1]);
         offset = axes.map((a, i) => ([1200, 900][i] - sizes[i] * scale) / 2 - Math.min(...a) * scale);
+        residual = labels.pairs.length ? await check(labels.pairs) : null;
         busy = false;
+        resetViews();
         stack = [];
         car = false;
         draw();
@@ -225,14 +296,77 @@
         ((event.clientY - rect.top) * canvas.height) / rect.height,
       ];
     }
-    photo.onclick = (e) => {
-      if (busy || (!car && draft.length)) return;
+    async function check(pairs) {
+      const response = await request('check', JSON.stringify({ pairs }));
+      return (await response.json()).residual;
+    }
+    function setZoom(canvas, zoom) {
+      const view = canvas.parentElement;
+      const old = canvas.clientWidth;
+      const cx = (view.scrollLeft + view.clientWidth / 2) / old;
+      const cy = (view.scrollTop + view.clientHeight / 2) / canvas.clientHeight;
+      canvas.style.width = zoom * 100 + '%';
+      view.scrollLeft = cx * canvas.clientWidth - view.clientWidth / 2;
+      view.scrollTop = cy * canvas.clientHeight - view.clientHeight / 2;
+      canvas.dataset.zoom = zoom;
+    }
+    function resetViews() {
+      for (const canvas of [photo, map]) {
+        canvas.parentElement.style.aspectRatio = canvas.width + '/' + canvas.height;
+        setZoom(canvas, 1);
+      }
+    }
+    for (const canvas of [photo, map]) {
+      for (const [text, factor] of [
+        ['−', 0.5],
+        ['+', 2],
+        ['Умістити', 0],
+      ]) {
+        const button = document.createElement('button');
+        button.textContent = text;
+        button.onclick = () => {
+          setZoom(canvas, Math.max(1, Math.min(8, Number(canvas.dataset.zoom) * factor)));
+          draw();
+        };
+        $(canvas.id + 'Tools').append(button);
+      }
+      $(canvas.id + 'Tools').append('Перетягніть для зсуву');
+      let start = null;
+      const view = canvas.parentElement;
+      canvas.onpointerdown = (e) => {
+        if (busy || !e.isPrimary || e.button !== 0) return;
+        canvas.setPointerCapture(e.pointerId);
+        start = { x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop, moved: false };
+      };
+      canvas.onpointermove = (e) => {
+        if (!start || !e.isPrimary) return;
+        const dx = e.clientX - start.x,
+          dy = e.clientY - start.y;
+        if (Math.hypot(dx, dy) > 4) start.moved = true;
+        if (start.moved) {
+          view.scrollLeft = start.left - dx;
+          view.scrollTop = start.top - dy;
+        }
+      };
+      canvas.onpointercancel = () => (start = null);
+      canvas.onpointerup = (e) => {
+        if (!start || !e.isPrimary) return;
+        const tap = !start.moved;
+        start = null;
+        if (tap && !busy) {
+          if (canvas === photo) photoClick(e);
+          else mapClick(e);
+        }
+      };
+    }
+    function photoClick(e) {
+      if (!car && (draft.length || (labels.pairs.length === 5 && replacing === null))) return;
       draft.push(click(photo, e));
       dirty = true;
       draw();
-    };
-    map.onclick = (e) => {
-      if (busy || draft.length < (car ? 3 : 1)) return;
+    }
+    async function mapClick(e) {
+      if (draft.length < (car ? 3 : 1)) return;
       const point = click(map, e).map((v, i) => (v - offset[i]) / scale);
       for (let axis = 0; axis < 2; axis++) {
         const [min, max] = bounds[axis];
@@ -240,10 +374,42 @@
         if (Math.abs(point[axis] - bounded) * scale > 12) return draw('Виберіть точку в межах плану.');
         point[axis] = bounded;
       }
-      const group = car ? 'cars' : 'pairs';
-      labels[group].push([car ? draft : draft[0], point]);
-      stack.push(group);
+      if (car) {
+        labels.cars.push([draft, point]);
+        stack.push('cars');
+      } else {
+        const candidate = labels.pairs.slice();
+        const idx = replacing ?? candidate.length;
+        candidate[idx] = [draft[0], point];
+        busy = true;
+        draw('Перевірка пари…');
+        try {
+          const error = await check(candidate);
+          busy = false;
+          if (error !== null && error > 1) {
+            return draw(
+              'Пара ' + (idx + 1) + ': похибка точки 5 — ' + error.toFixed(2) + ' м. Перевірте план або скасуйте крок.',
+            );
+          }
+          residual = error;
+          labels.pairs = candidate;
+          if (replacing === null) stack.push('pairs');
+          replacing = null;
+        } catch {
+          busy = false;
+          return draw(
+            'Пара ' +
+              (idx + 1) +
+              ': перевірте порядок і відстань від прямих. Повторіть точку на плані або скасуйте крок.',
+          );
+        }
+      }
       draft = [];
+      draw();
+    }
+    $('redo').onclick = () => {
+      replacing = replacing === null ? Number($('pair').value) : null;
+      car = false;
       draw();
     };
     $('mode').onclick = () => {
@@ -252,8 +418,12 @@
     };
     $('undo').onclick = () => {
       if (draft.length) draft.pop();
+      else if (replacing !== null) replacing = null;
       else labels[stack.pop() || (labels.cars.length ? 'cars' : 'pairs')].pop();
-      if (labels.pairs.length < 4) car = false;
+      if (labels.pairs.length < 5) {
+        car = false;
+        residual = null;
+      }
       dirty = true;
       draw();
     };
