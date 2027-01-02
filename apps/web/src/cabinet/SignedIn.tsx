@@ -23,7 +23,7 @@ export function SignedIn({
     if (account === null) toSignIn();
   }, [account]);
   return (
-    <main>
+    <main className="cabinet-page">
       <PublicHeader account={account} {...(yardId && { yardId })} />
       {nav}
       <section className="admin">

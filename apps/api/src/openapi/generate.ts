@@ -10,7 +10,7 @@ import { ParkingController } from '../parking/parking.module.ts';
 import { StatisticsController } from '../statistics/statistics.module.ts';
 import { YardsController } from '../yards.controller.ts';
 import { SceneController } from '../scene/scene.module.ts';
-import { ref, schemas, uuid } from './schemas.ts';
+import { digest, ref, schemas, uuid } from './schemas.ts';
 
 type SchemaName = keyof typeof schemas;
 interface Contract {
@@ -252,6 +252,18 @@ const operations = {
       summary: 'Issue an invitation as a yard administrator',
       errors: [404],
     },
+    invitations: {
+      auth: true,
+      response: 'ActiveInvitations',
+      summary: 'Read the invitations that still work',
+      errors: [400, 403, 404],
+    },
+    revokeInvitation: {
+      auth: true,
+      body: 'Empty',
+      summary: 'Revoke an invitation that still works',
+      errors: [400, 403, 404],
+    },
     directory: {
       auth: true,
       response: 'DirectoryPage',
@@ -353,7 +365,7 @@ for (const [tag, controller] of Object.entries({
       in: 'path',
       name: match[1],
       required: true,
-      schema: uuid,
+      schema: match[1] === 'invitationId' ? digest : uuid,
     }));
     if (contract.body)
       parameters.push({

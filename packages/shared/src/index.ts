@@ -323,9 +323,22 @@ export interface YardSearch {
   address: boolean;
 }
 
-export interface InvitationLink {
-  token: string;
+/** An invitation that still works. Its id is no secret: the link cannot be made from it. */
+export interface ActiveInvitation {
+  id: string;
+  createdAt: string;
   expiresAt: string;
+}
+
+/** POST /yards/:id/invitations. The only answer with the token. */
+export interface InvitationLink extends ActiveInvitation {
+  token: string;
+}
+
+/** GET /yards/:id/invitations: the newest ones, and how many there are. */
+export interface ActiveInvitations {
+  total: number;
+  items: ActiveInvitation[];
 }
 
 export interface YardCar {

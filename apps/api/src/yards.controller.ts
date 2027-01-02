@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type {
+  ActiveInvitations,
   DirectoryPage,
   InvitationLink,
   JoinRequestPage,
@@ -140,6 +141,26 @@ export class YardsController {
   @YardAdmin()
   invite(@Param('id') id: string, @Body() body: unknown): Promise<InvitationLink> {
     return this.members.invite(readId(id), body);
+  }
+
+  @Get(':id/invitations')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  invitations(@Param('id') id: string): Promise<ActiveInvitations> {
+    return this.members.invitations(readId(id));
+  }
+
+  @Delete(':id/invitations/:invitationId')
+  @HttpCode(204)
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  revokeInvitation(
+    @Param('id') id: string,
+    @Param('invitationId') invitationId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    exactBody(body, []);
+    return this.members.revokeInvitation(readId(id), invitationId);
   }
 
   @Get(':id/cars/:carId')

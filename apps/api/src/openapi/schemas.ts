@@ -16,6 +16,8 @@ const shape = (properties: Record<string, object>, optional: string[] = []) => (
   additionalProperties: false,
 });
 
+export const digest = { ...text, pattern: '^[0-9a-f]{64}$' };
+const invitation = { id: digest, createdAt: instant, expiresAt: instant };
 const person = { id: uuid, username: text, name: text };
 const labeled = { id: text, label: text };
 const point = ref('Point');
@@ -319,7 +321,8 @@ export const schemas = {
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
   Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),
   Joined: shape({ yardId: uuid }),
-  Invitation: shape({ token, expiresAt: instant }),
+  Invitation: shape({ ...invitation, token }),
+  ActiveInvitations: shape({ total: integer, items: array(shape(invitation)) }),
   JoinState: shape({ state: oneOf('none', 'waiting', 'rejected', 'member') }),
   DirectoryPage: shape({
     items: array(

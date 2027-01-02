@@ -786,6 +786,20 @@
     "copied": "Link copied",
     "share": "Send",
     "copyRefused": "The browser refused to copy. Select the link and copy it yourself.",
+    "working": "Working links: {count}",
+    "created": "Created {time}",
+    "worksUntil": "Works until {time}",
+    "shownAbove": "This link is shown above",
+    "newest": "The newest 100 are shown.",
+    "invitationsFailed": "Could not load the working links.",
+    "revoke": "Revoke…",
+    "revokeOne": "Revoke the link created {time}",
+    "revokeTitle": "Revoke the link?",
+    "revokeWarning": "Nobody can join with this link any more. The members of the yard stay.",
+    "keepLink": "Keep",
+    "revokeNow": "Revoke",
+    "revoked": "Link revoked.",
+    "linkGone": "This link was already used or revoked, or it has expired.",
     "saved": "Changes saved."
   }
 }

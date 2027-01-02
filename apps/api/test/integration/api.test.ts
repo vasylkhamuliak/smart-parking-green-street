@@ -17,6 +17,7 @@ import type {
   DirectoryPage,
   JoinRequestPage,
   YardSearch,
+  ActiveInvitations,
   InvitationLink,
   OwnCars,
   OwnYards,
@@ -512,6 +513,100 @@ test('an invitation works once, scopes membership and prevents yard and car ID s
   assert.equal((await send('GET', '/yards/' + mine.id + '/cars/' + foreignCarId, undefined, cookie)).status, 404);
   assert.equal((await send('GET', '/yards/' + theirs.id + '/cars/' + foreignCarId, undefined, cookie)).status, 404);
   assert.equal((await call('GET', '/yards/' + mine.id)).body.revision, 1);
+});
+
+test('the links that still work are listed without their tokens and revoked by an administrator of their yard', async () => {
+  const mine = await create();
+  const theirs = await create();
+  const path = `/yards/${mine.id}/invitations`;
+  const invite = async (yardId = mine.id) =>
+    (await (await send('POST', `/yards/${yardId}/invitations`, {})).json()) as InvitationLink;
+  const list = async () => (await (await send('GET', path)).json()) as ActiveInvitations;
+  const ids = async () => (await list()).items.map(({ id }) => id);
+  const expire = (id: string) =>
+    db.query("UPDATE invitations SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE digest = $1", [id]);
+
+  assert.deepEqual(await list(), { total: 0, items: [] });
+  const old = await invite();
+  const used = await invite();
+  const first = await invite();
+  const last = await invite();
+  const foreign = await invite(theirs.id);
+  await expire(old.id);
+  const account = {
+    name: 'Вигадана Мешканка',
+    email: 'listed-links@example.test',
+    password: 'fictional-guest-password',
+  };
+  const joined = await send('POST', '/auth/join', { token: used.token, account }, '');
+  assert.equal(joined.status, 201);
+  const cookie = cookieOf(joined);
+
+  const { token, ...shown } = last;
+  assert.equal(Date.parse(shown.expiresAt) - Date.parse(shown.createdAt), 24 * 60 * 60 * 1000);
+  const listed = await list();
+  assert.equal(listed.total, 2);
+  assert.deepEqual(new Set(listed.items.map(({ id }) => id)), new Set([first.id, last.id]));
+  assert.deepEqual(
+    listed.items.find(({ id }) => id === last.id),
+    shown,
+  );
+
+  // Neither a resident nor somebody without an account reads or revokes, and a yard holds only its own links.
+  for (const [who, status] of [
+    [cookie, 403],
+    ['', 401],
+  ] as const) {
+    assert.equal((await send('GET', path, undefined, who)).status, status);
+    assert.equal((await send('DELETE', `${path}/${last.id}`, {}, who)).status, status);
+  }
+  for (const id of [old.id, used.id, foreign.id, 'a'.repeat(64)]) {
+    assert.equal((await send('DELETE', `${path}/${id}`, {})).status, 404);
+  }
+  for (const id of ['a', last.id.toUpperCase(), token]) {
+    assert.equal((await send('DELETE', `${path}/${id}`, {})).status, 400);
+  }
+  assert.equal((await ids()).length, 2);
+
+  assert.equal((await send('DELETE', `${path}/${last.id}`, {})).status, 204);
+  assert.deepEqual(await ids(), [first.id]);
+  assert.equal((await send('DELETE', `${path}/${last.id}`, {})).status, 404);
+  assert.equal((await send('POST', '/auth/join', { token, account: null }, cookie)).status, 404);
+  assert.equal((await send('GET', '/yards/' + mine.id, undefined, cookie)).status, 200);
+});
+
+test('a link is either used or revoked when both happen at once, and a long list says how long it is', async () => {
+  const yard = await create();
+  const path = `/yards/${yard.id}/invitations`;
+  const registered = await send(
+    'POST',
+    '/auth/register',
+    { name: 'Вигаданий Гість', email: 'invited-race@example.test', password: 'fictional-guest-password' },
+    '',
+  );
+  const guest = { account: (await registered.json()) as Account, cookie: cookieOf(registered) };
+  for (let round = 0; round < 8; round++) {
+    await db.query('DELETE FROM memberships WHERE yard_id = $1 AND user_id = $2', [yard.id, guest.account.id]);
+    const { id, token } = (await (await send('POST', path, {})).json()) as InvitationLink;
+    const [joined, revoked] = await Promise.all([
+      send('POST', '/auth/join', { token, account: null }, guest.cookie),
+      send('DELETE', `${path}/${id}`, {}),
+    ]);
+    if (joined.ok) guest.cookie = cookieOf(joined);
+    assert.deepEqual([joined.status, revoked.status], joined.ok ? [201, 404] : [404, 204]);
+    const member = await send('GET', '/yards/' + yard.id, undefined, guest.cookie);
+    assert.equal(member.status, joined.ok ? 200 : 404);
+  }
+  await db.query(
+    `INSERT INTO invitations (digest, yard_id, expires_at)
+     SELECT lpad(to_hex(n), 64, '0'), $1, now() + interval '1 hour' + n * interval '1 second'
+     FROM generate_series(1, 101) n`,
+    [yard.id],
+  );
+  const { total, items } = (await (await send('GET', path)).json()) as ActiveInvitations;
+  assert.equal(total, 101);
+  assert.equal(items.length, 100);
+  assert.equal(items[0]!.id, (101).toString(16).padStart(64, '0'));
 });
 
 test('expired or unknown invitations are identical, and foreign origins cannot change state', async () => {
