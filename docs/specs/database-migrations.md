@@ -16,6 +16,8 @@ The owner found the migrations strange and asked for migrations as in Laravel or
 5. `make migrate-status` lists what is done and what waits.
 6. A database that Prisma migrated keeps its tables and data. The first run records the first tables as done and moves the
    old history to the `migrations` schema. A database that stopped between Prisma migrations is refused and not changed.
+7. Applying migrations waits up to 30 seconds for a database that is still starting, because the Start button of Docker
+   Desktop starts all containers at once. Any other error, such as a wrong password, stops it at once.
 
 ## Data and access
 
@@ -27,6 +29,7 @@ it does not compare `CHECK` constraints, which API tests cover.
 
 - [x] Apply, undo and apply again; refusal without `--force` (`migrations.test.ts`)
 - [x] Adoption keeps data, and a half migrated database is left alone (`migrations.test.ts`)
+- [x] Waits for a starting database, gives up in time, and does not repeat other errors (`migrator.test.ts`)
 - [x] `schema.prisma` matches the migrations (`npm run schema:check` in `make test-api`)
 - [x] Schema dumps before and after differ only in how one default is written; checked by hand
 
