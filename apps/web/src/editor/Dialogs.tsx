@@ -6,37 +6,78 @@ import { PlaceFields, noPlace, toPlace, type PlaceText } from './PlaceFields';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
 import type { Place, YardListItem, YardPage } from '@spgs/shared';
 import { parseNumber } from './view';
-export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+/** A `dirty` dialog holds something typed, so it asks before it closes. */
+export function Dialog({
+  title,
+  close,
+  dirty = false,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  dirty?: boolean;
+  children: ReactNode;
+}) {
   const t = useTranslations('app');
   const node = useRef<HTMLDialogElement>(null);
+  const [asking, ask] = useState(false);
   // Close before removal so the browser can return focus to the opener.
   useLayoutEffect(() => {
     const el = node.current!;
     el.showModal();
-    (el.querySelector('input') ?? el.querySelector('button'))?.focus();
+    (el.querySelector<HTMLElement>('input, textarea') ?? el.querySelector<HTMLElement>('button'))?.focus();
     return () => el.close();
   }, []);
+  const leave = () => (dirty ? ask(true) : close());
   return (
     <dialog
       ref={node}
       aria-label={title}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget || !dirty) return;
+        e.preventDefault();
+        ask(true);
+      }}
       onClose={(e) => {
-        if (!e.currentTarget.open) close();
+        const el = e.currentTarget;
+        if (e.target !== el || el.open) return;
+        // A browser closes a dialog on the second Escape in a row, whatever the first one was told.
+        if (dirty) el.showModal();
+        leave();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget) leave();
       }}
     >
       <div className="dialog-body">
         <div className="row">
           <h2>{title}</h2>
-          <button onClick={close} aria-label={t('close')}>
+          <button type="button" onClick={leave} aria-label={t('close')}>
             <X />
           </button>
         </div>
         {children}
+        {asking && <Unsaved back={() => ask(false)} discard={close} />}
       </div>
     </dialog>
+  );
+}
+
+/** The choice before typed changes are lost. */
+export function Unsaved({ back, discard }: { back: () => void; discard: () => void }) {
+  const t = useTranslations('unsaved');
+  return (
+    <Dialog title={t('title')} close={back}>
+      <p>{t('hint')}</p>
+      <div className="actions">
+        <button type="button" className="outline-btn" onClick={back}>
+          {t('back')}
+        </button>
+        <button type="button" className="outline-btn" onClick={discard}>
+          {t('discard')}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 interface Actions {

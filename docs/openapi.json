@@ -9135,9 +9135,19 @@
                 },
                 "width": {
                   "type": "number"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
-              "required": ["center", "headingDeg", "length", "width"],
+              "required": ["center", "headingDeg", "length", "width", "label"],
               "additionalProperties": false
             }
           }

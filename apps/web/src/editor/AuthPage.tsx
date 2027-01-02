@@ -15,7 +15,8 @@ function parseInvitation(link: FormDataEntryValue | null) {
   }
 }
 
-export function AuthPage({ register = false, yard, admin }: { register?: boolean; yard?: string; admin?: boolean }) {
+/** `next` is the page to open after sign-in, checked by the caller. */
+export function AuthPage({ register = false, next = null }: { register?: boolean; next?: string | null }) {
   const t = useTranslations('access');
   const app = useTranslations('app');
   const titles = useTranslations('yards');
@@ -58,15 +59,7 @@ export function AuthPage({ register = false, yard, admin }: { register?: boolean
         location.replace('/yards/' + encodeURIComponent(yardId));
       } else {
         await post('auth/sign-in', credentials);
-        location.replace(
-          token
-            ? '/register#invite=' + token
-            : yard
-              ? '/yards/' + encodeURIComponent(yard)
-              : admin
-                ? '/admin'
-                : '/yards',
-        );
+        location.replace(token ? '/register#invite=' + token : (next ?? '/yards'));
       }
     } catch (error) {
       setError(failure(error));

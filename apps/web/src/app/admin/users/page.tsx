@@ -1,5 +1,5 @@
-import { AdminUsers } from '../../../editor/AdminUsers';
+import { People } from '../../../admin/People';
 
 export default function Page() {
-  return <AdminUsers />;
+  return <People />;
 }

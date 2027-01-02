@@ -22,6 +22,8 @@ export function AccountButton({ account }: { account: Account }) {
     setError(null);
     try {
       await post('auth/sign-out', {});
+      // The searches of administration are kept there, and they name people.
+      sessionStorage.clear();
       location.replace('/');
     } catch (error) {
       setError(failure(error));

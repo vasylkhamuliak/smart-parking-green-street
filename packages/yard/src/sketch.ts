@@ -5,7 +5,8 @@ import type { Point, Polygon, Yard } from './model.ts';
 export interface YardSketch {
   boundary: Polygon;
   obstacles: { tree: boolean; polygon: Polygon }[];
-  spaces: Pick<MapSpace, 'center' | 'headingDeg' | 'length' | 'width'>[];
+  /** `label` is null for a space that shows its order number. */
+  spaces: (Pick<MapSpace, 'center' | 'headingDeg' | 'length' | 'width'> & { label: string | null })[];
 }
 
 /** A plan with more corners than this is not drawn in a list. */
@@ -21,11 +22,12 @@ export function sketchOf(yard: Yard): YardSketch | null {
   return {
     boundary: yard.boundary.vertices.map(rough),
     obstacles: yard.obstacles.map(({ kind, polygon }) => ({ tree: kind === 'tree', polygon: polygon.map(rough) })),
-    spaces: parkingSpaces(yard).map(({ center, headingDeg, length, width }) => ({
+    spaces: parkingSpaces(yard).map(({ center, headingDeg, length, width, label }) => ({
       center: rough(center),
       headingDeg: Math.round(headingDeg),
       length: decimetres(length),
       width: decimetres(width),
+      label: label || null,
     })),
   };
 }

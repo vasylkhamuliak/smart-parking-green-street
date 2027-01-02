@@ -204,7 +204,9 @@ export const schemas = {
   YardSketch: shape({
     boundary: array(ref('Point')),
     obstacles: array(shape({ tree: { type: 'boolean' }, polygon: array(ref('Point')) })),
-    spaces: array(shape({ center: ref('Point'), headingDeg: number, length: number, width: number })),
+    spaces: array(
+      shape({ center: ref('Point'), headingDeg: number, length: number, width: number, label: orNull(text) }),
+    ),
   }),
   AdminYardPage: shape({ items: array(ref('AdminYard')), nextAfter: orNull(uuid), total: integer }),
   AdminSummary: shape({ pending: integer, yards: integer, withoutAdmin: integer, accounts: integer }),
