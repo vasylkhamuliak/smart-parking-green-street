@@ -21,6 +21,10 @@ export function useDay() {
   };
 }
 
+/** Names a yard in one line. Names repeat, so what tells them apart goes with it. */
+export const yardTitle = ({ name, address, creator }: AdminYard) =>
+  [name, address ?? creator?.name].filter(Boolean).join(', ');
+
 /** A yard in a list. The plan and the address tell apart yards with the same name. */
 export function YardRow({ yard, time, children }: { yard: AdminYard; time?: string | null; children: ReactNode }) {
   const t = useTranslations('admin');

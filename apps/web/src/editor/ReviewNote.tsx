@@ -10,12 +10,15 @@ export function ReviewNote({
   review,
   reason,
   viewer,
+  manages,
 }: {
   yardId: string;
   review: ReviewState;
   /** Why the yard was rejected, if the decision says it. */
   reason: string | null;
   viewer: boolean;
+  /** Administers the yard, so may send it again. */
+  manages: boolean;
 }) {
   const t = useTranslations('review');
   const access = useTranslations('access');
@@ -41,9 +44,9 @@ export function ReviewNote({
 
   return (
     <div className="review-note" role="status">
-      <p>{t(viewer ? `viewer.${state}` : state)}</p>
+      <p>{t(viewer ? `viewer.${state}` : manages || state === 'APPROVED' ? state : `resident.${state}`)}</p>
       {state === 'REJECTED' && reason && <p>{t('reason', { reason })}</p>}
-      {state === 'REJECTED' && !viewer && (
+      {state === 'REJECTED' && manages && !viewer && (
         <button className="outline-btn" disabled={busy} onClick={() => void resubmit()}>
           {t('resubmit')}
         </button>

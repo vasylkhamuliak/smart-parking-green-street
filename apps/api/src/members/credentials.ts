@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import { exactBody, invalid } from '../envelope.ts';
+import { exactBody, invalid, readId } from '../envelope.ts';
 
 const derive = (password: string, salt: string): Promise<Buffer> =>
   new Promise((resolve, reject) => {
@@ -27,8 +27,13 @@ function signInName(value: unknown): string {
   return value;
 }
 
-export function readUsername(body: unknown): string {
-  return signInName(exactBody(body, ['username']).username);
+/** Somebody by id, or by a typed sign-in name. */
+export function readAppointee(body: unknown): { id: string } | { username: string } {
+  if (typeof body === 'object' && body && 'userId' in body) {
+    const { userId } = exactBody(body, ['userId']);
+    return { id: readId(typeof userId === 'string' ? userId : '') };
+  }
+  return { username: signInName(exactBody(body, ['username']).username) };
 }
 
 export function credentials(username: unknown, password: unknown) {

@@ -35,7 +35,7 @@ export function PasswordDialog({ user, close }: { user: AdminUser; close: () => 
   }
 
   return (
-    <Dialog title={t('passwordTitle')} close={close}>
+    <Dialog title={t('passwordTitle')} close={close} locked={busy}>
       <div className="identity">
         <span className="person">
           {user.name}
@@ -62,8 +62,8 @@ export function PasswordDialog({ user, close }: { user: AdminUser; close: () => 
           <p>{t('passwordWarning')}</p>
           {failure && <p role="alert">{t(`error.${failure}`)}</p>}
           <div className="actions">
-            <button className="outline-btn" onClick={close}>
-              {t('cancel')}
+            <button className="outline-btn" disabled={busy} onClick={close}>
+              {t('keepPassword')}
             </button>
             <button className="primary" disabled={busy} onClick={() => void reset()}>
               {t('makePassword')}

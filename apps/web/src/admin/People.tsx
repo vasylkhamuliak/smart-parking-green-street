@@ -12,6 +12,7 @@ import { Desk, type News } from './Desk';
 import { PasswordDialog } from './PasswordDialog';
 import { Fact } from './YardParts';
 import { useDesk } from './use-desk';
+import { useAsked } from './use-asked';
 import { useLeaveGuard } from './use-leave-guard';
 import { useWork } from './use-work';
 
@@ -32,10 +33,10 @@ const same = (a: Draft, b: Draft) => a.name === b.name && a.email === b.email;
 
 function PeopleDesk({ account, recount }: { account: Account; recount: () => void }) {
   const t = useTranslations('admin');
-  const desk = useDesk<AdminUser>('admin/users');
+  const desk = useDesk<AdminUser>('people', 'admin/users');
   const work = useWork(desk.refresh);
   const [news, setNews] = useState<News | null>(null);
-  const [asked, setAsked] = useState<{ user: AdminUser; what: 'password' | 'delete' } | null>(null);
+  const [asked, setAsked, close] = useAsked<{ user: AdminUser; what: 'password' | 'delete' }>();
   /** Typed and not saved, by account. The Back button of a phone keeps it here. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
   const forget = (id: string) =>
@@ -106,7 +107,7 @@ function PeopleDesk({ account, recount }: { account: Account; recount: () => voi
           }}
         />
       )}
-      {asked?.what === 'password' && <PasswordDialog user={asked.user} close={() => setAsked(null)} />}
+      {asked?.what === 'password' && <PasswordDialog user={asked.user} close={close} />}
       {asked?.what === 'delete' && (
         <DeleteDialog
           title={t('deleteUserTitle')}
@@ -121,7 +122,7 @@ function PeopleDesk({ account, recount }: { account: Account; recount: () => voi
             </>
           }
           warning={t('deleteUserWarning')}
-          close={() => setAsked(null)}
+          close={close}
           deleted={() => {
             forget(asked.user.id);
             desk.leave(asked.user.id, 'list');
@@ -243,7 +244,7 @@ function PersonRecord({
                 {t('save')}
               </button>
               <button type="button" className="outline-btn" disabled={busy || clean} onClick={reset}>
-                {t('cancel')}
+                {t('restore')}
               </button>
             </div>
           </form>

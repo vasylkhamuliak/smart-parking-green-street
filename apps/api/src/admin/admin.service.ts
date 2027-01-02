@@ -6,7 +6,6 @@ import type {
   AdminYard,
   AdminYardPage,
   NewPassword,
-  ReviewState,
   YardFilter,
 } from '@spgs/shared';
 import { Prisma } from '../../generated/prisma/client.ts';
@@ -14,7 +13,7 @@ import { Database, containing } from '../database.ts';
 import { exactBody, invalid, readAdminUsers, readAdminYards, readDecision } from '../envelope.ts';
 import { notFound } from '../errors.ts';
 import { accountColumns, accountConflict, personColumns, toAccount, toPerson } from '../members/accounts.ts';
-import { generatePassword, hashPassword, readAccountChange, readUsername } from '../members/credentials.ts';
+import { generatePassword, hashPassword, readAccountChange, readAppointee } from '../members/credentials.ts';
 import { removeAccount } from '../members/removal.ts';
 import { placeColumns, toPlace } from '../review.ts';
 import { forbidden } from '../sessions/sessions.ts';
@@ -90,13 +89,6 @@ const afterName = ({ id, name }: { id: string; name: string | null }) =>
   name === null
     ? { name: null, id: { gt: id } }
     : { OR: [{ name: { gt: name } }, { name, id: { gt: id } }, { name: null }] };
-
-/** The states a decision starts from. Any other means that somebody decided meanwhile. */
-const decidedFrom: Record<ReviewState, ReviewState[]> = {
-  APPROVED: ['PENDING', 'REJECTED'],
-  REJECTED: ['PENDING'],
-  PENDING: ['APPROVED', 'REJECTED'],
-};
 
 @Injectable()
 export class Admin {
@@ -255,11 +247,12 @@ export class Admin {
    * while invitations and the search ask for an approved yard.
    */
   async decide(adminId: string, id: string, body: unknown): Promise<AdminYard> {
-    const { status, note } = readDecision(body);
+    const { status, note, from, decidedAt } = readDecision(body);
     const decided = status !== 'PENDING';
     await this.database.client.$transaction(async (tx) => {
       const { count } = await tx.yard.updateMany({
-        where: { id, review: { in: decidedFrom[status] } },
+        // A decision of somebody else in the meantime stands.
+        where: { id, review: from, reviewedAt: decidedAt },
         data: {
           review: status,
           reviewNote: note,
@@ -278,12 +271,15 @@ export class Admin {
 
   /** Any account may be appointed: it becomes a member, and its waiting request is answered. */
   async appoint(adminId: string, yardId: string, body: unknown): Promise<AdminYard> {
-    const username = readUsername(body);
+    const who = readAppointee(body);
     await this.database.client.$transaction(async (tx) => {
       // The yard first, as a deletion of it does.
       await tx.$queryRaw`SELECT 1 FROM yards WHERE id = ${yardId}::uuid FOR KEY SHARE`;
-      await tx.$queryRaw`SELECT 1 FROM users WHERE username = ${username} FOR KEY SHARE`;
-      const user = await tx.user.findUnique({ where: { username }, select: { id: true } });
+      const found = await tx.user.findUnique({ where: who, select: { id: true } });
+      if (!found) throw notFound();
+      await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${found.id}::uuid FOR NO KEY UPDATE`;
+      // Read again under the lock: a sign-in name could have passed to somebody else.
+      const user = await tx.user.findUnique({ where: { ...who, id: found.id }, select: { id: true } });
       if (!user || !(await tx.yard.count({ where: { id: yardId } }))) throw notFound();
       const key = { yardId, userId: user.id };
       await tx.membership.upsert({

@@ -385,7 +385,8 @@
     "deleteForever": "Delete for good",
     "deleted": "Deleted: {name}",
     "save": "Save",
-    "cancel": "Cancel",
+    "restore": "Restore",
+    "keepPassword": "Keep the old one",
     "saved": "Saved: {name}",
     "emailHint": "The person will sign in with the new email.",
     "usernameHint": "The person signs in as {username}. The email does not change that.",
@@ -605,6 +606,10 @@
     "REJECTED": "The yard was declined. Change the plan and send it again.",
     "APPROVED": "The yard is approved.",
     "resubmit": "Send again",
+    "resident": {
+      "PENDING": "This yard is waiting for review.",
+      "REJECTED": "This yard was rejected. Its administrator can send it again."
+    },
     "viewer": {
       "PENDING": "This yard is waiting for review. You are not a member: you can edit the yard and move cars.",
       "REJECTED": "This yard was declined. You are not a member: you can edit the yard and move cars.",

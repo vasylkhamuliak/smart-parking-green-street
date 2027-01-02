@@ -6,9 +6,10 @@ import type { AdminYard } from '@spgs/shared';
 import { AdminFrame } from './AdminFrame';
 import { DeclineDialog } from './DeclineDialog';
 import { Desk, type News } from './Desk';
-import { CreatorFact, Fact, PlanFact, useDay, YardPlan, YardRow } from './YardParts';
+import { CreatorFact, Fact, PlanFact, useDay, YardPlan, YardRow, yardTitle } from './YardParts';
 import { decide } from './decisions';
 import { useDesk } from './use-desk';
+import { useAsked } from './use-asked';
 import { useWork } from './use-work';
 
 export function Review() {
@@ -21,20 +22,20 @@ const waiting = { status: 'PENDING' };
 function Queue({ recount }: { recount: () => void }) {
   const t = useTranslations('admin');
   const day = useDay();
-  const desk = useDesk<AdminYard>('admin/yards', waiting);
+  const desk = useDesk<AdminYard>('review', 'admin/yards', waiting);
   const work = useWork(desk.refresh);
   const [news, setNews] = useState<News | null>(null);
-  const [declining, setDeclining] = useState<AdminYard | null>(null);
+  const [declining, setDeclining, close] = useAsked<AdminYard>();
 
   function decided(before: AdminYard, after: AdminYard) {
     const index = desk.leave(before.id, 'record');
     recount();
     setNews({
-      text: t(after.status === 'APPROVED' ? 'approved' : 'declined', { name: after.name }),
+      text: t(after.status === 'APPROVED' ? 'approved' : 'declined', { name: yardTitle(after) }),
       undo: async () => {
-        desk.reopen(await decide(after.id, { status: 'PENDING', note: null }), index);
+        desk.reopen(await decide(after, 'PENDING'), index);
         recount();
-        setNews({ text: t('waitsAgain', { name: after.name }) });
+        setNews({ text: t('waitsAgain', { name: yardTitle(after) }) });
       },
     });
   }
@@ -66,11 +67,7 @@ function Queue({ recount }: { recount: () => void }) {
                   <button
                     className="primary"
                     disabled={work.busy(yard.id)}
-                    onClick={() =>
-                      void work.run(yard.id, async () =>
-                        decided(yard, await decide(yard.id, { status: 'APPROVED', note: null })),
-                      )
-                    }
+                    onClick={() => void work.run(yard.id, async () => decided(yard, await decide(yard, 'APPROVED')))}
                   >
                     {t('approve')}
                   </button>
@@ -107,13 +104,7 @@ function Queue({ recount }: { recount: () => void }) {
           );
         }}
       </Desk>
-      {declining && (
-        <DeclineDialog
-          yard={declining}
-          close={() => setDeclining(null)}
-          declined={(next) => decided(declining, next)}
-        />
-      )}
+      {declining && <DeclineDialog yard={declining} close={close} declined={(next) => decided(declining, next)} />}
     </>
   );
 }

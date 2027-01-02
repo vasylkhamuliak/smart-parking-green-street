@@ -49,9 +49,14 @@ export function Desk<T extends { id: string }>(props: Props<T>) {
   const visited = useRef<{ id: string; index: number } | null>(null);
   const recordId = record?.id;
   const index = list.items?.findIndex(({ id }) => id === openId) ?? -1;
+  const shown = useRef(recordId);
   useEffect(() => {
+    const same = shown.current === recordId;
+    shown.current = recordId;
     if (openId && openId === recordId && openId !== visited.current?.id) {
       visited.current = { id: openId, index };
+      // Typing in the record that is open by default puts it in the address. The person is already there.
+      if (same && pane.current?.contains(document.activeElement)) return;
       pane.current?.scrollTo({ top: 0 });
       pane.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     }

@@ -159,11 +159,19 @@ export interface AdminYardPage {
   total: number;
 }
 
-/** PUT /admin/yards/:id. PENDING takes a decision back. A note goes only with a rejection. */
+/**
+ * PUT /admin/yards/:id. PENDING takes a decision back. A note goes only with a rejection. `from` and `decidedAt` are
+ * what the administrator saw: 404 when somebody else decided meanwhile.
+ */
 export interface YardDecision {
   status: ReviewState;
   note: string | null;
+  from: ReviewState;
+  decidedAt: string | null;
 }
+
+/** POST /admin/yards/:id/admins. A person in sight goes by id, because a sign-in name can pass to somebody else. */
+export type Appointment = { userId: string } | { username: string };
 
 /** GET /admin/summary. */
 export interface AdminSummary {

@@ -246,7 +246,13 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           {t('offline', { time: new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
         </p>
       )}
-      <ReviewNote yardId={yard.id} review={yard.review} reason={yard.reviewNote} viewer={viewer} />
+      <ReviewNote
+        yardId={yard.id}
+        review={yard.review}
+        reason={yard.reviewNote}
+        viewer={viewer}
+        manages={yard.role === 'ADMIN'}
+      />
       {account && yard.role === 'ADMIN' && <Waiting yardId={yard.id} />}
       <Stage
         yard={layout}

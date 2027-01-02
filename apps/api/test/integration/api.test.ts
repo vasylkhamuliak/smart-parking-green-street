@@ -11,6 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type {
   AdminUserPage,
+  AdminYard,
   Account,
   ApiError,
   DirectoryPage,
@@ -716,8 +717,14 @@ describe('accounts and the review of yards', () => {
     assert.equal(response.status, 201);
     return (await response.json()) as StoredYard;
   }
+  /** Decides on the yard as it is now. */
+  const decideWith = async (id: string, decision: object, cookie = appAdminCookie) => {
+    const read = await send('GET', '/admin/yards/' + id, undefined, appAdminCookie);
+    const { status: from = 'PENDING', decidedAt = null } = read.ok ? ((await read.json()) as AdminYard) : {};
+    return send('PUT', '/admin/yards/' + id, { from, decidedAt, ...decision }, cookie);
+  };
   const decide = (id: string, status: string, cookie = appAdminCookie) =>
-    send('PUT', '/admin/yards/' + id, { status, note: null }, cookie);
+    decideWith(id, { status, note: null }, cookie);
   const code = async (response: Response) => ((await response.json()) as ApiError).error.code;
   const waiting = async (status = 'PENDING') => {
     const listed = await send('GET', '/admin/yards?limit=100&status=' + status, undefined, appAdminCookie);
@@ -743,8 +750,12 @@ describe('accounts and the review of yards', () => {
     ]);
     assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
     assert.equal((await send('POST', `/yards/${yard.id}/invitations`, {}, cookie)).status, 201);
-    // An approved yard stays approved.
-    assert.equal((await decide(yard.id, 'REJECTED')).status, 404);
+    // An approved yard is not rejected at once, and a late decision on the waiting one is refused.
+    assert.equal((await decide(yard.id, 'REJECTED')).status, 400);
+    assert.equal(
+      (await decideWith(yard.id, { status: 'REJECTED', note: null, from: 'PENDING', decidedAt: null })).status,
+      404,
+    );
   });
 
   test('a rejected yard can be sent again, and three may wait at once', async () => {
@@ -1123,7 +1134,7 @@ describe('accounts and the review of yards', () => {
     const foreign = await send(
       'PUT',
       '/admin/yards/' + yard.id,
-      { status: 'APPROVED', note: null },
+      { status: 'APPROVED', note: null, from: 'PENDING', decidedAt: null },
       appAdminCookie,
       'http://other.test',
     );
@@ -1139,7 +1150,7 @@ describe('accounts and the review of yards', () => {
   test('a decision can be taken back, and a rejection carries its reason to the creator', async () => {
     const { cookie } = await register('fictional-undone');
     const yard = await made(cookie);
-    const put = (body: unknown, who = appAdminCookie) => send('PUT', '/admin/yards/' + yard.id, body, who);
+    const put = (body: object) => decideWith(yard.id, body);
     const own = async () => (await (await send('GET', '/yards/' + yard.id, undefined, cookie)).json()) as StoredYard;
     const requestedAt = (await waiting()).items[0]!.requestedAt;
 
@@ -1151,7 +1162,7 @@ describe('accounts and the review of yards', () => {
     ]) {
       assert.equal((await put(wrong)).status, 400, JSON.stringify(wrong));
     }
-    assert.equal((await put({ status: 'PENDING', note: null })).status, 404);
+    assert.equal((await put({ status: 'PENDING', note: null })).status, 400);
     assert.equal((await put({ status: 'REJECTED', note: '  Draw the\nentrance ' })).status, 200);
     assert.partialDeepStrictEqual(await own(), { review: 'REJECTED', reviewNote: 'Draw the\nentrance' });
 
@@ -1175,6 +1186,39 @@ describe('accounts and the review of yards', () => {
     );
     assert.deepEqual(((await found.json()) as { items: unknown[] }).items, []);
     assert.partialDeepStrictEqual(await own(), { review: 'PENDING', role: 'ADMIN' });
+  });
+
+  test('a decision made from an old list does not replace the one of another administrator', async () => {
+    const { cookie } = await register('fictional-two-admins');
+    const yard = await made(cookie);
+    const seen = { from: 'PENDING', decidedAt: null };
+    const rejection = { status: 'REJECTED', note: 'No entrance' };
+    const rejected = (await (await decideWith(yard.id, { ...rejection, ...seen })).json()) as AdminYard;
+    const late = (decision: object) => decideWith(yard.id, { status: 'APPROVED', note: null, ...decision });
+    assert.equal((await late(seen)).status, 404);
+    assert.partialDeepStrictEqual((await waiting('REJECTED')).items, [{ id: yard.id, note: 'No entrance' }]);
+    // Rejected again since then: the earlier rejection is not the one on the screen.
+    assert.equal((await decide(yard.id, 'PENDING')).status, 200);
+    assert.equal((await decideWith(yard.id, rejection)).status, 200);
+    assert.equal((await late({ from: 'REJECTED', decidedAt: rejected.decidedAt })).status, 404);
+    assert.equal((await late({ from: 'REJECTED', decidedAt: 'yesterday' })).status, 400);
+    assert.equal((await late({})).status, 200);
+  });
+
+  test('only who can send a yard again reads why it was rejected', async () => {
+    const owner = await register('fictional-reason-owner');
+    const resident = await register('fictional-reason-resident');
+    const yard = await made(owner.cookie);
+    await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [
+      yard.id,
+      resident.account.id,
+    ]);
+    assert.equal((await decideWith(yard.id, { status: 'REJECTED', note: 'Private reason' })).status, 200);
+    const noteFor = async (cookie: string) =>
+      ((await (await send('GET', '/yards/' + yard.id, undefined, cookie)).json()) as StoredYard).reviewNote;
+    assert.equal(await noteFor(owner.cookie), 'Private reason');
+    assert.equal(await noteFor(appAdminCookie), 'Private reason');
+    assert.equal(await noteFor(resident.cookie), null);
   });
 
   test('yards are found by name, address and administrator, and every page continues the last', async () => {
@@ -1253,6 +1297,19 @@ describe('accounts and the review of yards', () => {
     const dismiss = () => send('DELETE', `${path}/${heir.account.id}`, undefined, appAdminCookie);
     assert.partialDeepStrictEqual(await (await dismiss()).json(), { admins: [], members: 1 });
     assert.equal((await dismiss()).status, 404);
+
+    // The sign-in name passes to somebody else, and the id still means the same person.
+    await db.query("UPDATE users SET username = 'moved@example.test', email = 'moved@example.test' WHERE id = $1", [
+      heir.account.id,
+    ]);
+    await register('fictional-heir');
+    const again = await send('POST', path, { userId: heir.account.id }, appAdminCookie);
+    assert.partialDeepStrictEqual(await again.json(), { admins: [{ id: heir.account.id }] });
+    for (const wrong of [{ userId: 'x' }, { userId: null }, { userId: MISSING, username: 'a@example.test' }]) {
+      assert.equal((await send('POST', path, wrong, appAdminCookie)).status, 400);
+    }
+    assert.equal((await send('POST', path, { userId: MISSING }, appAdminCookie)).status, 404);
+    await dismiss();
     // A resident does not see who else lives there.
     assert.equal((await send('GET', `/yards/${yard.id}/members`, undefined, heir.cookie)).status, 403);
   });

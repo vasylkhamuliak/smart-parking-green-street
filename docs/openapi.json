@@ -11299,15 +11299,30 @@
         "additionalProperties": false
       },
       "Appointment": {
-        "type": "object",
-        "properties": {
-          "username": {
-            "type": "string",
-            "maxLength": 254
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "username": {
+                "type": "string",
+                "maxLength": 254
+              }
+            },
+            "required": ["username"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": ["userId"],
+            "additionalProperties": false
           }
-        },
-        "required": ["username"],
-        "additionalProperties": false
+        ]
       },
       "AccountChange": {
         "type": "object",
@@ -11346,9 +11361,24 @@
                 "type": "null"
               }
             ]
+          },
+          "from": {
+            "type": "string",
+            "enum": ["PENDING", "APPROVED", "REJECTED"]
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": ["status", "note"],
+        "required": ["status", "note", "from", "decidedAt"],
         "additionalProperties": false
       },
       "AccountState": {

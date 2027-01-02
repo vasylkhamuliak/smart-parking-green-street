@@ -26,7 +26,8 @@ const stored = (row: Row, document: YardDocument, warnings: Issue[], role: YardR
   role,
   viewer,
   review: row.review,
-  reviewNote: row.reviewNote,
+  // The reason is for whoever can send the yard again.
+  reviewNote: role === 'ADMIN' ? row.reviewNote : null,
   place: toPlace(row),
   revision: row.revision,
   createdAt: row.createdAt.toISOString(),
