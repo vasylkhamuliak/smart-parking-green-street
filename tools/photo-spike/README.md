@@ -4,7 +4,7 @@ Read the [draft and consent rules](../../docs/specs/photo-analysis.md) first. De
 
 ## Export only the current plan
 
-From any directory, replace `<YARD_UUID>` with the UUID after `/yards/` in the application URL `/yards/<id>`. This selects exactly one yard, even when several exist.
+From any directory, replace `<YARD_UUID>` with the UUID after `/yards/` in the application URL `/yards/<id>`. This selects exactly one yard, even when several exist. The commands use the path of the task worktree; after it is removed, use `tools/photo-spike` of the main checkout instead.
 
 ```sh
 uv run --locked --no-build --project "$HOME/orca/workspaces/spgs/photo-spike/tools/photo-spike" --directory "$HOME/orca/workspaces/spgs/photo-spike/tools/photo-spike" python -B spike.py --dir "$HOME/spgs-private/photo-spike" export --yard '<YARD_UUID>'
