@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Green Street',
     short_name: 'Green Street',
-    start_url: '/yards',
+    start_url: '/open',
     display: 'standalone',
     background_color: surfaces.light,
     theme_color: surfaces.light,

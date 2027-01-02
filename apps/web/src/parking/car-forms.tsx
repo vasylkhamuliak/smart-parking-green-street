@@ -114,6 +114,7 @@ function ContactFields({
         />
       </label>
       {wrong && <p role="alert">{t('invalidPhone')}</p>}
+      <small className="phone-hint">{t('phoneHint')}</small>
       <label className="check">
         <input type="checkbox" checked={draft.share} onChange={(e) => change({ ...draft, share: e.target.checked })} />
         {t('sharePhone')}
@@ -144,16 +145,26 @@ export function AddCar({
   add,
   done,
   added,
+  cancel = done,
+  touched,
 }: {
   busy: boolean;
   add: Save<AddCarRequest>;
   done: () => void;
   added?: (label: string) => void;
+  /** Closes the form without a change. */
+  cancel?: () => void;
+  /** Something was typed. */
+  touched?: () => void;
 }) {
   const t = useTranslations('parking');
   const empty: CarDraft = { label: '', plate: '', size: 'medium' };
   const [draft, setDraft] = useState(empty);
   const [wrong, setWrong] = useState(false);
+  function edit(next: CarDraft) {
+    setDraft(next);
+    touched?.();
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     const label = draft.label.trim();
@@ -167,10 +178,10 @@ export function AddCar({
   }
   return (
     <form className="add-car" onSubmit={submit}>
-      <CarFields optional draft={draft} change={setDraft} wrong={wrong} />
+      <CarFields optional draft={draft} change={edit} wrong={wrong} />
       <Buttons
         busy={busy}
-        stop={done}
+        stop={cancel}
         submit={
           <>
             <Plus />
@@ -188,17 +199,25 @@ export function CarForm({
   change,
   remove,
   done,
+  cancel = done,
+  touched,
 }: {
   car: YardCar;
   busy: boolean;
   change: Save<ChangeCarRequest>;
   remove: () => void;
   done: () => void;
+  cancel?: () => void;
+  touched?: () => void;
 }) {
   const t = useTranslations('parking');
   const [draft, setDraft] = useState(() => draftOf(car));
   const [removing, setRemoving] = useState(false);
   const [wrong, setWrong] = useState(false);
+  function edit(next: CarDraft) {
+    setDraft(next);
+    touched?.();
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     const changes = carChanges(car, draft);
@@ -220,8 +239,8 @@ export function CarForm({
     </div>
   ) : (
     <form className="add-car" onSubmit={submit}>
-      <CarFields draft={draft} change={setDraft} wrong={wrong} />
-      <Buttons busy={busy} stop={done} submit={t('save')} />
+      <CarFields draft={draft} change={edit} wrong={wrong} />
+      <Buttons busy={busy} stop={cancel} submit={t('save')} />
       <button type="button" className="delete" disabled={busy} onClick={() => setRemoving(true)}>
         <Trash2 />
         {t('removeCar')}

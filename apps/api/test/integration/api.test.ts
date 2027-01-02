@@ -17,6 +17,8 @@ import type {
   JoinRequestPage,
   YardSearch,
   InvitationLink,
+  OwnCars,
+  OwnYards,
   ParkingState,
   StoredYard,
   YardPage,
@@ -1243,7 +1245,9 @@ describe('accounts and the review of yards', () => {
     assert.partialDeepStrictEqual(await appointed.json(), { admins: [{ id: heir.account.id }], members: 1 });
     const members = await send('GET', `/yards/${yard.id}/members`, undefined, heir.cookie);
     assert.deepEqual(await members.json(), {
-      items: [{ id: heir.account.id, name: 'fictional-heir', username: heir.account.username, role: 'ADMIN' }],
+      items: [
+        { id: heir.account.id, name: 'fictional-heir', username: heir.account.username, role: 'ADMIN', phone: null },
+      ],
     });
 
     const dismiss = () => send('DELETE', `${path}/${heir.account.id}`, undefined, appAdminCookie);
@@ -1398,6 +1402,246 @@ describe('accounts and the review of yards', () => {
     const { rows } = await db.query('SELECT is_admin FROM users WHERE id = $1', [account.id]);
     assert.deepEqual(rows, [{ is_admin: true }]);
     assert.notEqual(await provision(['--admin', 'fictional-nobody'], ''), 0);
+  });
+
+  describe('the own cabinet', () => {
+    const at = { x: 4.25, y: 3, headingDeg: 180 };
+    /** Accounts outlive a test, so each one is new. */
+    const fresh = (who: string) => register(who + '-' + randomUUID().slice(0, 8));
+    async function resident(yardId: string, who: string) {
+      const person = await fresh(who);
+      await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [
+        yardId,
+        person.account.id,
+      ]);
+      return person;
+    }
+    async function parkedCar(yardId: string, cookie: string, label = 'Клен') {
+      const added = await send('POST', `/yards/${yardId}/cars`, { label, size: 'medium' }, cookie);
+      const carId = ((await added.json()) as ParkingState).cars[0]!.id;
+      const parked = await send('POST', `/yards/${yardId}/parking`, { id: randomUUID(), carId, ...at }, cookie);
+      assert.equal(parked.status, 200);
+      return carId;
+    }
+    const demo = async (cookie: string) => {
+      const response = await send('POST', '/yards', { document: fixture('demo') }, cookie);
+      assert.equal(response.status, 201);
+      return (await response.json()) as StoredYard;
+    };
+    const read = async <T>(path: string, cookie: string) => {
+      const response = await send('GET', '/account/' + path, undefined, cookie);
+      assert.equal(response.status, 200);
+      return (await response.json()) as T;
+    };
+
+    test('every route is for the signed-in account', async () => {
+      for (const path of ['yards', 'managed', 'cars', 'profile']) {
+        assert.equal((await send('GET', '/account/' + path, undefined, '')).status, 401, path);
+      }
+      for (const [method, path] of [
+        ['DELETE', '/account'],
+        ['DELETE', '/account/yards/' + MISSING],
+        ['DELETE', '/account/requests/' + MISSING],
+        ['PUT', '/account/phone'],
+        ['PUT', '/account/profile'],
+        ['PUT', '/account/password'],
+        ['PUT', `/account/yards/${MISSING}/share`],
+      ] as const) {
+        assert.equal((await send(method, path, {}, '')).status, 401, path);
+      }
+    });
+
+    test('the yard with the own car comes first, with its free spaces and the number under the car', async () => {
+      const olha = await fresh('fictional-olha');
+      const first = await demo(olha.cookie);
+      const second = await demo(olha.cookie);
+      const carId = await parkedCar(first.id, olha.cookie);
+      // The other one was saved later.
+      await db.query("UPDATE yards SET updated_at = now() + interval '1 hour' WHERE id = $1", [second.id]);
+      const { items, requests } = await read<OwnYards>('yards', olha.cookie);
+      assert.deepEqual(
+        items.map(({ id }) => id),
+        [first.id, second.id],
+      );
+      assert.deepEqual(requests, []);
+      const [yard] = items;
+      const spaces = parkingSpaces(first.document.yard);
+      assert.equal(yard!.spaces.length, spaces.length);
+      assert.equal(yard!.sketch!.spaces.length, spaces.length);
+      assert.equal(yard!.spaces.filter((state) => state === 'taken').length, 1);
+      assert.partialDeepStrictEqual(yard!.own, [{ id: carId, label: 'Клен', fresh: true }]);
+      assert.match(yard!.own[0]!.space!, /^\d+$/);
+      assert.partialDeepStrictEqual(yard!.cars, [{ own: true, fresh: true }]);
+
+      // After half a day nobody knows, and the car is no reason to open this yard.
+      await db.query("UPDATE parking_sessions SET confirmed_at = now() - interval '13 hours'");
+      const later = await read<OwnYards>('yards', olha.cookie);
+      assert.equal(later.items[0]!.id, second.id);
+      assert.equal(later.items[1]!.spaces.filter((state) => state === 'unknown').length, 1);
+
+      const stranger = await fresh('fictional-stranger');
+      assert.deepEqual((await read<OwnYards>('yards', stranger.cookie)).items, []);
+      assert.equal((await send('DELETE', '/account/yards/' + first.id, {}, stranger.cookie)).status, 404);
+    });
+
+    test('a neighbour sees whose car is not theirs, and nothing that names the owner', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      await parkedCar(yard.id, olha.cookie, 'Вигадана липа');
+      const petro = await resident(yard.id, 'fictional-petro');
+      const response = await read<OwnYards>('yards', petro.cookie);
+      assert.partialDeepStrictEqual(response.items[0]!, { role: 'RESIDENT', pending: 0, own: [] });
+      assert.equal(response.items[0]!.cars[0]!.own, false);
+      assert.doesNotMatch(JSON.stringify(response), /Вигадана липа|fictional-olha/);
+    });
+
+    test('a request is listed and cancelled while it waits, and a refusal stays', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      await decide(yard.id, 'APPROVED');
+      await send('PUT', `/yards/${yard.id}/search`, { listed: true, address: false }, olha.cookie);
+      const place = { address: 'вул. Прихована, 1', point: null };
+      await send('PUT', `/yards/${yard.id}/place`, place, olha.cookie);
+      const petro = await fresh('fictional-petro');
+      const ask = () => send('POST', `/yards/${yard.id}/join-requests`, {}, petro.cookie);
+      const cancel = () => send('DELETE', '/account/requests/' + yard.id, {}, petro.cookie);
+      assert.equal((await cancel()).status, 404);
+      await ask();
+      const { requests } = await read<OwnYards>('yards', petro.cookie);
+      assert.partialDeepStrictEqual(requests, [{ yardId: yard.id, state: 'waiting', address: null }]);
+      assert.deepEqual(await read('managed', olha.cookie), {
+        items: [{ id: yard.id, name: yard.document.yard.name, pending: 1 }],
+      });
+      assert.deepEqual(await read('managed', petro.cookie), { items: [] });
+      assert.equal((await cancel()).status, 204);
+      assert.deepEqual((await read<OwnYards>('yards', petro.cookie)).requests, []);
+
+      await ask();
+      const waits = await send('GET', `/yards/${yard.id}/join-requests`, undefined, olha.cookie);
+      const { userId, requestedAt } = ((await waits.json()) as JoinRequestPage).items[0]!;
+      const refusal = { status: 'REJECTED', requestedAt };
+      assert.equal((await send('PUT', `/yards/${yard.id}/join-requests/${userId}`, refusal, olha.cookie)).status, 204);
+      assert.partialDeepStrictEqual((await read<OwnYards>('yards', petro.cookie)).requests, [{ state: 'rejected' }]);
+      // Cancelling a refusal would let the person ask again at once.
+      assert.equal((await cancel()).status, 404);
+      assert.equal(await code(await ask()), 'join_wait');
+    });
+
+    test('leaving takes the cars out, and an administrator removes only residents', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      const petro = await resident(yard.id, 'fictional-petro');
+      const iryna = await resident(yard.id, 'fictional-iryna');
+      await parkedCar(yard.id, petro.cookie);
+      const member = (id: string, cookie: string) => send('DELETE', `/yards/${yard.id}/members/${id}`, {}, cookie);
+      assert.equal((await member(petro.account.id, iryna.cookie)).status, 403);
+      assert.equal((await member(olha.account.id, olha.cookie)).status, 404);
+      assert.equal((await member(iryna.account.id, olha.cookie)).status, 204);
+      assert.equal((await send('GET', '/yards/' + yard.id, undefined, iryna.cookie)).status, 404);
+
+      assert.equal((await send('DELETE', '/account/yards/' + yard.id, {}, petro.cookie)).status, 204);
+      assert.equal((await send('DELETE', '/account/yards/' + yard.id, {}, petro.cookie)).status, 404);
+      const { rows } = await db.query('SELECT car_id, ended_at IS NOT NULL AS ended FROM parking_sessions');
+      assert.deepEqual(rows, [{ car_id: null, ended: true }]);
+      assert.equal((await db.query('SELECT 1 FROM cars')).rowCount, 0);
+    });
+
+    test('a phone belongs to the person, and only an administrator sees it without consent', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      const other = await demo(olha.cookie);
+      const petro = await resident(yard.id, 'fictional-petro');
+      const phone = (value: unknown) => send('PUT', '/account/phone', { phone: value }, petro.cookie);
+      const share = (id: string, value: unknown) =>
+        send('PUT', `/account/yards/${id}/share`, { share: value }, petro.cookie);
+      assert.equal((await phone('call me')).status, 400);
+      assert.equal((await phone('+38 000 000 00 01')).status, 200);
+      assert.equal((await share(yard.id, 'yes')).status, 400);
+      assert.equal((await share(other.id, true)).status, 404);
+      await parkedCar(yard.id, petro.cookie);
+      const seen = async () => {
+        const state = await send('GET', `/yards/${yard.id}/parking`, undefined, olha.cookie);
+        return ((await state.json()) as ParkingState).marks[0]!.phone;
+      };
+      assert.equal(await seen(), null);
+      const listed = await send('GET', `/yards/${yard.id}/members`, undefined, olha.cookie);
+      assert.partialDeepStrictEqual(await listed.json(), {
+        items: [{ phone: null }, { id: petro.account.id, phone: '+38 000 000 00 01' }],
+      });
+      assert.equal((await send('GET', `/yards/${yard.id}/members`, undefined, petro.cookie)).status, 403);
+      assert.equal((await share(yard.id, true)).status, 200);
+      assert.equal(await seen(), '+38 000 000 00 01');
+      const own = await read<OwnCars>('cars', petro.cookie);
+      assert.partialDeepStrictEqual(own, {
+        phone: '+38 000 000 00 01',
+        yards: [{ id: yard.id, share: true, cars: [{ label: 'Клен', parked: true }] }],
+      });
+      // The consent goes with the number, so the next one starts hidden.
+      assert.equal((await phone(null)).status, 200);
+      await phone('+38 000 000 00 02');
+      assert.equal((await read<OwnCars>('cars', petro.cookie)).yards[0]!.share, false);
+    });
+
+    test('a new email asks for the password, and becomes the sign-in name', async () => {
+      const { account, cookie } = await fresh('fictional-olha');
+      const other = await fresh('fictional-taken');
+      const change = (body: object) => send('PUT', '/account/profile', body, cookie);
+      const email = account.username;
+      const renamed = await change({ name: ' Ольга Вигадана ', email, password: null });
+      assert.partialDeepStrictEqual(await renamed.json(), { name: 'Ольга Вигадана', email, onlyAdminOf: [] });
+      const moved = { name: 'Ольга', email: 'fictional-new-address@example.test' };
+      assert.equal(await code(await change({ ...moved, password: null })), 'wrong_password');
+      assert.equal(await code(await change({ ...moved, password: 'not-the-password' })), 'wrong_password');
+      assert.equal((await change({ ...moved, email: null, password })).status, 400);
+      const taken = await change({ ...moved, email: other.account.username, password });
+      assert.equal(await code(taken), 'account_conflict');
+      assert.partialDeepStrictEqual(await (await change({ ...moved, password })).json(), { username: moved.email });
+      const signIn = (username: string) => send('POST', '/auth/sign-in', { username, password }, '');
+      assert.equal((await signIn(email)).status, 401);
+      assert.equal((await signIn(moved.email)).status, 200);
+    });
+
+    test('a new password signs out every other device', async () => {
+      const { account, cookie } = await fresh('fictional-olha');
+      const signIn = (secret: string) =>
+        send('POST', '/auth/sign-in', { username: account.username, password: secret }, '');
+      const other = cookieOf(await signIn(password));
+      const change = (body: object) => send('PUT', '/account/password', body, cookie);
+      const next = 'another-fictional-password';
+      assert.equal(await code(await change({ password: 'not-the-password', next })), 'wrong_password');
+      assert.equal((await change({ password, next: 'short' })).status, 400);
+      const changed = await change({ password, next });
+      assert.equal(changed.status, 204);
+      const status = async (who: string) => (await send('GET', '/account/profile', undefined, who)).status;
+      assert.equal(await status(cookieOf(changed)), 200);
+      assert.equal(await status(cookie), 401);
+      assert.equal(await status(other), 401);
+      assert.equal((await signIn(password)).status, 401);
+      assert.equal((await signIn(next)).status, 200);
+    });
+
+    test('guessing the password of an open session stops after ten tries', async () => {
+      const { cookie } = await fresh('fictional-olha');
+      const guess = () => send('PUT', '/account/password', { password: 'not-the-password', next: password }, cookie);
+      for (let i = 0; i < 10; i++) assert.equal((await guess()).status, 403);
+      assert.equal(await code(await guess()), 'rate_limited');
+    });
+
+    test('a person deletes the own account with its cars, and the yard stays', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      await parkedCar(yard.id, olha.cookie);
+      const remove = (secret: string, cookie = olha.cookie) => send('DELETE', '/account', { password: secret }, cookie);
+      assert.partialDeepStrictEqual(await read('profile', olha.cookie), { onlyAdminOf: [{ id: yard.id }] });
+      assert.equal(await code(await remove('not-the-password')), 'wrong_password');
+      // The role is given and taken by the operator.
+      assert.equal((await remove(password, appAdminCookie)).status, 403);
+      assert.equal((await remove(password)).status, 204);
+      assert.equal((await send('GET', '/account/profile', undefined, olha.cookie)).status, 401);
+      assert.equal((await db.query('SELECT 1 FROM users WHERE id = $1', [olha.account.id])).rowCount, 0);
+      assert.equal((await db.query('SELECT 1 FROM cars')).rowCount, 0);
+      assert.equal((await db.query('SELECT 1 FROM yards WHERE id = $1', [yard.id])).rowCount, 1);
+    });
   });
 });
 

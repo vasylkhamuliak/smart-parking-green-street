@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { importDraft } from '../packages/yard/src/import-draft.ts';
 import type { YardDocument } from '../packages/yard/src/model.ts';
-import { button, expect, fill, save, status, stored, test, yardName } from './support.ts';
+import { button, expect, fill, save, status, stored, test, yardName, startPage } from './support.ts';
 
 const draft = fileURLToPath(new URL('../packages/yard/fixtures/draft/courtyard-draft.json', import.meta.url));
 
@@ -14,10 +14,7 @@ test('the old draft format imports exactly, can be edited and reloads @phone', a
     snapshot: { ...imported.document.snapshot!, yardId: id },
   });
 
-  await page.route('**/api/yards{,?*}', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
-  );
-  await page.goto('/yards');
+  await startPage(page);
   const chooser = page.waitForEvent('filechooser');
   await button(page, 'Імпортувати JSON').click();
   await (await chooser).setFiles(draft);

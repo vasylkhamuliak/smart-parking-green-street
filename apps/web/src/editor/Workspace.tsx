@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { importDraft, parseYardDocument, type YardDocument, type Issue } from '@spgs/yard';
-import type { ParkingState, Place, StoredYard, YardPage } from '@spgs/shared';
+import type { ParkingState, Place, StoredYard } from '@spgs/shared';
 import { Dialog, NewYard, Start, Yards } from './Dialogs';
 import { forServer } from './state';
 import { demoYard } from './demo';
@@ -30,11 +30,9 @@ type Failure = 'notFound' | 'failed' | 'unreadable' | Issue[];
 export function Workspace({
   id,
   accountMenu,
-  creating,
 }: {
+  /** Without an id the form of a new yard opens. */
   id?: string;
-  /** Starts at the form of a new yard instead of the last one. */
-  creating?: boolean;
   accountMenu: (yardId: string, canLeave: () => boolean, controls: ReactNode) => ReactNode;
 }) {
   const t = useTranslations();
@@ -43,7 +41,7 @@ export function Workspace({
   const [busy, wait] = useState(true);
   const [error, fail] = useState<Failure | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [modal, show] = useState<'new' | 'list' | null>(creating ? 'new' : null);
+  const [modal, show] = useState<'new' | 'list' | null>(id ? null : 'new');
   const [current, select] = useState('');
   const [name, rename] = useState('');
   const demoText = useTranslations('demo');
@@ -67,7 +65,7 @@ export function Workspace({
     fail(null);
     wait(false);
   }
-  async function load(target?: string) {
+  async function load(target: string) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -82,11 +80,6 @@ export function Workspace({
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       };
-      if (!target) {
-        const page: YardPage = await get('/api/yards?recent=1');
-        target = page.items[0]?.id;
-        if (!target) return;
-      }
       const url = '/api/yards/' + encodeURIComponent(target);
       const [record, parking]: [StoredYard, ParkingState] = await Promise.all([get(url), get(url + '/parking')]);
       if (signal.aborted) return;
@@ -107,8 +100,8 @@ export function Workspace({
     }
   }
   useEffect(() => {
-    if (creating) wait(false);
-    else void load(id);
+    if (id) void load(id);
+    else wait(false);
     return () => request.current?.abort();
     // load only uses refs and state setters, which never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,7 +208,7 @@ export function Workspace({
               <p role="status">{t('app.loading')}</p>
             ) : (
               <div>
-                <h1>{t(loadFailed ? 'yards.title' : creating ? 'start.create' : 'start.first')}</h1>
+                <h1>{t(loadFailed ? 'yards.title' : 'start.create')}</h1>
                 <Start {...actions} />
                 {loadFailed && <button onClick={() => show('list')}>{t('start.other')}</button>}
               </div>
@@ -257,7 +250,7 @@ export function Workspace({
               ? t(`openError.${error}`)
               : [t('openError.invalid'), ...error.map((i) => [i.path, t(`issues.${i.code}`)].join(' — '))].join('\n')}
           </p>
-          {!source && <button onClick={() => void load(id)}>{t('app.retry')}</button>}
+          {id && loadFailed && <button onClick={() => void load(id)}>{t('app.retry')}</button>}
         </Dialog>
       )}
     </main>

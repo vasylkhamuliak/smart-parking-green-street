@@ -66,6 +66,19 @@ export function readAccountChange(body: unknown) {
   return { name: readName(name), email: email === null ? null : readEmail(email) };
 }
 
+/** What a person changes in the own account. The password is null while the email stays. */
+export function readProfileChange(body: unknown) {
+  const { password, ...change } = exactBody(body, ['name', 'email', 'password']);
+  return { ...readAccountChange(change), password: password === null ? null : readPassword(password) };
+}
+
+export function readPasswordChange(body: unknown) {
+  const { password, next } = exactBody(body, ['password', 'next']);
+  return { password: readPassword(password), next: readPassword(next) };
+}
+
+export const readPasswordProof = (body: unknown) => readPassword(exactBody(body, ['password']).password);
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString('hex');
   const key = await derive(password, salt);

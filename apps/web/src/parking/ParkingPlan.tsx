@@ -41,7 +41,7 @@ const pressed = (action: () => void) => (event: KeyboardEvent) => {
   action();
 };
 
-function Body({ length, width }: { length: number; width: number }) {
+export function Body({ length, width }: { length: number; width: number }) {
   return (
     <>
       <rect className="body" x={-width / 2} y={-length / 2} width={width} height={length} rx={0.55} />

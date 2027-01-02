@@ -12,6 +12,7 @@ import {
   test,
   unique,
   yardName,
+  startPage,
 } from './support.ts';
 
 // An L shape: the fourth point is the inner corner.
@@ -27,10 +28,7 @@ const outline = [
 test('a concave outline drawn point by point survives save and reload @phone', async ({ page, request, hasTouch }) => {
   const name = unique('Двір буквою Г');
   // A stubbed empty list gives the first-visit screen.
-  await page.route('**/api/yards{,?*}', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
-  );
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, 'Створити двір').click();
   await field(page, 'Назва двору').fill(name);
   await button(page, 'Намалювати контур').click();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Account, ApiError } from '@spgs/shared';
+import { signInPath } from './return-path';
 
 export async function post(path: string, body: object, method = 'POST') {
   const response = await fetch('/api/' + path, {
@@ -26,11 +27,25 @@ export const failure = (error: unknown) => {
     case 'yard_pending':
     case 'join_wait':
     case 'join_limit':
+    case 'wrong_password':
+    case 'not_found':
+    case 'invalid_request':
       return code;
     default:
-      return 'internal';
+      return 'internal' as const;
   }
 };
+
+export const toSignIn = () => location.replace(signInPath());
+
+/** What this tab keeps about other people goes with the session. */
+export const forgetSession = () => sessionStorage.clear();
+
+export async function signOut() {
+  await post('auth/sign-out', {});
+  forgetSession();
+  location.replace('/');
+}
 
 export function useAccount() {
   const [account, setAccount] = useState<Account | null>();

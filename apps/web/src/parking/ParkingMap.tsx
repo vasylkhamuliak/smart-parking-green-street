@@ -16,7 +16,6 @@ import {
   Search,
 } from 'lucide-react';
 import { ReviewNote } from '../editor/ReviewNote';
-import { JoinRequests } from './JoinRequests';
 import {
   boundsOf,
   coveredSpaceIndex,
@@ -28,7 +27,7 @@ import {
   zoneHeading,
   type Placement,
 } from '@spgs/yard';
-import type { Account, AddCarRequest, ParkingMark, StoredYard } from '@spgs/shared';
+import type { Account, AddCarRequest, JoinRequestPage, ParkingMark, StoredYard } from '@spgs/shared';
 import { LanguageSwitch } from '../i18n/Language';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from '../editor/AccountButton';
@@ -55,6 +54,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const demo = 'demo' in props ? props.demo : undefined;
   const source = useMemo(() => demo ?? apiSource(yardId), [demo, yardId]);
   const t = useTranslations('parking');
+  const cabinet = useTranslations('cabinet');
   const locale = useLocale();
   const { yard, scene, state, failure, busy, reload, change } = useParking(source);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -247,7 +247,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
         </p>
       )}
       <ReviewNote yardId={yard.id} review={yard.review} reason={yard.reviewNote} viewer={viewer} />
-      {account && (yard.role === 'ADMIN' || account.appAdmin) && <JoinRequests yardId={yard.id} />}
+      {account && yard.role === 'ADMIN' && <Waiting yardId={yard.id} />}
       <Stage
         yard={layout}
         scene={scene}
@@ -400,8 +400,8 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
                 </nav>
                 <div className="row">
                   {account && yard.role === 'ADMIN' && (
-                    <Link className="access-link" href={`/yards/${yardId}/statistics`}>
-                      {t('statistics')}
+                    <Link className="access-link" href={`/yards/${yardId}/manage`}>
+                      {cabinet('manage')}
                     </Link>
                   )}
                   <div className="spacer" />
@@ -529,6 +529,35 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   );
 }
 
+/** Who waits to join, for those who decide. Nothing is shown while nobody waits. */
+function Waiting({ yardId }: { yardId: string }) {
+  const t = useTranslations('joinRequests');
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    let current = true;
+    const load = () =>
+      fetch(`/api/yards/${encodeURIComponent(yardId)}/join-requests?limit=1`, { cache: 'no-store' })
+        .then((response) => (response.ok ? response.json() : response.status < 500 ? { pending: 0 } : Promise.reject()))
+        .then((page: Pick<JoinRequestPage, 'pending'>) => current && setPending(page.pending))
+        // The map works without this note, which comes back with the next look.
+        .catch(() => {});
+    void load();
+    window.addEventListener('focus', load);
+    return () => {
+      current = false;
+      window.removeEventListener('focus', load);
+    };
+  }, [yardId]);
+  if (!pending) return null;
+  return (
+    <div className="review-note">
+      <Link className="public-action" href={`/yards/${yardId}/manage`}>
+        {t('count', { count: pending })}
+      </Link>
+    </div>
+  );
+}
+
 /** The name of the yard, which opens the other yards of the account. */
 function YardSwitch({ yard }: { yard: StoredYard }) {
   const t = useTranslations('yards');
@@ -574,7 +603,7 @@ function YardPicker({ current, close }: { current: string; close: () => void }) 
         <Search />
         {t('find.title')}
       </Link>
-      <Link className="public-action" href="/yards?new=1">
+      <Link className="public-action" href="/yards/new">
         <Plus />
         {t('start.create')}
       </Link>
@@ -622,7 +651,7 @@ function Frame({
         )}
         <ThemeSwitch />
         <LanguageSwitch />
-        {account && <AccountButton account={account} />}
+        {account && <AccountButton account={account} {...(yard && { yardId: yard.id })} />}
       </header>
       {children}
     </main>

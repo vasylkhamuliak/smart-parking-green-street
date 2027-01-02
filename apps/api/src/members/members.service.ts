@@ -7,6 +7,7 @@ import { RequestError } from '../errors.ts';
 import { digest, newToken, Sessions, unauthorized, validToken } from '../sessions/sessions.ts';
 import { accountColumns, accountConflict, personColumns, toAccount, toPerson } from './accounts.ts';
 import { hashPassword, readCredentials, readRegistration, verifyPassword } from './credentials.ts';
+import { removeMember } from './removal.ts';
 
 const identityOf = ({ username, name, email }: ReturnType<typeof readRegistration>) => ({ username, name, email });
 
@@ -60,14 +61,19 @@ export class Members {
     this.sessions.clearCookie(response);
   }
 
-  /** Administrators first, then by name. */
+  /** Administrators first, then by name. The numbers are for an administrator who has to reach the owner of a car. */
   async list(yardId: string): Promise<YardMembers> {
     const rows = await this.database.client.membership.findMany({
       where: { yardId },
-      select: { role: true, user: { select: personColumns } },
+      select: { role: true, user: { select: { ...personColumns, phone: true } } },
       orderBy: [{ role: 'asc' }, { user: { name: 'asc' } }, { userId: 'asc' }],
     });
-    return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role })) };
+    return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role, phone: user.phone })) };
+  }
+
+  /** Takes a resident out of the yard. Another administrator is taken away by the application administrator. */
+  async removeResident(yardId: string, userId: string): Promise<void> {
+    await this.database.client.$transaction((tx) => removeMember(tx, yardId, userId, 'RESIDENT'));
   }
 
   async invite(yardId: string, body: unknown): Promise<InvitationLink> {

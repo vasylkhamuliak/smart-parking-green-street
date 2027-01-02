@@ -29,7 +29,7 @@ export interface Caller {
   appAdmin: boolean;
 }
 
-const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
+export const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
 const limitReached = (message: string) => new RequestError(429, 'limit_reached', message);
 
 type Tx = Prisma.TransactionClient;
@@ -61,7 +61,7 @@ async function sharedPhones(tx: Tx, yardId: string, userId: string) {
 }
 
 /** The car of a mark as it stands now, against the current plan. */
-function judge(row: Row, yard: Yard, now: number) {
+export function judge(row: Row, yard: Yard, now: number) {
   const size = row.car ?? CAR_SIZES.medium;
   const center = { x: row.x!, y: row.y! };
   const headingDeg = row.headingDeg ?? 0;

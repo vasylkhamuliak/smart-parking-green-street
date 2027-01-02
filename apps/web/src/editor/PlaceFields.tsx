@@ -87,8 +87,8 @@ export function PlaceFields({ value, change }: { value: PlaceText; change: (next
   );
 }
 
-/** Where a saved yard is, changed by its administrator apart from the plan. */
-export function PlaceDialog({ yardId, close, saved }: { yardId: string; close: () => void; saved?: () => void }) {
+/** The form of where a saved yard is, changed by its administrator apart from the plan. */
+export function usePlaceForm(yardId: string, saved: () => void) {
   const t = useTranslations('place');
   const app = useTranslations('app');
   const access = useTranslations('access');
@@ -96,11 +96,13 @@ export function PlaceDialog({ yardId, close, saved }: { yardId: string; close: (
   const [value, change] = useState<PlaceText | null>(null);
   const [stored, setStored] = useState<PlaceText | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'badPoint' | ReturnType<typeof failure> | null>(null);
+  const [version, setVersion] = useState(0);
   const url = 'yards/' + encodeURIComponent(yardId);
 
   useEffect(() => {
     const abort = new AbortController();
+    setError(null);
     fetch('/api/' + url, { cache: 'no-store', signal: abort.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((yard: StoredYard) => {
@@ -108,45 +110,61 @@ export function PlaceDialog({ yardId, close, saved }: { yardId: string; close: (
         setStored(toText(yard.place));
       })
       .catch(() => {
-        if (!abort.signal.aborted) setError(access('internal'));
+        if (!abort.signal.aborted) setError('internal');
       });
     return () => abort.abort();
-    // access does not change the request.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
+  }, [url, version]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const place = value && toPlace(value, locale);
-    if (!place) return setError(t('badPoint'));
+    if (!place) return setError('badPoint');
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       await post(url + '/place', place, 'PUT');
-      saved?.();
-      close();
+      setStored(value);
+      saved();
     } catch (error) {
-      setError(access(failure(error)));
-      setBusy(false);
+      setError(failure(error));
     }
+    setBusy(false);
   }
 
   const keys = ['address', 'lat', 'lng'] as const;
   const dirty = !!value && !!stored && keys.some((key) => value[key] !== stored[key]);
+  const alert = error && <p role="alert">{error === 'badPoint' ? t('badPoint') : access(error)}</p>;
+  const form = value ? (
+    <form onSubmit={(event) => void save(event)}>
+      <p>{t('privacy')}</p>
+      <PlaceFields value={value} change={change} />
+      {alert}
+      <button className="primary" disabled={busy}>
+        {t('save')}
+      </button>
+    </form>
+  ) : error ? (
+    <div className="desk-note">
+      {alert}
+      <button className="outline-btn" onClick={() => setVersion((previous) => previous + 1)}>
+        {app('retry')}
+      </button>
+    </div>
+  ) : (
+    <p role="status">{app('loading')}</p>
+  );
+  return { form, dirty };
+}
+
+export function PlaceDialog({ yardId, close, saved }: { yardId: string; close: () => void; saved?: () => void }) {
+  const t = useTranslations('place');
+  const { form, dirty } = usePlaceForm(yardId, () => {
+    saved?.();
+    close();
+  });
   return (
     <Dialog title={t('title')} close={close} dirty={dirty}>
-      {value ? (
-        <form onSubmit={(event) => void save(event)}>
-          <p>{t('privacy')}</p>
-          <PlaceFields value={value} change={change} />
-          <button className="primary" disabled={busy}>
-            {t('save')}
-          </button>
-        </form>
-      ) : (
-        !error && <p role="status">{app('loading')}</p>
-      )}
-      {error && <p role="alert">{error}</p>}
+      {form}
     </Dialog>
   );
 }

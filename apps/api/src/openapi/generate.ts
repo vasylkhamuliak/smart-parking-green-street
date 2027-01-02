@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { writeFileSync } from 'node:fs';
+import { AccountController } from '../account/account.module.ts';
 import { AdminController } from '../admin/admin.module.ts';
 import { HealthController } from '../health.controller.ts';
 import { MembersController } from '../members/members.module.ts';
@@ -33,6 +34,43 @@ const operations = {
       errors: [409, 429],
     },
     join: { body: 'Join', response: 'Joined', summary: 'Redeem an invitation', errors: [401, 404, 409, 429] },
+  },
+  account: {
+    yards: { auth: true, response: 'OwnYards', summary: 'Read the own yards as they are now, and the own requests' },
+    managed: { auth: true, response: 'ManagedYards', summary: 'Read the yards that this account administers' },
+    leave: { auth: true, summary: 'Leave a yard with the own cars', errors: [400, 403, 404] },
+    share: {
+      auth: true,
+      body: 'Share',
+      response: 'Share',
+      summary: 'Show the own phone to the neighbours of one yard, or hide it',
+      errors: [404],
+    },
+    cancel: { auth: true, summary: 'Cancel a waiting request to join', errors: [400, 403, 404] },
+    cars: { auth: true, response: 'OwnCars', summary: 'Read the own cars by yard, and the phone' },
+    changePhone: { auth: true, body: 'Phone', response: 'Phone', summary: 'Change or clear the own phone' },
+    profile: { auth: true, response: 'Profile', summary: 'Read the own profile' },
+    changeProfile: {
+      auth: true,
+      body: 'ProfileChange',
+      response: 'Profile',
+      summary: 'Change the own name, and the email with the password',
+      errors: [409, 429],
+    },
+    changePassword: {
+      auth: true,
+      sessionCookie: true,
+      body: 'PasswordChange',
+      summary: 'Change the own password and sign out every other device',
+      errors: [429],
+    },
+    remove: {
+      auth: true,
+      sessionCookie: true,
+      body: 'PasswordProof',
+      summary: 'Delete the own account with its cars',
+      errors: [429],
+    },
   },
   admin: {
     list: {
@@ -195,6 +233,11 @@ const operations = {
       summary: 'Send a rejected yard to review again, as its administrator',
       errors: [404, 409, 429],
     },
+    removeMember: {
+      auth: true,
+      summary: 'Take a resident out of the yard, as its administrator',
+      errors: [400, 403, 404],
+    },
     people: {
       auth: true,
       response: 'YardMembers',
@@ -287,6 +330,7 @@ for (const [tag, controller] of Object.entries({
   health: HealthController,
   auth: MembersController,
   yards: YardsController,
+  account: AccountController,
   admin: AdminController,
   parking: ParkingController,
   scene: SceneController,

@@ -17,6 +17,7 @@ import {
   test,
   unique,
   yardName,
+  startPage,
 } from './support.ts';
 
 // These tests choose the language themselves, so they run in one project only.
@@ -54,9 +55,7 @@ for (const [browser, language] of [
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-locale', value: 'xx', url: baseURL! }]);
-  // With a saved yard this address moves on to its map, in the middle of the check.
-  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/yards');
+  await page.goto('/yards/new');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 });
 
@@ -64,10 +63,7 @@ test('switching keeps unsaved edits, history, selection and the address after th
   page,
   request,
 }) => {
-  await page.route('**/api/yards{,?*}', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
-  );
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, uk.start.demo).click();
   await button(page, uk.header.save).click();
   await expect(status(page, uk.status.saved)).toBeVisible();
@@ -104,8 +100,7 @@ test('switching keeps unsaved edits, history, selection and the address after th
 });
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
-  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
   await button(page, uk.newYard.submitPoints).click();
@@ -198,8 +193,7 @@ for (const width of [390, 320])
         };
         const fits = async (screen: string) => expect(await misfits(page), screen).toEqual([]);
         await page.context().addCookies([{ name: 'spgs-locale', value: language, url: baseURL! }]);
-        await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-        await page.goto('/yards');
+        await startPage(page);
         await expect(button(page, text.start.create)).toBeVisible();
         await fits('start');
         await button(page, text.start.create).click();
