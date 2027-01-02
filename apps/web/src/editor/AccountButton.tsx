@@ -104,7 +104,7 @@ export function AccountButton({
           {t('signOut')}
         </button>
       </div>
-      {account.phoneNotice && <PhoneNotice guard={guard} />}
+      {account.phoneNotice && <PhoneNotice accountId={account.id} guard={guard} />}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { Database } from '../database.ts';
 import { exactBody, invalid } from '../envelope.ts';
 import { RequestError } from '../errors.ts';
 import { digest, newToken, Sessions, unauthorized, validToken } from '../sessions/sessions.ts';
-import { accountColumns, accountConflict, personColumns, toAccount, toPerson } from './accounts.ts';
+import { ownColumns, accountConflict, personColumns, toOwnAccount, toPerson } from './accounts.ts';
 import { hashPassword, readCredentials, readRegistration, verifyPassword } from './credentials.ts';
 import { removeMember } from './removal.ts';
 
@@ -33,7 +33,7 @@ export class Members {
       return this.sessions.rotate(tx, request, account.id);
     });
     this.sessions.setCookie(response, token);
-    return toAccount(account);
+    return toOwnAccount(account);
   }
 
   async register(body: unknown, request: Request, response: Response): Promise<Account> {
@@ -44,12 +44,12 @@ export class Members {
       const { account, token } = await this.database.client.$transaction(async (tx) => {
         const account = await tx.user.create({
           data: { ...identity, passwordHash },
-          select: accountColumns,
+          select: ownColumns,
         });
         return { account, token: await this.sessions.rotate(tx, request, account.id) };
       });
       this.sessions.setCookie(response, token);
-      return toAccount(account);
+      return toOwnAccount(account);
     } catch (error) {
       throw accountConflict(error);
     }
@@ -65,12 +65,11 @@ export class Members {
   async list(yardId: string): Promise<YardMembers> {
     const rows = await this.database.client.membership.findMany({
       where: { yardId },
-      select: { role: true, user: { select: { ...personColumns, phone: true, phoneNotice: true } } },
+      select: { role: true, user: { select: { ...personColumns, phone: true, phoneTold: true } } },
       orderBy: [{ role: 'asc' }, { user: { name: 'asc' } }, { userId: 'asc' }],
     });
     // A number saved under another promise waits until its owner has read the new one.
-    const phoneOf = ({ phone, phoneNotice }: { phone: string | null; phoneNotice: boolean }) =>
-      phoneNotice ? null : phone;
+    const phoneOf = ({ phone, phoneTold }: { phone: string | null; phoneTold: boolean }) => (phoneTold ? phone : null);
     return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role, phone: phoneOf(user) })) };
   }
 

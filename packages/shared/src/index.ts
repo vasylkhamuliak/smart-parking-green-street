@@ -340,6 +340,8 @@ export interface YardCar {
 export interface Contact {
   phone: string | null;
   share: boolean;
+  /** The form said that administrators see the number too. Only in the request. */
+  told?: boolean;
 }
 
 /** A car that stands in the yard now. It holds nothing about who reported it. */

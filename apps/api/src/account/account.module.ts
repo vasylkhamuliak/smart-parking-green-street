@@ -54,11 +54,10 @@ export class AccountController {
     return this.own.changePhone(account.id, body);
   }
 
-  @Delete('phone-notice')
+  @Put('phone-notice')
   @HttpCode(204)
   readPhoneNotice(@Req() { account }: AuthenticatedRequest, @Body() body: unknown): Promise<void> {
-    exactBody(body, []);
-    return this.own.readPhoneNotice(account.id);
+    return this.own.readPhoneNotice(account.id, body);
   }
 
   @Get('profile')

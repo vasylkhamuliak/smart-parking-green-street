@@ -6,7 +6,7 @@ import type { Account } from '@spgs/shared';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { Database, DatabaseModule } from '../database.ts';
 import { RequestError } from '../errors.ts';
-import { accountColumns, toAccount } from '../members/accounts.ts';
+import { ownColumns, toOwnAccount } from '../members/accounts.ts';
 
 const dayMs = 24 * 60 * 60 * 1000;
 /** A renewal gives a session this long. It comes at most once a day, so the last use counts up to a day less. */
@@ -41,11 +41,11 @@ export class Sessions {
     if (!token) return undefined;
     const session = await this.database.client.loginSession.findUnique({
       where: { digest: digest(token), expiresAt: { gt: new Date() } },
-      select: { expiresAt: true, user: { select: accountColumns } },
+      select: { expiresAt: true, user: { select: ownColumns } },
     });
     if (!session) return undefined;
     if (session.expiresAt.getTime() < Date.now() + sessionMs - dayMs) await this.renew(token, response);
-    return toAccount(session.user);
+    return toOwnAccount(session.user);
   }
 
   /**

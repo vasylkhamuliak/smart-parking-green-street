@@ -76,6 +76,7 @@ try {
           email: email(login),
           name,
           phone,
+          phoneTold: true,
           passwordHash,
           isAdmin: login === 'admin',
         },

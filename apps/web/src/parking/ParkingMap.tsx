@@ -485,7 +485,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           car={state.cars.find((car) => car.id === chosen.carId)}
           contact={state.contact}
           changeCar={(body) => run(`cars/${chosen.carId}`, body, () => {}, 'PUT')}
-          saveContact={(body) => run('contact', body, () => {}, 'PUT')}
+          saveContact={(body) => run('contact', { ...body, told: true }, () => {}, 'PUT')}
           busy={busy}
           error={error}
           close={close}
@@ -527,7 +527,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
           add={addCar}
           changeCar={(carId, body) => run(`cars/${carId}`, body, () => {}, 'PUT')}
           contact={state.contact}
-          saveContact={(contact) => run('contact', contact, () => {}, 'PUT')}
+          saveContact={(contact) => run('contact', { ...contact, told: true }, () => {}, 'PUT')}
           remove={(carId) => void run('cars/' + carId, {}, () => {}, 'DELETE')}
         />
       )}

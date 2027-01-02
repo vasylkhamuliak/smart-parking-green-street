@@ -81,8 +81,8 @@ model User {
   passwordHash String         @map("password_hash")
   /// Shown to others only with the consent of a membership.
   phone        String?
-  /// The person still has to be told that administrators see the phone. Until then they do not.
-  phoneNotice  Boolean        @default(false) @map("phone_notice")
+  /// The person was told that administrators see the phone. Until then they do not.
+  phoneTold    Boolean        @default(false) @map("phone_told")
   memberships  Membership[]
   createdYards Yard[]
   sessions     LoginSession[]

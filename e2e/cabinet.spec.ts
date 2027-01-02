@@ -198,7 +198,9 @@ test('cars and the phone are kept outside the map, and a typed car survives clos
   await expect(row(page, 'Зелена вигадана')).toBeVisible();
 
   // The field says who sees the number, before it is saved.
-  const promise = tr('Номер бачить адміністратор двору. Сусіди бачать його лише з вашого дозволу.');
+  const promise = tr(
+    'Номер бачать адміністратор двору й адміністратор застосунку. Сусіди бачать його лише з вашого дозволу.',
+  );
   await button(page, 'Додати телефон').click();
   await expect(dialog.getByText(promise)).toBeVisible();
   await dialog.getByRole('textbox').fill('немає');
@@ -406,37 +408,32 @@ test('an administrator sees the phones of members and removes a resident @phone'
   for (const { context } of [owner, resident, waiting]) await context.close();
 });
 
-test('the notice about the phone is read once, or leads to the phone @phone', async ({ browser, baseURL, request }) => {
+test('only Got it ends the notice about a phone saved earlier @phone', async ({ browser, baseURL, request }) => {
   const yard = await createViaApi(request, spaceYard());
   const resident = await person(browser, baseURL!);
   await join(request, yard.id, resident);
+  // As a page of the previous version saves it.
+  await api(resident, 'put', `yards/${yard.id}/contact`, { phone: '+380 00 000 00 06', share: false });
   const page = await resident.context.newPage();
-  let unread = true;
-  const { account } = (await (await resident.context.request.get('/api/auth/account')).json()) as { account: object };
-  await page.route('**/api/auth/account', (route) =>
-    route.fulfill({ json: { account: { ...account, ...(unread && { phoneNotice: true }) } } }),
-  );
-  await page.route('**/api/account/phone-notice', async (route) => {
-    const response = await route.fetch();
-    unread = response.status() !== 204;
-    await route.fulfill({ response });
-  });
   const dialog = page.getByRole('dialog', { name: tr('Хто бачить ваш телефон') });
   await page.goto('/yards/' + yard.id);
   await expect(dialog).toBeVisible();
   expect(await fits(page)).toBe(true);
-  await button(page, 'Зрозуміло').click();
-  await expect(dialog).toHaveCount(0);
-  await expect.poll(() => unread).toBe(false);
-  await page.reload();
-  await expect(button(page, 'Обліковий запис')).toBeVisible();
-  await expect(dialog).toHaveCount(0);
 
-  unread = true;
-  await page.reload();
+  // The way to change the number agrees to nothing, and the page it leads to is not covered again.
   await link(page, 'Змінити або прибрати').click();
   await expect(page).toHaveURL('/cars');
-  await expect.poll(() => unread).toBe(false);
+  await expect(button(page, 'Змінити телефон')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  const stored = page.waitForResponse('**/api/account/phone-notice');
+  await button(page, 'Зрозуміло').click();
+  expect((await stored).status()).toBe(204);
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, 'Змінити телефон')).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await resident.context.close();
 });

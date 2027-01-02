@@ -109,7 +109,11 @@ export const schemas = {
     length: number,
     width: number,
   }),
-  Contact: shape({ phone: { anyOf: [text, { type: 'null' }] }, share: { type: 'boolean' } }),
+  Contact: shape(
+    { phone: { anyOf: [text, { type: 'null' }] }, share: { type: 'boolean' }, told: { type: 'boolean' } },
+    ['told'],
+  ),
+  PhoneNotice: shape({ accountId: uuid }),
   CarChange: {
     ...shape(
       {

@@ -4441,7 +4441,7 @@
       }
     },
     "/account/phone-notice": {
-      "delete": {
+      "put": {
         "operationId": "account_readPhoneNotice",
         "tags": ["account"],
         "summary": "Confirm that the notice about the phone was read",
@@ -4469,7 +4469,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Empty"
+                "$ref": "#/components/schemas/PhoneNotice"
               }
             }
           }
@@ -10219,9 +10219,23 @@
           },
           "share": {
             "type": "boolean"
+          },
+          "told": {
+            "type": "boolean"
           }
         },
         "required": ["phone", "share"],
+        "additionalProperties": false
+      },
+      "PhoneNotice": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["accountId"],
         "additionalProperties": false
       },
       "CarChange": {

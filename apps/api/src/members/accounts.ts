@@ -3,14 +3,21 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import { RequestError } from '../errors.ts';
 
 /** The account fields that may leave the server. */
-export const accountColumns = { id: true, username: true, name: true, isAdmin: true, phoneNotice: true } as const;
+export const accountColumns = { id: true, username: true, name: true, isAdmin: true } as const;
 
-export const toAccount = (user: Prisma.UserGetPayload<{ select: typeof accountColumns }>): Account => ({
+export const toAccount = (user: { id: string; username: string; name: string | null; isAdmin: boolean }): Account => ({
   id: user.id,
   username: user.username,
   name: user.name ?? user.username,
   appAdmin: user.isAdmin,
-  ...(user.phoneNotice && { phoneNotice: true }),
+});
+
+/** The signed-in person also learns whether the notice about the phone waits. The number itself stays here. */
+export const ownColumns = { ...accountColumns, phone: true, phoneTold: true } as const;
+
+export const toOwnAccount = (user: Prisma.UserGetPayload<{ select: typeof ownColumns }>): Account => ({
+  ...toAccount(user),
+  ...(user.phone && !user.phoneTold && { phoneNotice: true }),
 });
 
 /** What the administrators of a yard see of a person. */
