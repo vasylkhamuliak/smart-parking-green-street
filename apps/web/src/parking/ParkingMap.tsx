@@ -2,8 +2,21 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, ChevronDown, ChevronRight, Car, Layers, Users, Pencil, Plus, RotateCcw, RotateCw } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Car,
+  Layers,
+  Users,
+  Pencil,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Search,
+} from 'lucide-react';
 import { ReviewNote } from '../editor/ReviewNote';
+import { JoinRequests } from './JoinRequests';
 import {
   boundsOf,
   coveredSpaceIndex,
@@ -203,7 +216,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
   const other = () => draft && open({ kind: 'park', draft });
   const ghost = placed ? { ...placed, blocked } : null;
   /** A tap on free ground chooses that point. */
-  // An application administrator who is not a member looks and changes nothing.
+  // An application administrator who is not a member parks nothing here.
   const viewer = yard.viewer;
   const ground = !!moving || (!viewer && (placing || !!offer.car));
   const pick = (target: Target) => {
@@ -234,6 +247,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
         </p>
       )}
       <ReviewNote yardId={yard.id} review={yard.review} viewer={viewer} />
+      {account && (yard.role === 'ADMIN' || account.appAdmin) && <JoinRequests yardId={yard.id} />}
       <Stage
         yard={layout}
         scene={scene}
@@ -556,6 +570,10 @@ function YardPicker({ current, close }: { current: string; close: () => void }) 
           </li>
         ))}
       </ul>
+      <Link className="public-action" href="/yards/find">
+        <Search />
+        {t('find.title')}
+      </Link>
       <Link className="public-action" href="/yards?new=1">
         <Plus />
         {t('start.create')}
@@ -597,7 +615,7 @@ function Frame({
             <span>{status('demo')}</span>
           </span>
         )}
-        {yard?.role === 'ADMIN' && !yard.viewer && edit && (
+        {yard?.role === 'ADMIN' && edit && (
           <Link className="access-link" href={edit} aria-label={t('edit')} title={t('edit')}>
             <Pencil className="lucide" />
           </Link>

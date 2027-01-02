@@ -64,6 +64,10 @@ export type ApiErrorCode =
   | 'yard_limit'
   /** 409: the yard is not approved, so it cannot invite. */
   | 'yard_pending'
+  /** 409: the request to join was rejected less than a day ago. */
+  | 'join_wait'
+  /** 409: the account already has as many waiting requests as it may. */
+  | 'join_limit'
   | 'rate_limited'
   | 'account_conflict'
   | 'invalid_invitation'
@@ -122,6 +126,7 @@ export interface YardReview extends Place {
   id: string;
   name: string;
   status: ReviewState;
+  members: number;
   /** null when the account that created the yard is gone. */
   creator: { name: string; username: string } | null;
   requestedAt: string | null;
@@ -145,13 +150,36 @@ export interface AdminSummary {
 
 /** GET /admin/users. */
 export interface AdminUserPage {
-  items: Account[];
+  /** With the stored email, which a sign-in name need not be. */
+  items: (Account & { email: string | null })[];
   nextAfter: string | null;
 }
 
 export interface YardPage {
   items: YardListItem[];
   nextAfter: string | null;
+}
+
+/** Where an account stands with a yard of the search. */
+export type JoinState = 'none' | 'waiting' | 'rejected' | 'member';
+
+/** GET /yards/directory. Only what the administrator of the yard shows. */
+export interface DirectoryPage {
+  items: { id: string; name: string; address: string | null; state: JoinState }[];
+  nextAfter: string | null;
+}
+
+/** GET /yards/:id/join-requests. */
+export interface JoinRequestPage {
+  items: { userId: string; name: string; username: string; requestedAt: string }[];
+  nextAfter: string | null;
+  pending: number;
+}
+
+/** GET and PUT /yards/:id/search: whether the yard is found by name, and shown with its address. */
+export interface YardSearch {
+  listed: boolean;
+  address: boolean;
 }
 
 export interface InvitationLink {

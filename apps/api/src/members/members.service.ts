@@ -90,6 +90,8 @@ export class Members {
     try {
       const { session, yardId } = await this.database.client.$transaction(async (tx) => {
         const now = new Date();
+        // The yard first: a deletion of it then waits, or has already taken the invitation.
+        await tx.$queryRaw`SELECT 1 FROM yards WHERE id = ${available.yardId}::uuid FOR KEY SHARE`;
         const claim = await tx.invitation.updateMany({
           where: { digest: key, usedAt: null, expiresAt: { gt: now } },
           data: { usedAt: now },
@@ -105,6 +107,11 @@ export class Members {
             })
           ).id;
         await tx.membership.createMany({ data: [{ yardId, userId, role: 'RESIDENT' }], skipDuplicates: true });
+        // The invitation answers a request to join that still waits.
+        await tx.joinRequest.updateMany({
+          where: { yardId, userId, state: 'PENDING' },
+          data: { state: 'APPROVED', decidedAt: now },
+        });
         const session = await this.sessions.rotate(tx, request, userId);
         return { session, yardId };
       });

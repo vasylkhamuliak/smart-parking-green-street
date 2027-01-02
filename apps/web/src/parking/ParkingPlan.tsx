@@ -127,6 +127,9 @@ export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, ground
         {spaces.map((space, i) => {
           const open = space.state === 'free';
           const choose = () => pick({ space: i });
+          const number = space.label || i + 1;
+          /** Keeps a sign or a number readable, whichever way the space and the plan are turned. */
+          const upright = -space.headingDeg - (turned ? 90 : 0);
           return (
             <g
               key={space.id ?? i}
@@ -136,7 +139,7 @@ export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, ground
                 role: 'button',
                 tabIndex: 0,
                 'aria-label': [
-                  t('space', { number: space.label ?? i + 1, state: t(space.state) }),
+                  t('space', { number, state: t(space.state) }),
                   ...(space.kind === 'standard' ? [] : [t(space.kind)]),
                 ].join(', '),
                 onClick: (event: MouseEvent) => {
@@ -154,10 +157,15 @@ export function ParkingPlan({ yard, scene, spaces, marks, ghost, placing, ground
                 height={space.length}
                 rx={scene ? 0.08 : 0.3}
               />
-              {space.kind !== 'standard' && (
-                <SpaceSign kind={space.kind} turn={-space.headingDeg - (turned ? 90 : 0)} />
+              {space.kind !== 'standard' && <SpaceSign kind={space.kind} turn={upright} />}
+              {space.state !== 'taken' && (
+                // A sign has the middle, so the number of such a space stands towards one end.
+                <g
+                  transform={`translate(0 ${space.kind === 'standard' ? 0 : space.length / 2 - 1}) rotate(${upright})`}
+                >
+                  <text dy="0.35em">{number}</text>
+                </g>
               )}
-              {open && space.kind === 'standard' && <circle r={scene ? 0.26 : 0.45} />}
             </g>
           );
         })}

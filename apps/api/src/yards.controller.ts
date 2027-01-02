@@ -1,6 +1,18 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { InvitationLink, Place, ReviewState, StoredYard, YardCar, YardPage } from '@spgs/shared';
+import type {
+  DirectoryPage,
+  InvitationLink,
+  JoinRequestPage,
+  JoinState,
+  Place,
+  ReviewState,
+  StoredYard,
+  YardCar,
+  YardPage,
+  YardSearch,
+} from '@spgs/shared';
 import { readId, readYardPage } from './envelope.ts';
+import { Join } from './join.service.ts';
 import { MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
 import { Members } from './members/members.service.ts';
 import { SessionGuard } from './sessions/sessions.ts';
@@ -13,6 +25,7 @@ export class YardsController {
   constructor(
     private readonly yards: YardsService,
     private readonly members: Members,
+    private readonly join: Join,
   ) {}
 
   @Get()
@@ -24,6 +37,57 @@ export class YardsController {
   @Post()
   create(@Req() request: AuthenticatedRequest, @Body() body: unknown): Promise<StoredYard> {
     return this.yards.create(request.account.id, request.account.appAdmin, body);
+  }
+
+  /** Before the routes with an id, which would take the word for one. */
+  @Get('directory')
+  directory(@Req() request: AuthenticatedRequest, @Query() query: unknown): Promise<DirectoryPage> {
+    return this.join.directory(request.account.id, query);
+  }
+
+  /** For any account: it is not a member yet. */
+  @Post(':id/join-requests')
+  @HttpCode(200)
+  ask(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: unknown,
+  ): Promise<{ state: JoinState }> {
+    return this.join.ask(readId(id), request.account.id, body);
+  }
+
+  @Get(':id/join-requests')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  waiting(@Param('id') id: string, @Query() query: unknown): Promise<JoinRequestPage> {
+    return this.join.waiting(readId(id), query);
+  }
+
+  @Put(':id/join-requests/:userId')
+  @HttpCode(204)
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  decide(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Req() request: YardRequest,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.join.decide(readId(id), readId(userId), request.account.id, body);
+  }
+
+  @Get(':id/search')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  search(@Param('id') id: string): Promise<YardSearch> {
+    return this.join.search(readId(id));
+  }
+
+  @Put(':id/search')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  setSearch(@Param('id') id: string, @Body() body: unknown): Promise<YardSearch> {
+    return this.join.setSearch(readId(id), body);
   }
 
   @Get(':id')

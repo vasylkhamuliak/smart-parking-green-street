@@ -9,12 +9,14 @@ import type {
   PhotoPlacement,
   Place,
   ReviewState,
+  YardSearch,
 } from '@spgs/shared';
 import {
   CAR_SIZES,
   type CarSize,
   COORDINATE_LIMIT_M,
   SCENE_LIMITS,
+  TEXT_LIMIT,
   parseYardDocument,
   parseYardScene,
 } from '@spgs/yard';
@@ -118,10 +120,43 @@ function readCursor(query: unknown, names: string[]) {
   return { query, limit: Number(limit), ...(after !== undefined && { after: readId(after) }) };
 }
 
-export function readReviewPage(query: unknown): { status: ReviewState; limit: number; after?: string } {
+/** At least two characters, so the search cannot list every yard. */
+export function readDirectoryQuery(input: unknown): { text: string; after?: string } {
+  if (!isObject(input) || Object.keys(input).some((key) => key !== 'query' && key !== 'after')) {
+    throw invalid('Invalid search');
+  }
+  const { query, after } = input;
+  const text = typeof query === 'string' ? query.trim() : '';
+  if ([...text].length < 2 || text.length > TEXT_LIMIT || /\p{C}/u.test(text)) throw invalid('Invalid search text');
+  if (after !== undefined && typeof after !== 'string') throw invalid('Invalid page cursor');
+  return { text, ...(after !== undefined && { after: readId(after) }) };
+}
+
+export function readJoinPage(query: unknown): { limit: number; after?: string } {
+  const { query: _, ...page } = readCursor(query, ['limit', 'after']);
+  return page;
+}
+
+export function readJoinDecision(body: unknown): { status: 'APPROVED' | 'REJECTED'; requestedAt: Date } {
+  const { status, requestedAt } = exactBody(body, ['status', 'requestedAt']);
+  if (status !== 'APPROVED' && status !== 'REJECTED') throw invalid('status must be APPROVED or REJECTED');
+  const time = new Date(typeof requestedAt === 'string' ? requestedAt : NaN);
+  if (Number.isNaN(time.getTime())) throw invalid('Invalid request time');
+  return { status, requestedAt: time };
+}
+
+export function readSearch(body: unknown): YardSearch {
+  const { listed, address } = exactBody(body, ['listed', 'address']);
+  if (typeof listed !== 'boolean' || typeof address !== 'boolean') throw invalid('Invalid search settings');
+  return { listed, address };
+}
+
+export function readReviewPage(query: unknown): { status: ReviewState | 'ALL'; limit: number; after?: string } {
   const { query: fields, ...page } = readCursor(query, ['status', 'limit', 'after']);
   const { status = 'PENDING' } = fields;
-  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');
+  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED' && status !== 'ALL') {
+    throw invalid('Invalid status');
+  }
   return { status, ...page };
 }
 

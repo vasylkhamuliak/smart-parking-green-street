@@ -76,6 +76,117 @@ test('object picker rows have distinct previews inside the dialog @phone', async
   await expect(dialog).toHaveCount(0);
 });
 
+test('a yard turned on for the search is found, and its administrator accepts a person @phone', async ({
+  page,
+  request,
+  browser,
+  baseURL,
+  viewport,
+  locale,
+  isMobile,
+  hasTouch,
+}) => {
+  const yard = await createViaApi(request, invented('Двір у пошуку'));
+  const name = yard.document.yard.name;
+  await page.goto(`/yards/${yard.id}/edit`);
+  // The menu of the editor replaces the one shown while the yard loads.
+  await expect(page.getByTestId('vertex-0')).toBeVisible();
+  await button(page, 'Обліковий запис').click();
+  await button(page, 'Пошук двору').click();
+  const listed = page.getByRole('checkbox', { name: tr('Показувати двір у пошуку') });
+  await expect(page.getByRole('checkbox', { name: tr('Показувати в пошуку адресу') })).toBeDisabled();
+  await listed.check();
+  await button(page, 'Зберегти').last().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const context = await browser.newContext({
+    baseURL: baseURL!,
+    viewport,
+    locale: locale!,
+    isMobile,
+    hasTouch,
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    const guest = await context.newPage();
+    const id = crypto.randomUUID().slice(0, 8);
+    await guest.goto('/register');
+    await fillRegistration(guest, 'Гість ' + id, `guest-${id}@example.test`, 'fictional-guest-password');
+    await button(guest, 'Створити обліковий запис').click();
+    await expect(guest).toHaveURL('/yards');
+    await guest.getByRole('link', { name: tr('Знайти двір') }).click();
+    await field(guest, 'Назва двору').fill(name);
+    await button(guest, 'Шукати').click();
+    await button(guest, 'Попроситися').click();
+    await expect(guest.getByText(tr('Запит чекає на рішення'))).toBeVisible();
+
+    await page.goto('/yards/' + yard.id);
+    await page.getByRole('button', { name: new RegExp('(Запити на приєднання|Requests to join): 1') }).click();
+    await page.getByRole('button', { name: new RegExp('^(Прийняти|Accept): Гість ' + id) }).click();
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText(tr('Запитів більше немає.'));
+
+    await button(guest, 'Шукати').click();
+    await guest.getByRole('link', { name: tr('Відкрити двір') }).click();
+    await expect(guest).toHaveURL('/yards/' + yard.id);
+    await expect(guest.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an application administrator sees every yard and deletes one @phone', async ({ page, request }) => {
+  const yard = await createViaApi(request, invented('Двір на видалення'));
+  const name = yard.document.yard.name;
+  await page.goto('/admin/yards');
+  const remove = page.getByRole('button', { name: tr('Видалити') + ': ' + name, exact: true });
+  const more = button(page, 'Показати більше');
+  // Other tests leave yards behind, so the row can be on a later page.
+  await expect(remove.or(more).first()).toBeVisible();
+  while (!(await remove.isVisible())) await more.click();
+  await expect(page.getByRole('link', { name: tr('Редагувати') + ': ' + name, exact: true })).toBeVisible();
+  await remove.click();
+  await button(page, 'Видалити назавжди').click();
+  await expect(page.getByRole('status').filter({ hasText: name })).toBeVisible();
+  await expect(remove).toHaveCount(0);
+  expect((await request.get('/api/yards/' + yard.id)).status()).toBe(404);
+});
+
+test('an application administrator renames and deletes an account @phone', async ({ page, browser, baseURL }) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: [], origins: [] } });
+  const joined = await context.request.post('/api/auth/register', {
+    headers: { Origin: new URL(baseURL!).origin },
+    data: { name: 'Зайвий ' + id, email: `extra-${id}@example.test`, password: 'fictional-extra-password' },
+  });
+  expect(joined.status()).toBe(201);
+  await context.close();
+
+  await page.goto('/admin/users');
+  const button_ = (action: 'Редагувати' | 'Видалити', name: string) =>
+    page.getByRole('button', {
+      name: new RegExp(`^(${action === 'Редагувати' ? 'Редагувати|Edit' : 'Видалити|Delete'}): ${name}$`),
+    });
+  // Accounts are ordered by ID, so the new one can be on any page.
+  const find = async (name: string) => {
+    const more = button(page, 'Показати більше');
+    await expect(button_('Видалити', name).or(more).first()).toBeVisible();
+    while (!(await button_('Видалити', name).isVisible())) await more.click();
+  };
+  await find('Зайвий ' + id);
+  await button_('Редагувати', 'Зайвий ' + id).click();
+  await field(page, 'Ім’я').fill('Новий ' + id);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: tr('Зберегти'), exact: true })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Новий ' + id })).toBeVisible();
+  await find('Новий ' + id);
+  await button_('Видалити', 'Новий ' + id).click();
+  await button(page, 'Видалити назавжди').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(button_('Видалити', 'Новий ' + id)).toHaveCount(0);
+});
+
 test.describe('public pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -203,10 +314,13 @@ test.describe('public pages', () => {
       await plan.click();
       await expect(review).toHaveURL('/yards/' + yardId);
       await expect(
-        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна дивитися й пересувати авто.')),
+        review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна редагувати двір і пересувати авто.')),
       ).toBeVisible();
       await expect(button(review, 'Поставити вручну')).toBeHidden();
-      await expect(review.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
+      // The plan of a yard of others is open to change.
+      await review.getByRole('link', { name: tr('Редагувати план') }).click();
+      await expect(review.getByTestId('vertex-0')).toBeVisible();
+      await expect(button(review, 'Проїзди')).toBeVisible();
 
       await review.goto('/admin/requests');
       await find();

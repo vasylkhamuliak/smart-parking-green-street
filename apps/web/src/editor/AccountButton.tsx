@@ -1,7 +1,7 @@
 'use client';
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, House, LogOut, Map, Settings } from 'lucide-react';
+import { ChevronDown, House, LogOut, Map, Search, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Account } from '@spgs/shared';
 import { Avatar } from './Avatar';
@@ -12,6 +12,7 @@ export function AccountButton({ account }: { account: Account }) {
   const t = useTranslations('access');
   const home = useTranslations('home');
   const yards = useTranslations('yards');
+  const find = useTranslations('find');
   const menu = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | null>(null);
@@ -46,6 +47,10 @@ export function AccountButton({ account }: { account: Account }) {
         <Link href="/yards">
           <Map />
           {yards('title')}
+        </Link>
+        <Link href="/yards/find">
+          <Search />
+          {find('title')}
         </Link>
         {account.appAdmin && (
           <Link href="/admin">

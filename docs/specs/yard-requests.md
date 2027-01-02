@@ -1,6 +1,6 @@
 # Yard requests: creating and joining
 
-Status: agreed
+Status: agreed, point 10 replaced by [all yards in administration](admin-yards.md)
 Date: 2027-01-01
 
 ## Problem
@@ -49,7 +49,14 @@ Existing yards become `APPROVED`.
 | `GET /admin/yards`, `PUT /admin/yards/:id` | Application administrator |
 | `PUT /yards/:id/place` | Yard administrator |
 | `POST /yards/:id/review` (send a rejected yard again) | Yard administrator |
+| `GET`, `PUT /yards/:id/search` (shown in search, address shown) | Yard administrator |
 
+- A search result also says where the asking account stands with that yard: member, waiting, rejected or nothing.
+- Whoever decides a join request sees the name and the email of the person who asks.
+- A decision names the time of the request it was made on, so a late one cannot decide a newer request. Joining by
+  invitation closes a waiting request.
+- Only an approved yard can be turned on for the search, and only a yard in the search takes join requests.
+- The map of a yard tells its administrator and an application administrator that requests wait.
 - The search reveals that a yard exists. It is paged and rate limited, and asks for at least two characters.
 - Reading any yard by an application administrator replaces the earlier rule that administration gives no access to
   other people's yards. It changes the threat model and roadmap stage 03.6.
@@ -64,10 +71,10 @@ Two pull requests: first creating, review, address and point; then the search an
 
 ## Acceptance
 
-- [ ] API tests: review states and limits, join requests, two-yard isolation, read-only access of the application
+- [x] API tests: review states and limits, join requests, two-yard isolation, read-only access of the application
       administrator, hidden address, refused decisions, migration of existing yards
-- [ ] Browser tests: create and review a yard, ask to join and approve, both languages and themes, phone width
-- [ ] `make check`, `make test-api` and `make test-e2e` pass
+- [x] Browser tests: create and review a yard, ask to join and approve, both languages and themes, phone width
+- [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
 

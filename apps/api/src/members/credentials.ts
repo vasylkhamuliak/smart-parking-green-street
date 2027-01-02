@@ -34,14 +34,30 @@ export function readCredentials(body: unknown) {
   return credentials(username, password);
 }
 
-export function readRegistration(body: unknown) {
-  const fields = exactBody(body, ['name', 'email', 'password']);
-  const name = typeof fields.name === 'string' ? fields.name.trim() : '';
+function readName(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
   // \p{C} refuses control and direction characters, which could disguise a name in the request list.
   if (!name || name.length > 60 || /\p{C}/u.test(name)) throw invalid('Invalid name');
-  const email = typeof fields.email === 'string' ? fields.email.trim().toLowerCase() : '';
+  return name;
+}
+
+function readEmail(value: unknown): string {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (!isEmail(email)) throw invalid('Invalid email');
+  return email;
+}
+
+export function readRegistration(body: unknown) {
+  const fields = exactBody(body, ['name', 'email', 'password']);
+  const name = readName(fields.name);
+  const email = readEmail(fields.email);
   return { name, email, username: email, password: readPassword(fields.password) };
+}
+
+/** What an application administrator changes in an account. A null email stays as it is. */
+export function readAccountChange(body: unknown) {
+  const { name, email } = exactBody(body, ['name', 'email']);
+  return { name: readName(name), email: email === null ? null : readEmail(email) };
 }
 
 export async function hashPassword(password: string): Promise<string> {

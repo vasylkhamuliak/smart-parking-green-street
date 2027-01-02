@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Inbox, LayoutGrid, Users } from 'lucide-react';
+import { Inbox, LayoutGrid, Map, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AdminSummary } from '@spgs/shared';
 import { useAccount } from './access-client';
@@ -10,6 +10,7 @@ import { PublicHeader } from './PublicHeader';
 const sections = [
   { id: 'overview', href: '/admin', icon: LayoutGrid },
   { id: 'requests', href: '/admin/requests', icon: Inbox },
+  { id: 'yards', href: '/admin/yards', icon: Map },
   { id: 'users', href: '/admin/users', icon: Users },
 ] as const;
 

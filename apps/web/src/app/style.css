@@ -2224,7 +2224,14 @@ dialog summary {
   stroke-width: 0.2;
   stroke-dasharray: none;
 }
-.bay.free circle {
+.bay text {
+  fill: var(--muted);
+  font-size: 1.2px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.bay.free text {
   fill: var(--free);
 }
 .parked .body,
@@ -3184,4 +3191,35 @@ label.file input {
 }
 label.file:focus-within {
   outline: 2px solid var(--accent);
+}
+
+/* The search for a yard, and the requests to join one. */
+.find {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.find .field {
+  flex: 1;
+  min-width: 180px;
+  max-width: 420px;
+}
+.requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.requests li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.requests .person {
+  flex-basis: 100%;
 }
