@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { AdminSummary, AdminUserPage, ReviewState, YardReview, YardReviewPage } from '@spgs/shared';
+import type { Account, AdminSummary, AdminUserPage, ReviewState, YardReview, YardReviewPage } from '@spgs/shared';
+import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
 import { exactBody, invalid, readReviewPage, readUserPage } from '../envelope.ts';
-import { notFound } from '../errors.ts';
+import { RequestError, notFound } from '../errors.ts';
 import { accountColumns, toAccount } from '../members/accounts.ts';
+import { readAccountChange } from '../members/credentials.ts';
+import { forbidden } from '../sessions/sessions.ts';
 import { placeColumns, toPlace } from '../review.ts';
 
 const columns = {
@@ -91,6 +94,57 @@ export class Admin {
       await tx.parkingSession.deleteMany({ where: { yardId: id } });
       const { count } = await tx.yard.deleteMany({ where: { id } });
       if (!count) throw notFound();
+    });
+  }
+
+  /** Another application administrator is left alone: the role is given and taken by the operator. */
+  async changeUser(adminId: string, id: string, body: unknown): Promise<Account> {
+    const { name, email } = readAccountChange(body);
+    try {
+      return await this.database.client.$transaction(async (tx) => {
+        const user = await tx.user.findUnique({
+          where: { id },
+          select: { username: true, email: true, isAdmin: true },
+        });
+        if (!user) throw notFound();
+        if (user.isAdmin && id !== adminId) throw forbidden();
+        // A registered account signs in by its email, so the two change together.
+        const signsInByEmail = user.username === user.email;
+        const changed = await tx.user.update({
+          where: { id },
+          data: { name, ...(email && { email, ...(signsInByEmail && { username: email }) }) },
+          select: accountColumns,
+        });
+        return toAccount(changed);
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new RequestError(409, 'account_conflict', 'Account already exists');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Removes the account with its cars. Their marks end and stay in the history without the car, and the database
+   * takes the name of the reporter off everything else.
+   */
+  async removeUser(id: string): Promise<void> {
+    await this.database.client.$transaction(async (tx) => {
+      // The lock of a change of marks, for the yards where this account has cars.
+      await tx.$queryRaw`
+        SELECT id FROM yards WHERE id IN (SELECT yard_id FROM cars WHERE owner_id = ${id}::uuid) ORDER BY id FOR UPDATE`;
+      const user = await tx.user.findUnique({
+        where: { id },
+        select: { isAdmin: true, cars: { select: { id: true } } },
+      });
+      if (!user) throw notFound();
+      if (user.isAdmin) throw forbidden();
+      const carId = { in: user.cars.map((car) => car.id) };
+      await tx.parkingSession.updateMany({ where: { carId, endedAt: null }, data: { endedAt: new Date() } });
+      await tx.parkingSession.updateMany({ where: { carId }, data: { carId: null } });
+      await tx.car.deleteMany({ where: { ownerId: id } });
+      await tx.user.delete({ where: { id } });
     });
   }
 

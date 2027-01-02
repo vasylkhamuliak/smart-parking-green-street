@@ -357,7 +357,13 @@
     "deleteTitle": "Delete the yard “{name}”?",
     "deleteWarning": "The plan, cars, marks and their history, members, invitations and requests go with the yard. Accounts stay. This cannot be undone.",
     "deleteForever": "Delete for good",
-    "deleted": "“{name}”: deleted."
+    "deleted": "“{name}”: deleted.",
+    "save": "Save",
+    "editUserTitle": "Edit: {name}",
+    "userSaved": "“{name}”: saved.",
+    "userDeleted": "“{name}”: deleted.",
+    "deleteUserTitle": "Delete the account “{name}”?",
+    "deleteUserWarning": "The sign-in, phone, cars, memberships and requests go. Marks of those cars end. A yard where this person was the administrator stays without one. This cannot be undone."
   },
   "parking": {
     "title": "Parking",

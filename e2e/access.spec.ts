@@ -151,6 +151,42 @@ test('an application administrator sees every yard and deletes one @phone', asyn
   expect((await request.get('/api/yards/' + yard.id)).status()).toBe(404);
 });
 
+test('an application administrator renames and deletes an account @phone', async ({ page, browser, baseURL }) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: [], origins: [] } });
+  const joined = await context.request.post('/api/auth/register', {
+    headers: { Origin: new URL(baseURL!).origin },
+    data: { name: 'Зайвий ' + id, email: `extra-${id}@example.test`, password: 'fictional-extra-password' },
+  });
+  expect(joined.status()).toBe(201);
+  await context.close();
+
+  await page.goto('/admin/users');
+  const button_ = (action: 'Редагувати' | 'Видалити', name: string) =>
+    page.getByRole('button', {
+      name: new RegExp(`^(${action === 'Редагувати' ? 'Редагувати|Edit' : 'Видалити|Delete'}): ${name}$`),
+    });
+  // Accounts are ordered by ID, so the new one can be on any page.
+  const find = async (name: string) => {
+    const more = button(page, 'Показати більше');
+    await expect(button_('Видалити', name).or(more).first()).toBeVisible();
+    while (!(await button_('Видалити', name).isVisible())) await more.click();
+  };
+  await find('Зайвий ' + id);
+  await button_('Редагувати', 'Зайвий ' + id).click();
+  await field(page, 'Ім’я').fill('Новий ' + id);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: tr('Зберегти'), exact: true })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Новий ' + id })).toBeVisible();
+  await find('Новий ' + id);
+  await button_('Видалити', 'Новий ' + id).click();
+  await button(page, 'Видалити назавжди').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(button_('Видалити', 'Новий ' + id)).toHaveCount(0);
+});
+
 test.describe('public pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

@@ -157,7 +157,8 @@ seeded data.
 Anyone who reaches the local application can register at `/register` with a name, an email and a password.
 The email is not verified. Any account can create a yard, with an optional
 address and location. It waits until an application administrator approves it; that administrator has the
-rights of a yard administrator in every yard, and can delete a yard under **Yards** in the administration. A yard administrator opens **Account** in an approved yard to create a one-time invitation link
+rights of a yard administrator in every yard, and can delete a yard under **Yards** in the administration. Under **Users** it changes a name or email and deletes
+an account. A yard administrator opens **Account** in an approved yard to create a one-time invitation link
 and shares it privately within 24 hours.
 The administrator can also turn on the search by name in **Account**. A signed-in person finds the yard at
 `/yards/find` and asks to join; the request appears on the map for the yard and application administrators.

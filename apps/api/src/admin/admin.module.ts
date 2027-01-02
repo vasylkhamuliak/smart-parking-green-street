@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Module, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { AdminSummary, AdminUserPage, YardReview, YardReviewPage } from '@spgs/shared';
+import type { Account, AdminSummary, AdminUserPage, YardReview, YardReviewPage } from '@spgs/shared';
 import { DatabaseModule } from '../database.ts';
 import { readId } from '../envelope.ts';
 import { AppAdminGuard, SessionGuard, SessionsModule, type AuthenticatedRequest } from '../sessions/sessions.ts';
@@ -29,6 +29,17 @@ export class AdminController {
   @HttpCode(204)
   remove(@Param('id') id: string): Promise<void> {
     return this.admin.remove(readId(id));
+  }
+
+  @Put('users/:id')
+  changeUser(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<Account> {
+    return this.admin.changeUser(request.account.id, readId(id), body);
+  }
+
+  @Delete('users/:id')
+  @HttpCode(204)
+  removeUser(@Param('id') id: string): Promise<void> {
+    return this.admin.removeUser(readId(id));
   }
 
   @Put('yards/:id')

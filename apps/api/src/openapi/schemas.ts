@@ -202,6 +202,7 @@ export const schemas = {
   }),
   AdminSummary: shape({ pending: integer, approved: integer, rejected: integer, accounts: integer }),
   AdminUserPage: shape({ items: array(ref('Account')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
+  AccountChange: shape({ name: text, email: orNull(text) }),
   Decision: shape({ status: oneOf('APPROVED', 'REJECTED') }),
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
   Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),

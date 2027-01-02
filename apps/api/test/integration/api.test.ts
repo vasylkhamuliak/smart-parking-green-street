@@ -1134,6 +1134,55 @@ describe('accounts and the review of yards', () => {
     assert.equal((await send('GET', '/admin/yards?status=NONE', undefined, appAdminCookie)).status, 400);
   });
 
+  test('an application administrator changes and deletes an account, and nobody else does', async () => {
+    const owner = await register('fictional-landlord');
+    const renamed = await register('fictional-renamed');
+    const user = (id: string) => '/admin/users/' + id;
+    const change = (id: string, body: unknown, who = appAdminCookie) => send('PUT', user(id), body, who);
+    const remove = (id: string, who = appAdminCookie) => send('DELETE', user(id), undefined, who);
+    const id = renamed.account.id;
+    const next = { name: 'New Name', email: 'Fictional-Moved@example.test' };
+    assert.equal((await change(id, next, '')).status, 401);
+    assert.equal((await change(id, next, owner.cookie)).status, 403);
+    assert.equal((await remove(id, owner.cookie)).status, 403);
+    for (const wrong of [{ name: '', email: null }, { name: 'x', email: 'no' }, { name: 'x' }]) {
+      assert.equal((await change(id, wrong)).status, 400, JSON.stringify(wrong));
+    }
+    const taken = await change(id, { name: 'x', email: emailOf('fictional-landlord') });
+    assert.equal(taken.status, 409);
+    assert.equal(await code(taken), 'account_conflict');
+    const changed = await change(id, next);
+    assert.partialDeepStrictEqual(await changed.json(), { name: 'New Name', username: 'fictional-moved@example.test' });
+    const signIn = await send('POST', '/auth/sign-in', { username: 'fictional-moved@example.test', password }, '');
+    assert.equal(signIn.status, 200);
+    assert.equal((await change(id, { name: 'Same Email', email: null })).status, 200);
+    assert.equal((await change(MISSING, next)).status, 404);
+    assert.equal((await remove(MISSING)).status, 404);
+
+    const { rows } = await db.query('SELECT id FROM users WHERE username = $1', [appAdmin.username]);
+    assert.equal((await remove(rows[0].id)).status, 403);
+
+    const response = await send('POST', '/yards', { document: fixture('demo') }, owner.cookie);
+    const yard = (await response.json()) as StoredYard;
+    assert.equal((await decide(yard.id, 'APPROVED')).status, 200);
+    const path = `/yards/${yard.id}`;
+    const added = await send('POST', path + '/cars', { label: 'Fictional', size: 'small' }, owner.cookie);
+    const [car] = ((await added.json()) as ParkingState).cars;
+    const at = { id: randomUUID(), carId: car!.id, x: 4.25, y: 3, headingDeg: 180 };
+    assert.equal((await send('POST', path + '/parking', at, owner.cookie)).status, 200);
+    assert.equal((await remove(owner.account.id)).status, 204);
+    assert.equal((await send('GET', path, undefined, owner.cookie)).status, 401);
+    const left = await send('GET', path + '/parking', undefined, appAdminCookie);
+    assert.deepEqual(((await left.json()) as ParkingState).marks, []);
+    const history = await db.query(
+      'SELECT car_id, reported_by_id, ended_at IS NOT NULL AS ended FROM parking_sessions WHERE yard_id = $1',
+      [yard.id],
+    );
+    assert.deepEqual(history.rows, [{ car_id: null, reported_by_id: null, ended: true }]);
+    const cars = await db.query('SELECT count(*)::int AS n FROM cars WHERE yard_id = $1', [yard.id]);
+    assert.equal(cars.rows[0].n, 0);
+  });
+
   test('the summary counts yards, and the list of users names accounts', async () => {
     const { cookie } = await register('fictional-counted');
     await made(cookie);

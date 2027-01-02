@@ -46,6 +46,18 @@ const operations = {
       summary: 'Delete a yard with everything in it, as an application administrator',
       errors: [400, 403, 404],
     },
+    changeUser: {
+      auth: true,
+      body: 'AccountChange',
+      response: 'Account',
+      summary: 'Change the name and email of an account, as an application administrator',
+      errors: [403, 404, 409],
+    },
+    removeUser: {
+      auth: true,
+      summary: 'Delete an account with its cars, as an application administrator',
+      errors: [400, 403, 404],
+    },
     decide: {
       auth: true,
       body: 'Decision',
