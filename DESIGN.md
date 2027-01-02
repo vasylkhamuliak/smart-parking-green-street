@@ -21,6 +21,7 @@ selection, because a black outline would not stand out among black lines.
 | `--soft` | `#eff1f2` | `#1c222c` | Field background, selected tab |
 | `--hover` | `#e6e9eb` | `#252c37` | Button under the pointer |
 | `--rule` | `#dcdfe2` | `#2b323d` | Hairlines and borders |
+| `--edge` | `#858c94` | `#6f7987` | Outline of a button, at least 3:1 on the surface |
 | `--ink` | `#15181c` | `#f3f0ea` | Main text, at least 9:1 on every surface above |
 | `--muted` | `#565d65` | `#a9b0ba` | Secondary text, at least 4.5:1 on every surface above |
 | `--accent` | `#15181c` | `#f3f0ea` | Main action, selection, focus. At least 4.5:1 on a surface |
@@ -136,12 +137,11 @@ Golos for text and Noto Serif Display (regular weight) for headings and the bran
 | 56 px, 400 display | Free count of the own yard in the cabinet |
 | 28 px, 400 display | Mobile administration and statistics titles |
 | 28 px, 700 text | Free count on the phone |
-| 23 px, 400 display | Sheet titles and headings inside an administration record |
+| 23 px, 400 display | Dialog and sheet titles and headings inside an administration record |
 | 18 px, 500 text | A new password |
 | 16 px, 500 text | Yard links, list names, phone heading and car choices |
 | 15 px | Facts of a record |
 | 23 px, 600 | Heading of the start screen |
-| 18 px, 620 | Dialog heading |
 | 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
 | 15 px, 600 | Yard name |
 | 14 px | Body text and buttons |
@@ -207,10 +207,15 @@ At 860 px and below the record is a page of its own over the list, with Back abo
 - On a phone the plan stands first, and a decision stays at the bottom edge while the record scrolls.
 - The last action is told in a strip above the record, with Undo when it can be taken back. A failure stays by its button.
 
-[Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. A dialog about one record names it in a box with the detail
-that equal names do not share. A dialog with typed text asks before it closes. The page outside an open dialog is dimmed and
-blurred by 6 px. Forms put fields before the filled submit button. Deletion says what goes, and offers Keep first and an
-outlined button in `--error` second.
+[Dialogs](apps/web/src/editor/Dialogs.tsx) are symmetrical. The title stands in the middle. The Close icon ends at the right
+edge of the actions, by the first line of the title, and short text is centered. Labels stay left above fields of full width.
+Actions have equal widths, 48 px height and fill the row, or stand one above another when a label is long. A dialog about one
+record names it on `--soft` with the detail that equal names do not share. A dialog with typed text asks before it closes.
+The page outside an open dialog is dimmed and blurred by 6 px. Deletion says what goes, and offers Keep first and an outlined
+button in `--error` second.
+
+Buttons have a weight of 600. One is filled with the accent, the others have an `--edge` outline, and deletion has an `--error` one.
+On phones the actions of a page fill its width. An empty page is centered. A form of a person puts name and email side by side.
 
 ## Reference screens
 

@@ -30,7 +30,12 @@ export function Dialog({
   useLayoutEffect(() => {
     const el = node.current!;
     el.showModal();
-    (el.querySelector<HTMLElement>('input, textarea') ?? el.querySelector<HTMLElement>('button'))?.focus();
+    // A question starts at its first answer, which changes nothing.
+    const start = ['input, textarea', '.actions > :first-child', 'button'];
+    start
+      .map((selector) => el.querySelector<HTMLElement>(selector))
+      .find(Boolean)
+      ?.focus();
     return () => el.close();
   }, []);
   const leave = () => {
@@ -59,7 +64,7 @@ export function Dialog({
       }}
     >
       <div className="dialog-body">
-        <div className="row">
+        <div className="dialog-head">
           <h2>{title}</h2>
           <button type="button" disabled={locked} onClick={leave} aria-label={t('close')}>
             <X />
@@ -78,7 +83,7 @@ export function Unsaved({ back, discard }: { back: () => void; discard: () => vo
   return (
     <Dialog title={t('title')} close={back}>
       <p>{t('hint')}</p>
-      <div className="actions">
+      <div className="actions stacked">
         <button type="button" className="outline-btn" onClick={back}>
           {t('back')}
         </button>

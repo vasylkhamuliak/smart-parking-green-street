@@ -745,7 +745,7 @@
     "title": "Who sees your phone number",
     "text": "The administrators of your yards and the application administrator now see the phone numbers of members, to call when a car is in the way. They will see yours when you choose “Got it”.",
     "choice": "Neighbours still see it only if you allow it. You can change or remove the number now or at any time.",
-    "change": "Change or remove",
+    "change": "Change number",
     "read": "Got it"
   },
   "manage": {
