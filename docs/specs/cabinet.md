@@ -1,6 +1,6 @@
 # The cabinet of a person and of a yard administrator
 
-Status: in progress
+Status: done
 Date: 2027-01-02
 
 ## Problem
@@ -61,15 +61,15 @@ this change were entered under another promise, so the owner decides how to tell
 
 | Line | How checked | Result | Evidence |
 | --- | --- | --- | --- |
-| 1, 2, 3 | `e2e/cabinet.spec.ts`, API tests | pending | |
-| 4 | `e2e/cabinet.spec.ts` | pending | |
-| 5 | API and browser tests | pending | |
-| 6, 7 | API and browser tests | pending | |
-| 8, 10 | API and browser tests | pending | |
-| 9 | Browser tests | pending | |
-| 11 | Unit and browser tests | pending | |
-| Screens | Images at 390 × 844 light and 1440 × 900 dark | pending | |
-| Independent acceptance | Codex Astra | pending | |
+| 1, 2, 3 | Browser tests on phone and laptop in both languages, API tests | pass | `e2e/cabinet.spec.ts`, `the own cabinet` in `api.test.ts` |
+| 4 | Browser test with a late answer to an earlier search | pass | `e2e/cabinet.spec.ts` |
+| 5 | API tests of the consent, also against a number removed at the same moment, and browser tests | pass | both files |
+| 6, 7 | API tests, also of a password changed at the same moment, and browser tests | pass | both files |
+| 8, 10 | API and browser tests | pass | both files, `e2e/access.spec.ts` |
+| 9 | One test compares the menu on four pages, one leaves an unsaved plan | pass | `e2e/cabinet.spec.ts` |
+| 11 | Unit and browser tests | pass | `make check`, `e2e/` |
+| Screens | Images at 390 × 844 light, 1440 × 900 dark and light, 320 px dark in English, opened and read | pass | Report of the stage |
+| Independent acceptance | `gpt-6.3-astra` on `19eb8dc`: not accepted, 3 high and 5 medium findings. All confirmed and fixed with tests, no second round | fixed | `eb7d805` |
 
 ## Left out
 
@@ -79,6 +79,9 @@ yards: a car belongs to a yard in the data. Appointing an administrator stays wi
 ## Decisions
 
 - A yard administrator sees phone numbers: the owner's decision of 2027-01-02, for the case when a car blocks others.
+- The consent to show a number goes with the number, in every yard, also when the map removes it.
+- Everything outside an open dialog is blurred: the owner's request of 2027-01-02.
+- Cancel in a form closes it at once, as the person chose it. Escape and a tap outside ask about typed text first.
 - A change of the email asks for the password, because the email is the sign-in name.
 
 ## Open questions
