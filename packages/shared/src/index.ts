@@ -123,6 +123,8 @@ export interface Account {
   name: string;
   /** Reviews new yards, and may read any yard without changing it. */
   appAdmin: boolean;
+  /** The person has not read yet that the administrators of a yard see the phone. */
+  phoneNotice?: true;
 }
 
 /** A person as the administrators of a yard see them. */

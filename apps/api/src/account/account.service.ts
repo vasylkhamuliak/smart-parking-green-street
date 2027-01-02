@@ -218,6 +218,10 @@ export class AccountService {
     return { phone };
   }
 
+  async readPhoneNotice(userId: string): Promise<void> {
+    await this.database.client.user.update({ where: { id: userId }, data: { phoneNotice: false } });
+  }
+
   async share(userId: string, yardId: string, body: unknown): Promise<{ share: boolean }> {
     const share = readShare(body);
     await this.database.client.$transaction((tx) => storeConsent(tx, userId, yardId, share));

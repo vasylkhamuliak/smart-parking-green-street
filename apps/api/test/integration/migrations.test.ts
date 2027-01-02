@@ -92,6 +92,25 @@ test('yards from before the review stay approved, and new ones wait', async () =
   await latest(db);
 });
 
+test('only the owner of a number saved earlier has a notice to read', async () => {
+  await rollback(db, true);
+  for (const name of (await status(db)).pending.filter((name) => name < '2027_01_02_200000'))
+    await db.migrate.up({ name });
+  const user = (n: number, phone: string | null) => ({
+    id: '00000000-0000-4000-8000-00000000002' + n,
+    username: 'fictional-' + n,
+    password_hash: '',
+    phone,
+  });
+  await db('users').insert([user(1, '+38 000 000 00 01'), user(2, null)]);
+  await latest(db);
+  await db('users').insert(user(3, '+38 000 000 00 03'));
+  assert.deepEqual(await db('users').orderBy('id').pluck('phone_notice'), [true, false, false]);
+  // One batch for the next test, as it was found.
+  await db.raw('DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA migrations CASCADE');
+  await latest(db);
+});
+
 test('a database that Prisma migrated keeps its tables and data', async () => {
   await prismaHistory(PRISMA);
   await db('users').insert({ id: '00000000-0000-4000-8000-000000000001', username: 'kept', password_hash: '' });

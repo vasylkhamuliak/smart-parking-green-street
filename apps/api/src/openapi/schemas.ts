@@ -181,12 +181,10 @@ export const schemas = {
     email: { ...text, format: 'email', maxLength: 254 },
     password,
   }),
-  Account: shape({
-    id: uuid,
-    username: text,
-    name: text,
-    appAdmin: { type: 'boolean' },
-  }),
+  Account: shape(
+    { id: uuid, username: text, name: text, appAdmin: { type: 'boolean' }, phoneNotice: { const: true } },
+    ['phoneNotice'],
+  ),
   Person: shape(person),
   AdminYard: shape({
     id: uuid,

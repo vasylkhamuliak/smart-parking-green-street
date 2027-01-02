@@ -7,7 +7,8 @@ type Tx = Prisma.TransactionClient;
 
 /** Without a number nothing is left to show, so a later one is not shown by an old consent of any yard. */
 export async function storePhone(tx: Tx, userId: string, phone: string | null): Promise<void> {
-  await tx.user.update({ where: { id: userId }, data: { phone } });
+  // The form says who sees the number, so whoever saves it needs no notice any more.
+  await tx.user.update({ where: { id: userId }, data: { phone, phoneNotice: false } });
   if (!phone) await tx.membership.updateMany({ where: { userId }, data: { sharePhone: false } });
 }
 

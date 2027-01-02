@@ -406,6 +406,41 @@ test('an administrator sees the phones of members and removes a resident @phone'
   for (const { context } of [owner, resident, waiting]) await context.close();
 });
 
+test('the notice about the phone is read once, or leads to the phone @phone', async ({ browser, baseURL, request }) => {
+  const yard = await createViaApi(request, spaceYard());
+  const resident = await person(browser, baseURL!);
+  await join(request, yard.id, resident);
+  const page = await resident.context.newPage();
+  let unread = true;
+  const { account } = (await (await resident.context.request.get('/api/auth/account')).json()) as { account: object };
+  await page.route('**/api/auth/account', (route) =>
+    route.fulfill({ json: { account: { ...account, ...(unread && { phoneNotice: true }) } } }),
+  );
+  await page.route('**/api/account/phone-notice', async (route) => {
+    const response = await route.fetch();
+    unread = response.status() !== 204;
+    await route.fulfill({ response });
+  });
+  const dialog = page.getByRole('dialog', { name: tr('Хто бачить ваш телефон') });
+  await page.goto('/yards/' + yard.id);
+  await expect(dialog).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await button(page, 'Зрозуміло').click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => unread).toBe(false);
+  await page.reload();
+  await expect(button(page, 'Обліковий запис')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+
+  unread = true;
+  await page.reload();
+  await link(page, 'Змінити або прибрати').click();
+  await expect(page).toHaveURL('/cars');
+  await expect.poll(() => unread).toBe(false);
+  await expect(dialog).toHaveCount(0);
+  await resident.context.close();
+});
+
 test('the account menu is the same on the map, in the editor and in the cabinet @phone', async ({
   browser,
   baseURL,

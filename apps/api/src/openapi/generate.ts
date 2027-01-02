@@ -49,6 +49,7 @@ const operations = {
     cancel: { auth: true, summary: 'Cancel a waiting request to join', errors: [400, 403, 404] },
     cars: { auth: true, response: 'OwnCars', summary: 'Read the own cars by yard, and the phone' },
     changePhone: { auth: true, body: 'Phone', response: 'Phone', summary: 'Change or clear the own phone' },
+    readPhoneNotice: { auth: true, body: 'Empty', summary: 'Confirm that the notice about the phone was read' },
     profile: { auth: true, response: 'Profile', summary: 'Read the own profile' },
     changeProfile: {
       auth: true,

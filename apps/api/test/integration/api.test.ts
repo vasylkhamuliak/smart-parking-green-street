@@ -22,6 +22,7 @@ import type {
   OwnYards,
   ParkingState,
   StoredYard,
+  YardMembers,
   YardPage,
   AdminYardPage,
 } from '@spgs/shared';
@@ -1701,6 +1702,41 @@ describe('accounts and the review of yards', () => {
       assert.equal(late.status, 400);
       await phone('+38 000 000 00 03');
       assert.deepEqual(await shared(), [false, false]);
+    });
+
+    test('a number saved earlier waits for its owner to read who sees it', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      const petro = await resident(yard.id, 'fictional-petro');
+      const earlier = () =>
+        db.query("UPDATE users SET phone = '+38 000 000 00 01', phone_notice = true WHERE id = $1", [petro.account.id]);
+      const notice = async (cookie = petro.cookie) => {
+        const answer = await send('GET', '/auth/account', undefined, cookie);
+        return ((await answer.json()) as { account: Account }).account.phoneNotice;
+      };
+      const seen = async () => {
+        const listed = await send('GET', `/yards/${yard.id}/members`, undefined, olha.cookie);
+        const { items } = (await listed.json()) as YardMembers;
+        return items.find(({ id }) => id === petro.account.id)!.phone;
+      };
+      const read = (cookie: string, body: object = {}) => send('DELETE', '/account/phone-notice', body, cookie);
+      await earlier();
+      assert.equal(await notice(), true);
+      assert.equal(await seen(), null);
+      // Nobody reads it for another person.
+      assert.equal((await read('')).status, 401);
+      assert.equal((await read(petro.cookie, { userId: olha.account.id })).status, 400);
+      assert.equal((await read(olha.cookie)).status, 204);
+      assert.equal(await seen(), null);
+      assert.equal((await read(petro.cookie)).status, 204);
+      assert.equal(await notice(), undefined);
+      assert.equal(await seen(), '+38 000 000 00 01');
+
+      // The form of the phone says the same, so saving there is enough.
+      await earlier();
+      assert.equal((await send('PUT', '/account/phone', { phone: '+38 000 000 00 02' }, petro.cookie)).status, 200);
+      assert.equal(await notice(), undefined);
+      assert.equal(await seen(), '+38 000 000 00 02');
     });
 
     test('a new email asks for the password, and becomes the sign-in name', async () => {

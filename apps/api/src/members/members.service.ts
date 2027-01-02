@@ -65,10 +65,13 @@ export class Members {
   async list(yardId: string): Promise<YardMembers> {
     const rows = await this.database.client.membership.findMany({
       where: { yardId },
-      select: { role: true, user: { select: { ...personColumns, phone: true } } },
+      select: { role: true, user: { select: { ...personColumns, phone: true, phoneNotice: true } } },
       orderBy: [{ role: 'asc' }, { user: { name: 'asc' } }, { userId: 'asc' }],
     });
-    return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role, phone: user.phone })) };
+    // A number saved under another promise waits until its owner has read the new one.
+    const phoneOf = ({ phone, phoneNotice }: { phone: string | null; phoneNotice: boolean }) =>
+      phoneNotice ? null : phone;
+    return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role, phone: phoneOf(user) })) };
   }
 
   /** Takes a resident out of the yard. Another administrator is taken away by the application administrator. */

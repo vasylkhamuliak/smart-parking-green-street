@@ -741,6 +741,13 @@
     "keepAccount": "Keep",
     "deleteNow": "Delete for good"
   },
+  "phoneNotice": {
+    "title": "Who sees your phone number",
+    "text": "The yard administrator now sees the phone numbers of all members, to call when a car is in the way. Your number becomes visible to them after this message.",
+    "choice": "Neighbours still see it only if you allow it. You can change or remove the number at any time.",
+    "change": "Change or remove",
+    "read": "Got it"
+  },
   "manage": {
     "sections": "Yard management sections",
     "section": {

@@ -71,7 +71,7 @@ const userColumns = {
 type UserRow = Prisma.UserGetPayload<{ select: typeof userColumns }>;
 
 const toAdminUser = (row: UserRow): AdminUser => ({
-  ...toAccount(row),
+  ...toAccount({ ...row, phoneNotice: false }),
   email: row.email,
   cars: row._count.cars,
   yards: row.memberships.map(({ role, yard: { members, ...yard } }) => ({

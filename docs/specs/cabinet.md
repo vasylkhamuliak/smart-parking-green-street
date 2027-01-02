@@ -54,8 +54,8 @@ No migration. Everything under `/account` belongs to the signed-in account and t
 | `GET /yards/:id/members` now with `phone`, `DELETE /yards/:id/members/:userId` | Administrators of the yard |
 
 Ten password checks a minute for an account, then 429. An application administrator does not delete the own account here.
-The phone is shown to the administrators of every yard of the person, and the field says so. Numbers saved before
-this change were entered under another promise, so the owner decides how to tell those people.
+The phone is shown to the administrators of every yard of the person, and the field says so. A number saved before
+this change is hidden from them until its owner has read a [notice](contacts.md).
 
 ## Acceptance table
 
@@ -86,4 +86,4 @@ yards: a car belongs to a yard in the data. Appointing an administrator stays wi
 
 ## Open questions
 
-How to tell people whose number was saved earlier. Asked in the report of this stage.
+None. People whose number was saved earlier are told by a notice, see [contacts](contacts.md).

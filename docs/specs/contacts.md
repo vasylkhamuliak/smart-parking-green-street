@@ -24,6 +24,9 @@ plate and a phone number.
    where the own phone and switch are changed too. Forms stay closed until asked for.
 7. The details of a car show its space, when it was confirmed, and what neighbours see of its phone. For another
    person's car without a shared number they say that the owner did not share it.
+8. A person whose number was saved before administrators could see it gets one dialog on the next visit, on any page: who
+   sees the number, "Got it", and a link to change or remove it. Closing it in any way counts as read. Until then the
+   administrators do not see the number. A failed save brings the dialog back on the next visit.
 
 ## Data and access
 
@@ -35,12 +38,16 @@ A person reads and writes only their own phone, switch and cars. The server deci
 response. Plates and numbers are never written to logs, statistics or fixtures with real values. The threat model must
 name both new fields.
 
+`users.phone_notice` is true for the numbers that existed when its migration ran, and becomes false when the notice is read
+(`DELETE /account/phone-notice`) or the phone is saved again. `GET /auth/account` carries `phoneNotice` only while it is true.
+
 ## Acceptance
 
 - [x] Plate and phone rules, and refusal of wrong values (API tests)
 - [x] Another member gets the number only with the switch on and a fresh mark; other yards never (API tests)
 - [x] Add, show, hide and call on a phone and a desktop, both themes (browser tests)
 - [x] Rename and resize by the owner only (API test); edit from the card and from the list (browser tests)
+- [x] The notice is shown once, and hides the number from administrators until read (API, migration and browser tests)
 - [x] `make check`, `make test-api` and `make test-e2e` pass
 
 ## Out of scope
