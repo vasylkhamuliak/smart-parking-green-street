@@ -4,11 +4,13 @@ import type { ParkingMark, ParkingState, YardRole } from '@spgs/shared';
 import {
   CAR_SIZES,
   MEMBER_CARS,
-  MEMBER_MARKS,
+  YARD_MARKS,
+  atOwnLimit,
   displacedMarks,
   carsOverlap,
   fitsYard,
   isFresh,
+  marksToClose,
   spaceUnder,
   vehicleFootprint,
   type Yard,
@@ -19,9 +21,6 @@ import { invalid, readCar, readMove, readContact, readPark, readCarChange } from
 import { RequestError, notFound } from '../errors.ts';
 import { storeConsent, storePhone } from '../members/phone.ts';
 import { forbidden } from '../sessions/sessions.ts';
-
-/** Fresh marks one member can hold, active marks of one yard and cars of one member. */
-const YARD_MARKS = 200;
 
 export interface Caller {
   userId: string;
@@ -36,6 +35,8 @@ const limitReached = (message: string) => new RequestError(429, 'limit_reached',
 type Tx = Prisma.TransactionClient;
 
 const movesCars = ({ role, appAdmin }: Caller) => role === 'ADMIN' || appAdmin;
+/** The role of the guard is already ADMIN for an application administrator. */
+const manages = ({ role }: Caller) => role === 'ADMIN';
 
 const activeMarks = (tx: Tx, yardId: string) =>
   tx.parkingSession.findMany({
@@ -75,6 +76,17 @@ export function judge(row: Row, yard: Yard, now: number) {
   const fresh = isFresh(row.confirmedAt.getTime(), now) && fitsYard(yard, shape);
   return { size, center, headingDeg, shape, fresh };
 }
+
+/** A standing mark with what the rules of placing and of the limits ask about it. */
+const standing = (row: Row, yard: Yard, now: number) => ({
+  ...judge(row, yard, now),
+  id: row.id,
+  reportedById: row.reportedById,
+  confirmedAt: row.confirmedAt.getTime(),
+});
+
+const ownFresh = (marks: ReturnType<typeof standing>[], userId: string) =>
+  marks.filter((mark) => mark.fresh && mark.reportedById === userId).length;
 
 async function currentYard(tx: Tx, yardId: string) {
   const row = await tx.layoutVersion.findFirst({ where: { yardId }, orderBy: { revision: 'desc' } });
@@ -168,15 +180,14 @@ export class Parking {
         const rows = await activeMarks(tx, yardId);
         // A car stands in one place, so its earlier mark moves here.
         const ended = rows.filter((row) => carId && row.carId === carId).map((row) => row.id);
-        const others = rows
-          .filter((row) => !ended.includes(row.id))
-          .map((row) => ({ ...judge(row, yard, now), id: row.id, reportedById: row.reportedById }));
+        const others = rows.filter((row) => !ended.includes(row.id)).map((row) => standing(row, yard, now));
         const displaced = displacedMarks(shape, others);
         if (!displaced) throw new RequestError(409, 'space_taken', 'Another car is marked here');
         ended.push(...displaced);
-        const fresh = others.filter((other) => other.fresh && other.reportedById === userId).length;
-        if (fresh >= MEMBER_MARKS) throw limitReached('Too many active marks');
-        if (rows.length - ended.length >= YARD_MARKS) throw limitReached('The yard has too many marks');
+        if (atOwnLimit(manages(caller), ownFresh(others, userId))) throw limitReached('Too many active marks');
+        const closed = marksToClose(others.filter((other) => !displaced.includes(other.id)));
+        if (!closed) throw limitReached('The yard has too many marks');
+        ended.push(...closed);
         const at = new Date(now);
         await tx.parkingSession.updateMany({ where: { yardId, id: { in: ended } }, data: { endedAt: at } });
         await tx.parkingSession.create({
@@ -214,9 +225,7 @@ export class Parking {
         if (!fitsYard(yard, shape)) {
           throw new RequestError(422, 'does_not_fit', 'The car does not fit at this place');
         }
-        const others = rows
-          .filter((other) => other.id !== markId)
-          .map((other) => ({ ...judge(other, yard, now), id: other.id, reportedById: other.reportedById }));
+        const others = rows.filter((other) => other.id !== markId).map((other) => standing(other, yard, now));
         const displaced = displacedMarks(shape, others);
         if (!displaced) throw new RequestError(409, 'space_taken', 'Another car is marked here');
         const at = new Date(now);
@@ -262,11 +271,15 @@ export class Parking {
             throw new RequestError(422, 'does_not_fit', 'The car does not fit at this place');
           }
           // An old mark may have been covered by a newer one in the meantime.
-          const others = (await activeMarks(tx, yardId)).filter((other) => other.id !== markId);
-          if (
-            others.some((other) => judge(other, yard, now).fresh && carsOverlap(shape, judge(other, yard, now).shape))
-          ) {
+          const others = (await activeMarks(tx, yardId))
+            .filter((other) => other.id !== markId)
+            .map((other) => standing(other, yard, now));
+          if (others.some((other) => other.fresh && carsOverlap(shape, other.shape))) {
             throw new RequestError(409, 'space_taken', 'Another car is marked here');
+          }
+          // Only an old mark becomes one more fresh one.
+          if (!fresh && atOwnLimit(manages(caller), ownFresh(others, caller.userId))) {
+            throw limitReached('Too many active marks');
           }
         }
         await tx.parkingSession.update({

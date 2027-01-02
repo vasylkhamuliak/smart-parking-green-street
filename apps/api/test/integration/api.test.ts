@@ -2454,6 +2454,186 @@ describe('parking marks', () => {
     assert.equal((await act(yard.id, mark.id, 'confirm', cookie)).status, 422);
   });
 
+  describe('the limits of a yard', () => {
+    const codes = (responses: { status: number; body: any }[]) =>
+      responses.map((response) => (response.status === 200 ? 200 : response.body.error.code)).sort();
+
+    /** The demo yard with its administrator, and places for many cars side by side. */
+    async function crowded() {
+      const yard = await create(fixture('demo'));
+      const spots = parkingSpaces(yard.document.yard).map(({ center, headingDeg }) => ({ ...center, headingDeg }));
+      assert.ok(spots.length >= 22);
+      return { yard, spots };
+    }
+    async function parked(yardId: string, cookie: string, place: typeof first) {
+      const id = randomUUID();
+      const response = await park(yardId, cookie, place, null, id);
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      return id;
+    }
+    /** Marks written directly, all on one place, which is quick for the limit of a whole yard. */
+    const seed = async (yardId: string, count: number, place: typeof first, hours: number) => {
+      const { rows } = await db.query<{ id: string }>(
+        `INSERT INTO parking_sessions (id, yard_id, layout_revision, x, y, heading_deg, source, confidence, started_at, confirmed_at)
+         SELECT gen_random_uuid(), $1, 1, $2, $3, $4, 'PERSON', 1, at, at
+         FROM (SELECT now() - make_interval(hours => $6, secs => n) AS at FROM generate_series(1, $5) AS n) AS times
+         RETURNING id`,
+        [yardId, place.x, place.y, place.headingDeg, count, hours],
+      );
+      return rows.map((row) => row.id);
+    };
+    const ended = async (id: string) =>
+      (await db.query('SELECT ended_at FROM parking_sessions WHERE id = $1', [id])).rows[0].ended_at !== null;
+    const isOld = async (id: string) =>
+      (
+        await db.query("SELECT confirmed_at < now() - interval '12 hours' AS old FROM parking_sessions WHERE id = $1", [
+          id,
+        ])
+      ).rows[0].old as boolean;
+
+    test('a resident who confirms an old mark is held to three fresh ones', async () => {
+      const { yard, spots } = await crowded();
+      const cookie = await neighbour(yard.id);
+      const old = await parked(yard.id, cookie, spots[0]!);
+      await age(old, 13);
+      const mine = [];
+      for (const spot of spots.slice(1, 4)) mine.push(await parked(yard.id, cookie, spot));
+
+      const refused = await act(yard.id, old, 'confirm', cookie);
+      assert.equal(refused.status, 429);
+      assert.equal(refused.body.error.code, 'limit_reached');
+      assert.equal(await isOld(old), true);
+      // A fresh mark adds nothing, so it is confirmed also at the limit.
+      assert.equal((await act(yard.id, mine[0]!, 'confirm', cookie)).status, 200);
+      assert.equal((await act(yard.id, mine[0]!, 'leave', cookie)).status, 200);
+      assert.equal((await act(yard.id, old, 'confirm', cookie)).status, 200);
+      assert.equal(await isOld(old), false);
+      // The old mark stayed on the map all the time.
+      assert.equal((await state(yard.id, cookie)).marks.length, 3);
+    });
+
+    test('a yard administrator places twenty cars, and confirms and moves past the limit of a resident', async () => {
+      const { yard, spots } = await crowded();
+      for (const spot of spots.slice(0, 20)) await parked(yard.id, adminCookie, spot);
+      const standing = (await state(yard.id)).marks;
+      assert.equal(standing.filter((mark) => mark.own && mark.fresh).length, 20);
+      const old = standing[0]!.id;
+      await age(old, 13);
+      assert.equal((await act(yard.id, old, 'confirm', adminCookie)).status, 200);
+
+      // The resident holds three fresh marks and two old ones: the administrator confirms and moves those.
+      const cookie = await neighbour(yard.id);
+      for (const id of standing.slice(15).map((mark) => mark.id)) await act(yard.id, id, 'leave', adminCookie);
+      const theirs = await parked(yard.id, cookie, spots[15]!);
+      const other = await parked(yard.id, cookie, spots[16]!);
+      await age(theirs, 13);
+      await age(other, 13);
+      for (const spot of spots.slice(17, 20)) await parked(yard.id, cookie, spot);
+      assert.equal((await act(yard.id, theirs, 'confirm', adminCookie)).status, 200);
+      const moved = await answer(await send('POST', `/yards/${yard.id}/parking/${other}/move`, spots[20]));
+      assert.equal(moved.status, 200, JSON.stringify(moved.body));
+      const held = (await state(yard.id, cookie)).marks.filter((mark) => mark.own && mark.fresh);
+      assert.equal(held.length, 5);
+      assert.equal((await park(yard.id, cookie, spots[21]!)).body.error.code, 'limit_reached');
+    });
+
+    test('an application administrator who lives in the yard has no limit of a resident, another one parks nothing', async () => {
+      const { yard, spots } = await crowded();
+      const residentOf = async (yardId: string) =>
+        (await db.query("SELECT user_id FROM memberships WHERE yard_id = $1 AND role = 'RESIDENT'", [yardId])).rows[0]
+          .user_id as string;
+      const member = await neighbour(yard.id);
+      await db.query('UPDATE users SET is_admin = true WHERE id = $1', [await residentOf(yard.id)]);
+      for (const spot of spots.slice(0, 5)) await parked(yard.id, member, spot);
+
+      const elsewhere = await create(fixture('demo'));
+      const outsider = await neighbour(elsewhere.id);
+      await db.query('UPDATE users SET is_admin = true WHERE id = $1', [await residentOf(elsewhere.id)]);
+      const mark = (await state(yard.id, member)).marks[0]!;
+      assert.equal((await park(yard.id, outsider, spots[6]!)).status, 404);
+      assert.equal((await act(yard.id, mark.id, 'confirm', outsider)).status, 404);
+      assert.equal(await activeRows(), 5);
+    });
+
+    test('the rights of a yard administrator end at that yard', async () => {
+      const { yard, spots } = await crowded();
+      const other = await crowded();
+      // The administrator of the first yard is a resident of the second one.
+      const admin = (await db.query("SELECT user_id FROM memberships WHERE yard_id = $1 AND role = 'ADMIN'", [yard.id]))
+        .rows[0].user_id;
+      await db.query('DELETE FROM memberships WHERE yard_id = $1 AND user_id = $2', [other.yard.id, admin]);
+      const foreign = await neighbour(other.yard.id);
+      const mine = await parked(other.yard.id, foreign, other.spots[0]!);
+      await age(mine, 13);
+
+      assert.equal((await park(other.yard.id, adminCookie, other.spots[1]!)).status, 404);
+      assert.equal((await act(other.yard.id, mine, 'confirm', adminCookie)).status, 404);
+      // The id of a mark of another yard does not open it through the own one.
+      assert.equal((await act(yard.id, mine, 'confirm', adminCookie)).status, 404);
+      assert.equal(await isOld(mine), true);
+
+      await db.query("INSERT INTO memberships (yard_id, user_id, role) VALUES ($1, $2, 'RESIDENT')", [
+        other.yard.id,
+        admin,
+      ]);
+      for (const spot of other.spots.slice(1, 4)) await parked(other.yard.id, adminCookie, spot);
+      assert.equal((await park(other.yard.id, adminCookie, other.spots[4]!)).body.error.code, 'limit_reached');
+      for (const spot of spots.slice(0, 4)) await parked(yard.id, adminCookie, spot);
+    });
+
+    test('parking and confirming at once never pass the limit of a resident', async () => {
+      const { yard, spots } = await crowded();
+      const cookie = await neighbour(yard.id);
+      const together = await Promise.all(spots.slice(0, 6).map((spot) => park(yard.id, cookie, spot)));
+      assert.deepEqual(codes(together), [200, 200, 200, 'limit_reached', 'limit_reached', 'limit_reached']);
+
+      await db.query("UPDATE parking_sessions SET confirmed_at = now() - interval '13 hours'");
+      const old = (await state(yard.id, cookie)).marks.map((mark) => mark.id);
+      for (const spot of spots.slice(6, 8)) await parked(yard.id, cookie, spot);
+      const mixed = await Promise.all([
+        ...old.map((id) => act(yard.id, id, 'confirm', cookie)),
+        park(yard.id, cookie, spots[8]!),
+        park(yard.id, cookie, spots[9]!),
+      ]);
+      assert.deepEqual(codes(mixed), [200, 'limit_reached', 'limit_reached', 'limit_reached', 'limit_reached']);
+      assert.equal((await state(yard.id, cookie)).marks.filter((mark) => mark.fresh).length, 3);
+    });
+
+    test('a full yard closes only its oldest old mark, and refuses when all are fresh', async () => {
+      const { yard, spots } = await crowded();
+      const [oldest] = await seed(yard.id, 1, spots[10]!, 100);
+      // On ground of its own, so that it can be confirmed.
+      const [younger] = await seed(yard.id, 1, spots[12]!, 13);
+      await seed(yard.id, 197, spots[10]!, 1);
+
+      // 199 stand: the old ones stay on the map as unknown.
+      await parked(yard.id, adminCookie, spots[0]!);
+      assert.equal(await ended(oldest!), false);
+      const full = await state(yard.id);
+      assert.equal(full.marks.length, 200);
+      assert.equal(full.marks.filter((mark) => !mark.fresh).length, 2);
+
+      await parked(yard.id, adminCookie, spots[1]!);
+      assert.equal(await ended(oldest!), true);
+      assert.equal(await ended(younger!), false);
+      // Confirming adds no mark, so a full yard allows it.
+      assert.equal((await act(yard.id, younger!, 'confirm', adminCookie)).status, 200);
+      assert.equal(await activeRows(), 200);
+      const refused = await park(yard.id, adminCookie, spots[2]!);
+      assert.equal(refused.status, 429);
+      assert.equal(refused.body.error.code, 'limit_reached');
+      assert.equal(await activeRows(), 200);
+    });
+
+    test('cars placed at once do not pass the limit of the yard', async () => {
+      const { yard, spots } = await crowded();
+      await seed(yard.id, 199, spots[10]!, 1);
+      const together = await Promise.all(spots.slice(0, 5).map((spot) => park(yard.id, adminCookie, spot)));
+      assert.deepEqual(codes(together), [200, 'limit_reached', 'limit_reached', 'limit_reached', 'limit_reached']);
+      assert.equal(await activeRows(), 200);
+    });
+  });
+
   test('a mark records the space of the plan that the car covers, and none between spaces', async () => {
     const input = fixture('demo');
     input.yard.parkingSpaces = [{ id: 'a', kind: 'electric', ...placeOf(first), length: 5, width: 2.5 }];
