@@ -79,11 +79,6 @@ function Details({ profile, reload }: { profile: Profile; reload: () => void }) 
             onChange={(event) => setEmail(event.target.value)}
           />
         </label>
-        <p>
-          {profile.username === profile.email
-            ? t('emailSignsIn')
-            : t('usernameSignsIn', { username: profile.username })}
-        </p>
         {moves && (
           <Password
             label={t('currentPassword')}
@@ -93,9 +88,16 @@ function Details({ profile, reload }: { profile: Profile; reload: () => void }) 
           />
         )}
         {error && <p role="alert">{access(error)}</p>}
-        <button className="primary" disabled={busy || clean}>
-          {t('save')}
-        </button>
+        <div className="form-end">
+          <p>
+            {profile.username === profile.email
+              ? t('emailSignsIn')
+              : t('usernameSignsIn', { username: profile.username })}
+          </p>
+          <button className="primary" disabled={busy || clean}>
+            {t('save')}
+          </button>
+        </div>
         <p role="status">{news}</p>
       </form>
       <ul className="people">

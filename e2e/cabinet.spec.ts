@@ -100,6 +100,19 @@ test('the own yard shows its free spaces and the own car, and is left from the c
   await button(page, 'Вийти з двору…').click();
   const dialog = page.getByRole('dialog', { name: tr('Вийти з двору') });
   await expect(dialog).toContainText(name);
+  // A dialog is symmetrical: the title in the middle, and actions of one size from edge to edge.
+  const box = async (selector: string, nth = 0) => (await dialog.locator(selector).nth(nth).boundingBox())!;
+  const middle = ({ x, width }: { x: number; width: number }) => x + width / 2;
+  const [body, title, stay, leave] = [
+    await box('.dialog-body'),
+    await box('h2'),
+    await box('.actions button'),
+    await box('.actions button', 1),
+  ];
+  expect(Math.abs(middle(title) - middle(body))).toBeLessThan(1);
+  expect(Math.abs(stay.width - leave.width)).toBeLessThan(1);
+  expect(Math.abs(stay.height - leave.height)).toBeLessThan(1);
+  expect(Math.abs(stay.x - body.x - (body.x + body.width - leave.x - leave.width))).toBeLessThan(1);
   await button(page, 'Залишитися').click();
   await expect(dialog).toHaveCount(0);
   await button(page, 'Вийти з двору…').click();
@@ -422,7 +435,7 @@ test('only Got it ends the notice about a phone saved earlier @phone', async ({ 
   expect(await fits(page)).toBe(true);
 
   // The way to change the number agrees to nothing, and the page it leads to is not covered again.
-  await link(page, 'Змінити або прибрати').click();
+  await link(page, 'Змінити номер').click();
   await expect(page).toHaveURL('/cars');
   await expect(button(page, 'Змінити телефон')).toBeVisible();
   await expect(dialog).toHaveCount(0);

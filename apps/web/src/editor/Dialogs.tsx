@@ -59,7 +59,7 @@ export function Dialog({
       }}
     >
       <div className="dialog-body">
-        <div className="row">
+        <div className="dialog-head">
           <h2>{title}</h2>
           <button type="button" disabled={locked} onClick={leave} aria-label={t('close')}>
             <X />
@@ -78,7 +78,7 @@ export function Unsaved({ back, discard }: { back: () => void; discard: () => vo
   return (
     <Dialog title={t('title')} close={back}>
       <p>{t('hint')}</p>
-      <div className="actions">
+      <div className="actions stacked">
         <button type="button" className="outline-btn" onClick={back}>
           {t('back')}
         </button>

@@ -36,6 +36,7 @@
   --soft: light-dark(#eff1f2, #1c222c);
   --hover: light-dark(#e6e9eb, #252c37);
   --rule: light-dark(#dcdfe2, #2b323d);
+  --edge: light-dark(#858c94, #6f7987);
   --ink: light-dark(#15181c, #f3f0ea);
   --muted: light-dark(#565d65, #a9b0ba);
   --accent: light-dark(#15181c, #f3f0ea);
@@ -186,9 +187,13 @@ button.primary {
   padding: 0 14px;
   font-weight: 600;
 }
-button.outline-btn {
-  border: 1px solid var(--rule);
+.outline-btn {
+  border: 1px solid var(--edge);
   padding: 0 12px;
+  font-weight: 600;
+}
+.outline-btn.delete {
+  border-color: var(--error);
 }
 button.delete,
 .danger,
@@ -804,6 +809,45 @@ dialog::backdrop {
   padding: 18px 22px 22px;
   gap: 18px;
 }
+/* A dialog is symmetrical: the title in the middle with Close in a column of its own, and actions of equal width. */
+.dialog-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.dialog-head h2 {
+  grid-column: 2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.dialog-head button {
+  color: var(--muted);
+  width: 44px;
+  min-height: 44px;
+}
+.dialog-body p {
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+.dialog-body :is(.actions, .buttons) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+.dialog-body .actions.stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dialog-body :is(.actions, .buttons, form, .dialog-body) > :is(button, .public-action, .outline-btn) {
+  min-height: 48px;
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
 .dialog-body .object-list {
   padding: 0;
 }
@@ -834,7 +878,8 @@ dialog::backdrop {
   background: var(--hover);
 }
 .public-action {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
 }
@@ -1252,7 +1297,7 @@ header:has(> .brand) :is(button, .access-link, .brand) {
   border: 1px solid var(--rule);
 }
 .dialog-body h2 {
-  font-size: 18px;
+  font-size: 23px;
 }
 .actions {
   gap: 10px;
@@ -1936,7 +1981,7 @@ header:has(> .brand) {
 :is(.desk, .cabinet) :is(.primary, .outline-btn, .public-action) {
   padding-inline: 18px;
   gap: 8px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 .search {
@@ -2125,7 +2170,14 @@ header:has(> .brand) {
   width: 100%;
 }
 .record-rest form {
-  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.record-rest form > :not(.field) {
+  grid-column: 1 / -1;
+}
+.record-rest form .actions {
+  justify-content: flex-end;
 }
 .record-rest form input {
   min-height: 44px;
@@ -2184,17 +2236,29 @@ header:has(> .brand) {
 .record-end {
   padding-top: 10px;
   border-top: 1px solid var(--rule);
+  text-align: center;
 }
 .record-end .text-btn {
-  margin-left: -6px;
   text-decoration: none;
 }
 .identity {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--rule);
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.identity .avatar {
+  background: var(--surface);
+}
+.identity .person {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.identity .person:only-child {
+  text-align: center;
 }
 .dialog-body textarea {
   padding: 10px;
@@ -2356,9 +2420,6 @@ header:has(> .brand) {
 .cabinet-group > h2 + .people {
   border-bottom: 1px solid var(--rule);
 }
-.cabinet-group > form {
-  max-width: 520px;
-}
 .cabinet-news {
   padding: 10px 14px;
   background: var(--soft);
@@ -2432,14 +2493,14 @@ header:has(> .brand) {
   display: block;
   color: var(--muted);
 }
-.main-yard-facts > .text-btn {
-  margin-left: -6px;
-}
 .first-visit {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 18px;
   max-width: 560px;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
   padding-block: min(8vh, 72px);
 }
 .first-visit a:not(.public-action) {
@@ -2463,12 +2524,21 @@ header:has(> .brand) {
 }
 .profile-form {
   display: grid;
-  justify-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  max-width: 520px;
 }
-.profile-form > .field {
-  width: 100%;
+.profile-form > :not(.field) {
+  grid-column: 1 / -1;
+}
+/* The password stands under the email that it confirms. */
+.profile-form > .field:nth-child(3) {
+  grid-column: 2;
+}
+.form-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 .count {
   min-width: 20px;
@@ -2509,10 +2579,51 @@ header:has(> .brand) {
     justify-items: stretch;
   }
   .main-yard-facts .text-btn {
-    justify-self: start;
+    justify-self: center;
   }
   .main-yard-facts .public-action {
     flex: 1;
+  }
+}
+/* On a phone the actions fill the width, so their edges are the edges of the text and the fields. */
+@media (max-width: 560px) {
+  .cabinet .cabinet-actions:not(li *, .desk-head *),
+  .cabinet .desk-head > .cabinet-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    width: 100%;
+  }
+  .cabinet :is(.cabinet-actions, .manage-head) > :is(button, .public-action) {
+    padding-inline: 10px;
+  }
+  .cabinet .manage-head > .public-action,
+  .cabinet .cabinet-start {
+    width: 100%;
+  }
+  .profile-form,
+  .record-rest form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-form > .field:nth-child(3) {
+    grid-column: 1;
+  }
+  .form-end {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
+@media (min-width: 361px) and (max-width: 560px) {
+  .cabinet .desk-head:has(> h2 + button) {
+    flex-wrap: nowrap;
+  }
+  .cabinet .desk-head > button {
+    flex: none;
+  }
+}
+@media (max-width: 360px) {
+  .cabinet .desk-head:has(> h2 + button) > * {
+    flex: 1 0 100%;
   }
 }
 @media (max-width: 560px) {
@@ -2788,7 +2899,10 @@ dialog summary {
 
 .parking-panel .park {
   flex: 1;
-  max-width: 260px;
+}
+/* Alone in its row the button takes all of it. */
+.parking-panel .row > .spacer:first-child {
+  display: none;
 }
 /* A quieter color of buttons in a row must not take the text of the main action. */
 .parking-panel .row button.primary {
@@ -2993,7 +3107,6 @@ dialog summary {
   }
   .parking-panel .park {
     flex-basis: 100%;
-    max-width: none;
   }
   .parking-summary {
     flex-direction: column;
@@ -3192,7 +3305,7 @@ header:has(> .brand) {
   max-height: 76dvh;
   white-space: normal;
 }
-.parking dialog .dialog-body > .row {
+.parking dialog .dialog-head {
   position: sticky;
   top: 0;
   background: var(--surface);
@@ -3211,12 +3324,6 @@ header:has(> .brand) {
 .parking .field input,
 .parking .field select {
   font-size: 16px;
-}
-.parking dialog .buttons button {
-  padding-inline: 10px;
-}
-.parking dialog .buttons {
-  gap: 10px;
 }
 .parking dialog .dialog-body {
   padding: 14px 18px calc(18px + env(safe-area-inset-bottom));

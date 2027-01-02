@@ -240,11 +240,11 @@ function PersonRecord({
             <p>{user.username === user.email ? t('emailHint') : t('usernameHint', { username: user.username })}</p>
             {failure && <p role="alert">{t(`error.${failure}`)}</p>}
             <div className="actions">
-              <button className="primary" disabled={busy || clean}>
-                {t('save')}
-              </button>
               <button type="button" className="outline-btn" disabled={busy || clean} onClick={reset}>
                 {t('restore')}
+              </button>
+              <button className="primary" disabled={busy || clean}>
+                {t('save')}
               </button>
             </div>
           </form>
