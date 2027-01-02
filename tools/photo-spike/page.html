@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Розмітка фото</title>
+  <style>
+    @font-face {
+      font-family: Golos;
+      src: url(/Golos-cyrillic.woff2);
+      unicode-range: U+0400-04FF;
+    }
+    @font-face {
+      font-family: Golos;
+      src: url(/Golos-latin.woff2);
+      unicode-range: U+0000-00FF;
+    }
+    @font-face {
+      font-family: Display;
+      src: url(/NotoSerifDisplay-cyrillic.woff2);
+    }
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#15181c, #f3f0ea);
+      --paper: light-dark(#fff, #10141b);
+      --line: light-dark(#444e57, #a9b4be);
+      --mark: light-dark(#2456e6, #6c9cf0);
+    }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        16px Golos,
+        sans-serif;
+      margin: 18px;
+    }
+    h1 {
+      font:
+        400 38px Display,
+        serif;
+      margin: 0 0 14px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    button {
+      font:
+        14px Golos,
+        sans-serif;
+      min-height: 44px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 2px;
+    }
+    button:enabled {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #save {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      outline: 1px solid var(--line);
+      cursor: crosshair;
+      margin-top: 10px;
+    }
+    section {
+      min-width: 0;
+    }
+    p {
+      margin: 14px 0;
+    }
+    @media (max-width: 759px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+  <h1>Розмітка фото</h1>
+  <nav>
+    <button id="prev">Назад</button><button id="next">Далі</button> <button id="mode">Авто</button
+    ><button id="undo">Скасувати крок</button> <button id="save">Зберегти</button>
+  </nav>
+  <p id="hint" role="status">Завантаження…</p>
+  <main>
+    <section><span id="counter"></span><canvas id="photo"></canvas></section>
+    <section>План<canvas id="map" width="1200" height="900"></canvas></section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const key = location.hash.slice(1);
+    history.replaceState(null, '', '/');
+    let index = 0,
+      count,
+      plan,
+      labels,
+      picture,
+      scale,
+      offset,
+      bounds,
+      car = false,
+      draft = [],
+      dirty = false,
+      busy = true,
+      stack = [];
+    const photo = $('photo'),
+      map = $('map');
+    async function request(route, body) {
+      const response = await fetch('/' + route + '/' + index, {
+        headers: { 'X-Key': key },
+        method: body ? 'POST' : 'GET',
+        body,
+      });
+      if (!response.ok) throw Error();
+      return response;
+    }
+    function paint(canvas, points, color, closed = false, tag = '') {
+      const ctx = canvas.getContext('2d'),
+        ratio = canvas.width / canvas.clientWidth;
+      ctx.beginPath();
+      for (const [x, y] of points) ctx.lineTo(x, y);
+      if (closed) ctx.closePath();
+      ctx.lineWidth = 2 * ratio;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      if (tag) {
+        const [x, y] = points[0];
+        ctx.beginPath();
+        ctx.arc(x, y, (tag.length > 1 ? 16 : 10) * ratio, 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+        ctx.font = 'bold ' + 14 * ratio + 'px Golos';
+        ctx.textAlign = 'center';
+        ctx.fillText(tag, x, y + 4 * ratio);
+      }
+    }
+    function project([x, y]) {
+      return [x * scale + offset[0], y * scale + offset[1]];
+    }
+    function draw(message) {
+      for (const b of document.querySelectorAll('button')) b.disabled = busy;
+      if (busy) {
+        $('hint').textContent = message || 'Завантаження…';
+        return;
+      }
+      $('prev').disabled = dirty || !index;
+      $('next').disabled = dirty || index + 1 === count;
+      $('mode').disabled = draft.length > 0 || labels.pairs.length < 4;
+      $('mode').textContent = car ? 'Орієнтири' : 'Авто';
+      $('save').disabled = labels.pairs.length < 4 || draft.length > 0;
+      $('undo').disabled = !draft.length && !stack.length && !labels.pairs.length;
+      $('counter').textContent =
+        'Фото ' + (index + 1) + ' / ' + count + ' · Орієнтири ' + labels.pairs.length + ' · Авто ' + labels.cars.length;
+      $('hint').textContent =
+        message ||
+        (car
+          ? 'Обведіть авто точками на фото. На плані вкажіть середину лінії контакту коліс із землею.'
+          : draft.length
+            ? 'Вкажіть той самий орієнтир на плані.'
+            : labels.pairs.length >= 4
+              ? 'Перейдіть до «Авто» або додайте ще одну пару орієнтирів.'
+              : 'Позначте на фото орієнтир на землі. Потрібно щонайменше чотири пари.');
+      photo.getContext('2d').drawImage(picture, 0, 0);
+      const style = getComputedStyle(document.body);
+      const ink = style.color,
+        mark = style.getPropertyValue('--mark');
+      map.getContext('2d').clearRect(0, 0, map.width, map.height);
+      for (const line of plan) paint(map, line.map(project), style.getPropertyValue('--line'));
+      labels.pairs.forEach(([a, b], i) => {
+        paint(photo, [a], mark, false, String(i + 1));
+        paint(map, [project(b)], mark, false, String(i + 1));
+      });
+      labels.cars.forEach(([poly, b], i) => {
+        paint(photo, poly, ink, true, 'A' + (i + 1));
+        paint(map, [project(b)], ink, false, 'A' + (i + 1));
+      });
+      if (draft.length) paint(photo, draft, mark, false, '+');
+    }
+    async function load(i) {
+      index = i;
+      busy = true;
+      draw();
+      try {
+        const item = await (await request('labels')).json();
+        picture = await createImageBitmap(await (await request('image')).blob());
+        photo.width = picture.width;
+        photo.height = picture.height;
+        plan = item.plan;
+        count = item.count;
+        labels = item.labels || { pairs: [], cars: [] };
+        const axes = [0, 1].map((i) => plan.flat().map((p) => p[i]));
+        bounds = axes.map((a) => [Math.min(...a), Math.max(...a)]);
+        const sizes = axes.map((a) => Math.max(...a) - Math.min(...a));
+        scale = Math.min(1120 / sizes[0], 820 / sizes[1]);
+        offset = axes.map((a, i) => ([1200, 900][i] - sizes[i] * scale) / 2 - Math.min(...a) * scale);
+        busy = false;
+        stack = [];
+        car = false;
+        draw();
+      } catch {
+        draw('Не вдалося відкрити фото. Перезапустіть сторінку з термінала.');
+      }
+    }
+    function click(canvas, event) {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        ((event.clientX - rect.left) * canvas.width) / rect.width,
+        ((event.clientY - rect.top) * canvas.height) / rect.height,
+      ];
+    }
+    photo.onclick = (e) => {
+      if (busy || (!car && draft.length)) return;
+      draft.push(click(photo, e));
+      dirty = true;
+      draw();
+    };
+    map.onclick = (e) => {
+      if (busy || draft.length < (car ? 3 : 1)) return;
+      const point = click(map, e).map((v, i) => (v - offset[i]) / scale);
+      for (let axis = 0; axis < 2; axis++) {
+        const [min, max] = bounds[axis];
+        const bounded = Math.max(min, Math.min(max, point[axis]));
+        if (Math.abs(point[axis] - bounded) * scale > 12) return draw('Виберіть точку в межах плану.');
+        point[axis] = bounded;
+      }
+      const group = car ? 'cars' : 'pairs';
+      labels[group].push([car ? draft : draft[0], point]);
+      stack.push(group);
+      draft = [];
+      draw();
+    };
+    $('mode').onclick = () => {
+      car = !car;
+      draw();
+    };
+    $('undo').onclick = () => {
+      if (draft.length) draft.pop();
+      else labels[stack.pop() || (labels.cars.length ? 'cars' : 'pairs')].pop();
+      if (labels.pairs.length < 4) car = false;
+      dirty = true;
+      draw();
+    };
+    $('save').onclick = async () => {
+      busy = true;
+      draw('Збереження…');
+      try {
+        await request('labels', JSON.stringify(labels));
+        dirty = false;
+        busy = false;
+        draw('Збережено.');
+      } catch {
+        busy = false;
+        draw('Перевірте контури й пари точок. Скасуйте помилковий крок і повторіть.');
+      }
+    };
+    $('prev').onclick = () => load(index - 1);
+    $('next').onclick = () => load(index + 1);
+    window.onresize = () => draw();
+    matchMedia('(prefers-color-scheme: dark)').onchange = () => draw();
+    window.onbeforeunload = (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    load(0);
+  </script>
+</html>

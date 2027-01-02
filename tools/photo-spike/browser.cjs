@@ -1,0 +1,71 @@
+/* global process, console */
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const url = process.argv[2];
+async function check() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const external = [];
+    page.on('request', (r) => {
+      if (!r.url().startsWith('http://127.0.0.1:18765/')) external.push(r.url());
+    });
+    page.on('pageerror', (e) => console.error(e.message));
+    assert.equal((await page.request.get('http://127.0.0.1:18765/image/0')).status(), 400);
+    await page.goto(url);
+    await page.waitForSelector('#counter:not(:empty)');
+    async function tap(id, x, y) {
+      const box = await page.locator('#' + id).boundingBox();
+      await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+    }
+    for (const [x, y] of [
+      [0.1, 0.1],
+      [0.9, 0.1],
+      [0.9, 0.9],
+      [0.1, 0.9],
+    ]) {
+      await tap('photo', x, y);
+      await tap('map', x, y);
+    }
+    await page.click('#mode');
+    for (const [x, y] of [
+      [1 / 3, 1 / 3],
+      [2 / 3, 1 / 3],
+      [2 / 3, 5 / 9],
+      [1 / 3, 5 / 9],
+    ])
+      await tap('photo', x, y);
+    await tap('map', 0.5, 5 / 9);
+    await page.click('#save');
+    await page.getByText('Збережено.').waitFor();
+    const rejected = await page.request.post('http://127.0.0.1:18765/labels/0', {
+      headers: { Origin: 'http://127.0.0.1:18765', 'X-Key': url.split('#')[1] },
+      data: { pairs: [], cars: [] },
+    });
+    assert.equal(rejected.status(), 400);
+    await page.goto('about:blank');
+    await page.goto(url);
+    await page.getByText(/Авто 1/).waitFor();
+    for (const width of [320, 390, 1440]) {
+      for (const colorScheme of ['light', 'dark']) {
+        await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+        await page.emulateMedia({ colorScheme });
+        await page.evaluate(() => globalThis.document.fonts.ready);
+        assert(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth));
+        if (width > 320)
+          await page.screenshot({
+            path: process.env.BROWSER_CHECK + '/' + width + colorScheme + '.png',
+            fullPage: true,
+          });
+      }
+    }
+    assert.deepEqual(external, []);
+  } finally {
+    await browser.close();
+  }
+}
+check().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
