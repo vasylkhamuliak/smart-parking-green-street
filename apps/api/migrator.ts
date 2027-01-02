@@ -1,4 +1,5 @@
 /** Database migrations with Knex. Prisma only queries the database. */
+import { Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import knex, { type Knex } from 'knex';
@@ -23,11 +24,15 @@ const errorCode = (error: unknown) => String((error as { code?: unknown } | null
 
 /** One connection of its own, because Knex prints a stack trace for each one that fails. */
 export async function ping(connectionString: string) {
-  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 5_000 });
+  const socket = new Socket();
+  const client = new pg.Client({ connectionString, connectionTimeoutMillis: 5_000, stream: () => socket });
+  // The client also reports a connection lost after the attempt. Without a listener that would stop the process.
+  client.on('error', () => {});
   try {
     await client.connect();
   } finally {
-    await client.end();
+    // `client.end()` would wait, without a limit, for the server to close its side.
+    socket.destroy();
   }
 }
 
