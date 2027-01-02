@@ -155,7 +155,7 @@ test-api:
 	@trap '$(TEST_COMPOSE) --profile tools down' EXIT; trap 'exit 130' INT TERM; \
 	$(TEST_COMPOSE) run --rm --build integration
 
-# One file or test: make test-e2e ARGS='e2e/access.spec.ts:120'. Without ARGS, the whole suite and the phone entry.
+# One file or test: make test-e2e ARGS='e2e/access.spec.ts:154'. Without ARGS, the whole suite and the phone entry.
 test-e2e: $(if $(ARGS),,test-phone-entry)
 	@$(with_web_stack) && E2E_OUTPUT=test-results/$$SPGS_TEST_PORT npx playwright test $(ARGS)
 

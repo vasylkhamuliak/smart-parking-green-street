@@ -28,8 +28,9 @@ reference. Involve Codex through Orca workers.
 
 ## Gates
 
-These apply to every chat. A gate is passed when its evidence exists. Missing evidence means the work is not done:
-finish it, or ask the owner to waive that line.
+These apply to every chat. A gate is passed when its evidence shows a pass on the delivered change. A failed, missing or
+outdated result means the work is not done: finish it, or ask the owner to waive that line. After a fix repeat the affected
+checks and look again at every screen that changed.
 
 | Gate | Evidence | Small | Standard | Large |
 | --- | --- | --- | --- | --- |
@@ -38,8 +39,8 @@ finish it, or ask the owner to waive that line.
 | 3. [Screen brief](../../.claude/skills/spec/SKILL.md#template) for a new screen or a new or moved action | The brief, written before the code | no | yes | yes |
 | 4. Options, only for a new visual direction, an open interaction choice or on request | The owner's choice | no | if open | if open |
 | 5. Checks | Commands and results, see below | affected | yes | yes |
-| 6. [Visual acceptance](../../.claude/skills/playwright-check/SKILL.md#visual-acceptance) by the author | Acceptance table with a result in each line, image paths | one look | changed screens | changed screens |
-| 7. [Independent acceptance](#review-before-a-pr) | The reviewer's verdict in the PR | no | significant change | significant change |
+| 6. [Visual acceptance](../../.claude/skills/playwright-check/SKILL.md#visual-acceptance) by the author | Small: route, state and what was seen. Otherwise the acceptance table with a result in each line and the images the author opened | one look | changed screens | changed screens |
+| 7. [Independent acceptance](#review-before-a-pr) | The reviewer's verdict on one revision, before the PR is opened | no | significant change | significant change |
 | 8. Delivery: the application answers after the change | HTTP status of the worktree stack, and of port 3080 once the change is there. No yards or lists opened | app code | app code | app code |
 
 Repeat **Left out** to the owner in plain words. It does not stop clear work. Ask first only when the answer changes the
@@ -50,11 +51,11 @@ design, the data or the rights. Only the owner makes a spec `agreed`. Clear work
 | Moment | Run |
 | --- | --- |
 | While editing | The unit test or type check of what changed |
-| Before a commit | `make check`, and `make test-api` if `apps/api` changed |
+| Before a commit | `make check`, and `make test-api` if `apps/api` changed. Copy only: both languages and the tests of that label |
 | After a batch of edits to a screen or flow | The affected file: `make test-e2e ARGS='e2e/access.spec.ts'` |
-| After a failure | Only the failed test: `make test-e2e ARGS='e2e/access.spec.ts:120'` |
+| After a failure | Only the failed test: `make test-e2e ARGS='e2e/access.spec.ts:154'`, with the line where the test starts |
 | Once per stage | The whole suite: in CI when there is a PR, otherwise `make test-e2e` before the merge question |
-| Shared test support, Playwright configuration, header or styles changed | The whole suite locally too |
+| Shared test support, Playwright configuration, shared header or global styles changed | The whole suite locally too, once, on the final batch |
 
 CI skips the repeat in English on pull requests, so run the affected files locally: they cover both languages.
 Push fixes in one batch. Watch CI in the background and work on the next gate meanwhile.
@@ -88,13 +89,15 @@ This applies to every chat, with or without autonomous work, and is a standing p
 2. Use one Orca worker of the other provider, with the model from the [selection guide](models.md) at medium effort.
    Read-only, one round, one revision, at most 8 findings with a place and a failing case.
 3. For code give it the diff of the branch against `master` and what to look for.
-4. For a screen give it the owner's words, the screen brief and the image paths, after visual acceptance has passed.
-   It judges the images before it reads the author's verdict: pass or fail for each line of the acceptance table,
+4. For a screen give it the owner's words, the screen brief, the expected outcomes and the image paths, after the author's
+   visual acceptance has passed. It judges the images before it reads the author's results: pass or fail for each line,
    and what this person will look for and not find. A failed line is fixed or waived by the owner.
+   The lines for review, CI and delivery stay pending until their own step.
 5. Check each serious finding yourself. Fix the confirmed high and medium ones, verify the fix with the affected
    tests, and record the reason for anything left open. No second review unless the user asks.
-6. Write the reviewer, the revision and the verdict in the PR. If quota is at 30% or less, or no reviewer is
-   available, skip the review and say openly there that only the author accepted the work.
+6. Write the reviewer, the revision and the verdict in the PR. A review that the owner asked for earlier counts if it covers
+   the same work. If quota is at 30% or less, or no reviewer is available, skip it and say in the PR and in the merge question
+   that only the author accepted the work. The owner's approval then waives this gate.
 
 This is not a security scan: scans follow the [security policy](security.md).
 

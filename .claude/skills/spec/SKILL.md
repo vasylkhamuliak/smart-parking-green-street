@@ -54,8 +54,10 @@ Expected tasks outside this change and why.
 
 ## Example screen brief (fictional)
 
-- An application administrator occasionally corrects a visible account name in Users, e.g. Lada Example (assumed).
-- On phone and laptop choose Edit, replace the name, then Save. Two taps or clicks plus typing with the name already selected.
+- An application administrator corrects an account name in Users about once a week, among some 200 accounts (assumed).
+- On phone and laptop type part of the name or sign-in in the search, choose Edit, replace the name, then Save.
+  Three taps or clicks with the search field, plus typing twice.
 - Edit sits beside the name to identify the target. Save and Cancel stay with the fields. On phones actions move below the name.
 - Keep the sign-in visible for duplicate names. Keep drafts on failure, block repeat saves and focus the updated row on success.
-- Next, edit another visible account. Role changes are left out because they require the operator.
+- Next: correct another account with the search kept (supported), or see which yards this person runs (open question).
+  Role changes are left out because they require the operator.

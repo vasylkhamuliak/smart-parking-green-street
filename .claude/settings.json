@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'The context was compacted, so loaded skills are gone. Load the skills this task needs again. For UI work load natural-ui and DESIGN.md. Reopen the acceptance table of the current spec before you continue.'",
+            "command": "echo 'The context was compacted, so loaded skills are gone. Load the skills this task needs again. For UI work load natural-ui and DESIGN.md. Reopen the plan or spec with its brief, acceptance table and open questions before you continue.'",
             "timeout": 5
           }
         ]

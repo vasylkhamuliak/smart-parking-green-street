@@ -9,7 +9,7 @@ Link details instead of listing files or logs. Number questions together.
 - Check Git status first. Preserve local changes. No other agents without a user request, except the
   [review before a PR](docs/ai/workflow.md#review-before-a-pr).
 - Run `make ai-status` at session start, before a worker, a scan or a Large stage, and about once an hour in long work.
-  Do not run it between steps.
+  Above 30% skip it between steps. At 21-30% prepare the checkpoint at once and check again before each next step.
   Use the lowest relevant session, weekly and model quota. At 30% or less shrink scope. At 20% or less save the smallest
   safe checkpoint and pause. Retry missing or mismatched quota once, then report unknown and pause.
   Follow [handover](docs/ai/tasks.md#handover) when saving or transferring work.
@@ -18,12 +18,17 @@ Link details instead of listing files or logs. Number questions together.
 
 ## Scope
 
-An empty `<placeholder>` in a request: write your assumption and go on. Ask only if it changes the design, data or rights.
-Read only relevant sections. Load each applicable skill from `.claude/skills/<name>/SKILL.md`, and load it again after the
-context was compacted. Follow skill references only when their trigger applies. Explicitly requested skills always apply.
+An empty `<placeholder>` in a request: write your assumption and go on. Ask first if the goal or the target is missing, or if
+the answer changes the design, data, rights or publication. An empty placeholder never means approval.
+Read only relevant sections. Load each applicable skill from `.claude/skills/<name>/SKILL.md`.
+Follow skill references only when their trigger applies. Explicitly requested skills always apply.
+After the context was compacted load them again, and reopen the plan or spec with its brief, acceptance table and open questions.
 Use `codegraph` before code searches or reading whole source files, and `make codegraph` after switching branches or large edits.
 
-- **Small** (question, copy, docs, configuration, a local fix). Verify the answer, changed links or command.
+Take the highest size that applies. A change that needs a [review before a PR](docs/ai/workflow.md#review-before-a-pr) is never Small.
+
+- **Small** (question, copy, docs, configuration that reaches no data or services, a local fix that keeps behavior, placement
+  of actions and access). Verify the answer, changed links or command.
   After a visible change look at the changed screen once.
 - **Standard** (fix or feature, and always a new screen or a new or moved action on one). Add `clean-code` for
   implementation, `secure-code` for trust boundaries and dependencies, `feature-test` for API coverage and

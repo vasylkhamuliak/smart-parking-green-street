@@ -30,7 +30,7 @@ For a local fix, select only relevant scenarios.
 | Increase text size to 200% | Labels and actions remain accessible. The bottom panel scrolls independently of the map. |
 | Block the exit, if supported | The obstructing car is identifiable. An unknown owner has no fictitious contact button. |
 
-Use the widths and captures from [visual acceptance](../playwright-check/SKILL.md#visual-acceptance). Also check grayscale.
+Use the widths and captures from [visual acceptance](../playwright-check/SKILL.md#visual-acceptance). Check grayscale on the same images.
 For mobile interaction, separately report results from a device. A screenshot confirms only visible details.
 If only a description is available, identify risks and propose a test. Do not present assumptions as observed defects.
 

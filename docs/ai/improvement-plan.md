@@ -68,3 +68,4 @@ Found on a test stack with fictional data or in the code, and checked again on 2
 5. When the administrator of a yard is deleted, who appoints the next one, and where?
 6. May you approve a merge in advance with "merge when CI is green"? Today each revision needs its own approval.
 7. Which model should run the chat for stages with screens: the stronger and dearer one, or the present one?
+8. Which administration screen, once fixed, becomes the reference that new ones are compared with?

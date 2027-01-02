@@ -25,6 +25,8 @@ Start with the role in this task. The same person may have several roles.
 
 ## Shared checks
 
+- In the app use no hero, slogan, row of stat cards, colored side stripe, small-caps label above a heading, emoji or
+  sparkle icon, hover lift, count-up, marketing words or exclamation marks.
 - Use flat surfaces and hairlines. Avoid decorative gradients, glow, glass, nested cards and icon tiles.
   Use lists for records and tables for comparisons. Give a count space only when it informs a decision.
 - Use the project type scale and icon set. Check Ukrainian letters, apostrophes and changing numbers.

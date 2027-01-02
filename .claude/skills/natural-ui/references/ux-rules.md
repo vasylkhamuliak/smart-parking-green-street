@@ -2,13 +2,13 @@
 
 Check each applicable rule against the [screen brief](../../spec/SKILL.md#template). Cite its U number and the failing case.
 For administration, account for each list and detail function in the brief or **Left out**. Do not infer new rights.
-If unresolved, ask which row action leads, which filters matter, whether bulk work is needed and whether one tap makes approval final.
+If unresolved, ask which row action leads, which filters matter and whether bulk work is needed.
 
 ## Controls and forms
 
 - U1. Use radio or segmented controls for 2–5 single choices, a select for more, a switch for immediate yes/no and a checkbox on submit.
 - U2. Use native inputs or verify equivalent keyboard behavior, accessible name, role, value and state.
-- U3. Put the section action by its heading and submit with the form. At most one filled primary action per task. Its verb names the result.
+- U3. Put the section action by its heading and submit with the form. At most one filled primary action per view. Repeated row actions are not filled. Its verb names the result.
 - U4. Labels remain visible above filled fields. Explain blank values that mean “keep” and changes that affect sign-in before submission.
 - U5. Match `type`, `inputmode` and `autocomplete` to the field and the person whose data is being edited.
 - U6. Validate on submit and on blur after failure. Put a correction under each invalid field and focus the first.
@@ -18,7 +18,8 @@ If unresolved, ask which row action leads, which filters matter, whether bulk wo
 
 ## Dialogs, feedback and recovery
 
-- U10. Offer undo for reversible deletion. Otherwise confirm the target, what goes, what stays and whether recovery is possible.
+- U10. Offer undo for a reversible deletion or decision. Before any action that cannot be taken back, including approve,
+  reject and delete, confirm the target, what changes, what stays and that it is final.
   Distinguish two records with the same name inside the dialog. Use the action verb on confirm, focus a safe control and verify Cancel makes no write.
 - U11. Within one second show progress or a result in view. Announce the outcome. Reopen the record and verify values, counts and affected views agree.
 - U12. Show loading in the affected region, with text after three seconds. Never show an empty result while loading or after a failed read.
@@ -29,12 +30,13 @@ If unresolved, ask which row action leads, which filters matter, whether bulk wo
 ## Administration lists and details
 
 - U15. Find a known record beyond page one by a distinguishing field. Put search and any agreed filters above results with reset.
-  Verify stable order, current scope, result count or end, and access to later pages. Restore non-sensitive filters on reload. Keep private queries out of URLs.
+  The default order is stable and means something to the person, such as newest or by name, never an internal ID.
+  Verify current scope, result count or end, and access to later pages. Restore non-sensitive filters on reload. Keep private queries out of URLs.
 - U16. Each row shows identity, distinguishing data and relevant status. Full text is reachable by touch and keyboard.
   Align comparable numbers and dates. Distinct records must remain distinguishable when truncated.
 - U17. Keep one frequent action beside its record. Put secondary actions in a menu and deletion last, without stronger emphasis.
   Show permitted creation at list level and when empty. If bulk work is in scope, show selected count, scope, result and failures per record.
-- U18. Mark the current section. A permitted deep link restores the same view after sign-in. Detail or edit shows identity, status,
+- U18. Mark the current section. Links with the same name open the same page. A permitted deep link restores the same view after sign-in. Detail or edit shows identity, status,
   relevant relationships, permitted actions and a way back. Editing offers Save and Cancel. Return to the same results and position,
   focusing the changed row or its neighbor. Explain if the record left the results.
 

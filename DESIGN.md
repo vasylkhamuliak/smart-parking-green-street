@@ -192,6 +192,15 @@ At 560 px and below the section icons disappear, text stays and row actions move
 [Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. Account forms and deletion dialogs put fields
 or consequences before the submit button.
 
+## Reference screens
+
+New screens are compared with these in [visual acceptance](.claude/skills/playwright-check/SKILL.md#visual-acceptance).
+
+- Public pages: the home page. Map: the parking panel.
+- Cabinet, yards and administration: the header and section menu of Administration. Its lists are not a reference until
+  their [known problems](docs/ai/improvement-plan.md#first-stage-administration) are fixed. Until the owner picks a content
+  screen, compare the type, spacing and color roles with the home page.
+
 ## Map symbols
 
 | Object | Drawing |
