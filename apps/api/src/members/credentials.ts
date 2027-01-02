@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { exactBody, invalid } from '../envelope.ts';
 
 const derive = (password: string, salt: string): Promise<Buffer> =>
@@ -22,11 +22,17 @@ function readPassword(password: unknown): string {
 }
 
 /** A sign-in name is a username, or the email of a registered account. */
+function signInName(value: unknown): string {
+  if (typeof value !== 'string' || !(USERNAME.test(value) || isEmail(value))) throw invalid('Invalid username');
+  return value;
+}
+
+export function readUsername(body: unknown): string {
+  return signInName(exactBody(body, ['username']).username);
+}
+
 export function credentials(username: unknown, password: unknown) {
-  if (typeof username !== 'string' || !(USERNAME.test(username) || isEmail(username))) {
-    throw invalid('Invalid username');
-  }
-  return { username, password: readPassword(password) };
+  return { username: signInName(username), password: readPassword(password) };
 }
 
 export function readCredentials(body: unknown) {
@@ -54,7 +60,7 @@ export function readRegistration(body: unknown) {
   return { name, email, username: email, password: readPassword(fields.password) };
 }
 
-/** What an application administrator changes in an account. A null email stays as it is. */
+/** What an application administrator changes in an account. null is for an account that has no email. */
 export function readAccountChange(body: unknown) {
   const { name, email } = exactBody(body, ['name', 'email']);
   return { name: readName(name), email: email === null ? null : readEmail(email) };
@@ -69,4 +75,12 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, hash = dummyHash): Promise<boolean> {
   const [salt, key] = hash.split(':') as [string, string];
   return timingSafeEqual(await derive(password, salt), Buffer.from(key, 'hex'));
+}
+
+/** Easy to dictate: four groups without letters that look alike. About 78 bits. */
+export function generatePassword(): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from({ length: 4 }, () =>
+    Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(''),
+  ).join('-');
 }

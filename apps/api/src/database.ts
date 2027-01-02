@@ -21,3 +21,9 @@ export class Database implements OnModuleDestroy {
 
 @Module({ providers: [Database], exports: [Database] })
 export class DatabaseModule {}
+
+/** Any row with this text, as typed: Prisma passes the wildcards of LIKE through. */
+export const containing = (text: string) => ({
+  contains: text.replace(/[\\%_]/g, '\\$&'),
+  mode: 'insensitive' as const,
+});

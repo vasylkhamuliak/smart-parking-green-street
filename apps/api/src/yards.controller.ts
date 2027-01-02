@@ -8,6 +8,7 @@ import type {
   ReviewState,
   StoredYard,
   YardCar,
+  YardMembers,
   YardPage,
   YardSearch,
 } from '@spgs/shared';
@@ -116,6 +117,13 @@ export class YardsController {
   @YardAdmin()
   resubmit(@Param('id') id: string, @Body() body: unknown): Promise<{ review: ReviewState }> {
     return this.yards.resubmit(readId(id), body);
+  }
+
+  @Get(':id/members')
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  people(@Param('id') id: string): Promise<YardMembers> {
+    return this.members.list(readId(id));
   }
 
   @Post(':id/invitations')

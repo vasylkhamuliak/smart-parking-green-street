@@ -1,7 +1,7 @@
 /** The search of yards and the requests to join one. */
 import { Injectable } from '@nestjs/common';
 import type { DirectoryPage, JoinRequestPage, JoinState, YardSearch } from '@spgs/shared';
-import { Database } from './database.ts';
+import { Database, containing } from './database.ts';
 import { exactBody, readDirectoryQuery, readJoinDecision, readJoinPage, readSearch } from './envelope.ts';
 import { RequestError, notFound } from './errors.ts';
 
@@ -34,10 +34,8 @@ export class Join {
   async directory(userId: string, query: unknown): Promise<DirectoryPage> {
     const { text, after } = readDirectoryQuery(query);
     this.limitSearches(userId);
-    // Prisma passes the wildcards of LIKE through, and they would list every yard.
-    const name = text.replace(/[\\%_]/g, '\\$&');
     const rows = await this.database.client.yard.findMany({
-      where: { ...open, name: { contains: name, mode: 'insensitive' }, ...(after && { id: { gt: after } }) },
+      where: { ...open, name: containing(text), ...(after && { id: { gt: after } }) },
       select: {
         id: true,
         name: true,

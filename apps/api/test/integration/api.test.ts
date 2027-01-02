@@ -20,7 +20,7 @@ import type {
   ParkingState,
   StoredYard,
   YardPage,
-  YardReviewPage,
+  AdminYardPage,
 } from '@spgs/shared';
 import { parkingSpaces } from '@spgs/yard';
 import pg from 'pg';
@@ -715,11 +715,11 @@ describe('accounts and the review of yards', () => {
     return (await response.json()) as StoredYard;
   }
   const decide = (id: string, status: string, cookie = appAdminCookie) =>
-    send('PUT', '/admin/yards/' + id, { status }, cookie);
+    send('PUT', '/admin/yards/' + id, { status, note: null }, cookie);
   const code = async (response: Response) => ((await response.json()) as ApiError).error.code;
   const waiting = async (status = 'PENDING') => {
     const listed = await send('GET', '/admin/yards?limit=100&status=' + status, undefined, appAdminCookie);
-    return (await listed.json()) as YardReviewPage;
+    return (await listed.json()) as AdminYardPage;
   };
 
   test('a new account creates a yard that waits until it is approved', async () => {
@@ -734,8 +734,8 @@ describe('accounts and the review of yards', () => {
     assert.equal(refused.status, 409);
     assert.equal(await code(refused), 'yard_pending');
 
-    const { items, pending } = await waiting();
-    assert.equal(pending, 1);
+    const { items, total } = await waiting();
+    assert.equal(total, 1);
     assert.partialDeepStrictEqual(items, [
       { id: yard.id, status: 'PENDING', creator: { username: account.username, name: account.name }, ...stored },
     ]);
@@ -761,7 +761,7 @@ describe('accounts and the review of yards', () => {
     assert.equal((await waiting('REJECTED')).items.length, 1);
     assert.equal((await decide(replacement.id, 'APPROVED')).status, 200);
     assert.deepEqual(await (await resubmit()).json(), { review: 'PENDING' });
-    assert.equal((await waiting()).pending, 3);
+    assert.equal((await waiting()).total, 3);
     // Sending an approved yard changes nothing.
     const kept = await send('POST', `/yards/${replacement.id}/review`, {}, cookie);
     assert.deepEqual(await kept.json(), { review: 'APPROVED' });
@@ -783,7 +783,7 @@ describe('accounts and the review of yards', () => {
 
   test('the yard of an application administrator needs no review', async () => {
     assert.partialDeepStrictEqual(await made(appAdminCookie), { review: 'APPROVED' });
-    assert.equal((await waiting()).pending, 0);
+    assert.equal((await waiting()).total, 0);
   });
 
   test('an application administrator administers any yard, and parks only where it lives', async () => {
@@ -1121,17 +1121,154 @@ describe('accounts and the review of yards', () => {
     const foreign = await send(
       'PUT',
       '/admin/yards/' + yard.id,
-      { status: 'APPROVED' },
+      { status: 'APPROVED', note: null },
       appAdminCookie,
       'http://other.test',
     );
     assert.equal(foreign.status, 403);
-    assert.equal((await waiting()).pending, 1);
+    assert.equal((await waiting()).total, 1);
     assert.equal((await decide(MISSING, 'APPROVED')).status, 404);
-    for (const status of ['PENDING', 'NONE', 'approved']) {
+    for (const status of ['ALL', 'NONE', 'approved']) {
       assert.equal((await decide(yard.id, status)).status, 400);
     }
     assert.equal((await send('GET', '/admin/yards?status=NONE', undefined, appAdminCookie)).status, 400);
+  });
+
+  test('a decision can be taken back, and a rejection carries its reason to the creator', async () => {
+    const { cookie } = await register('fictional-undone');
+    const yard = await made(cookie);
+    const put = (body: unknown, who = appAdminCookie) => send('PUT', '/admin/yards/' + yard.id, body, who);
+    const own = async () => (await (await send('GET', '/yards/' + yard.id, undefined, cookie)).json()) as StoredYard;
+    const requestedAt = (await waiting()).items[0]!.requestedAt;
+
+    for (const wrong of [
+      { status: 'APPROVED' },
+      { status: 'APPROVED', note: 'why' },
+      { status: 'REJECTED', note: 'x'.repeat(301) },
+      { status: 'REJECTED', note: 'disguised \u202e' },
+    ]) {
+      assert.equal((await put(wrong)).status, 400, JSON.stringify(wrong));
+    }
+    assert.equal((await put({ status: 'PENDING', note: null })).status, 404);
+    assert.equal((await put({ status: 'REJECTED', note: '  Draw the\nentrance ' })).status, 200);
+    assert.partialDeepStrictEqual(await own(), { review: 'REJECTED', reviewNote: 'Draw the\nentrance' });
+
+    // Back in the queue at its old place, without the reason.
+    const back = await put({ status: 'PENDING', note: null });
+    assert.partialDeepStrictEqual(await back.json(), { status: 'PENDING', note: null, decidedAt: null, requestedAt });
+
+    assert.equal((await put({ status: 'APPROVED', note: null })).status, 200);
+    const invited = await send('POST', `/yards/${yard.id}/invitations`, {}, cookie);
+    const { token } = (await invited.json()) as { token: string };
+    await send('PUT', `/yards/${yard.id}/search`, { listed: true, address: false }, cookie);
+    assert.equal((await put({ status: 'PENDING', note: null })).status, 200);
+    assert.equal((await send('POST', `/yards/${yard.id}/invitations`, {}, cookie)).status, 409);
+    const guest = { token, account: registration('fictional-too-late') };
+    assert.equal((await send('POST', '/auth/join', guest, '')).status, 404);
+    const found = await send(
+      'GET',
+      '/yards/directory?query=' + encodeURIComponent(yard.document.yard.name),
+      undefined,
+      cookie,
+    );
+    assert.deepEqual(((await found.json()) as { items: unknown[] }).items, []);
+    assert.partialDeepStrictEqual(await own(), { review: 'PENDING', role: 'ADMIN' });
+  });
+
+  test('yards are found by name, address and administrator, and every page continues the last', async () => {
+    const lada = await register('fictional-lada');
+    const oles = await register('fictional-oles');
+    const first = await made(lada.cookie, { address: 'вул. Вигадана, 100%', point: null });
+    const second = await made(oles.cookie);
+    const third = await made(oles.cookie);
+    await db.query("UPDATE yards SET name = 'Їжаковий' WHERE id = $1", [first.id]);
+    await db.query("UPDATE yards SET name = 'Яблуневий' WHERE id = ANY($1)", [[second.id, third.id]]);
+    const list = async (query: Record<string, string>) => {
+      const response = await send('GET', '/admin/yards?' + new URLSearchParams(query), undefined, appAdminCookie);
+      assert.equal(response.status, 200);
+      return (await response.json()) as AdminYardPage;
+    };
+    const ids = async (query: Record<string, string>) => (await list(query)).items.map((item) => item.id).sort();
+    assert.deepEqual(await ids({ status: 'ALL', query: 'їЖАК' }), [first.id]);
+    assert.deepEqual(await ids({ status: 'ALL', query: '100%' }), [first.id]);
+    assert.deepEqual(await ids({ status: 'ALL', query: '%' }), [first.id]);
+    assert.deepEqual(await ids({ status: 'ALL', query: 'OLES@' }), [second.id, third.id].sort());
+    assert.deepEqual(await ids({ status: 'APPROVED', query: 'їжак' }), []);
+
+    // The Ukrainian alphabet, and two equal names with different ids.
+    const all = await list({ status: 'ALL' });
+    assert.deepEqual(
+      all.items.map((item) => item.name),
+      ['Їжаковий', 'Яблуневий', 'Яблуневий'],
+    );
+    assert.equal(all.items[0]!.sketch?.boundary.length, fixture().yard.boundary.vertices.length);
+    for (const status of ['ALL', 'PENDING']) {
+      const seen: string[] = [];
+      let after: string | null = null;
+      do {
+        const page: AdminYardPage = await list({ status, limit: '1', ...(after && { after }) });
+        assert.equal(page.total, 3);
+        seen.push(...page.items.map((item) => item.id));
+        after = page.nextAfter;
+      } while (after);
+      assert.deepEqual(seen.sort(), [first.id, second.id, third.id].sort(), status);
+    }
+    const newest = await list({ status: 'PENDING' });
+    assert.equal(newest.items.at(-1)!.id, first.id);
+    assert.equal((await send('GET', '/admin/yards?after=' + MISSING, undefined, appAdminCookie)).status, 404);
+  });
+
+  test('a yard that lost its administrator is listed, and gets a new one', async () => {
+    const owner = await register('fictional-leaving');
+    const heir = await register('fictional-heir');
+    const yard = await made(owner.cookie);
+    const read = async (path: string) => (await send('GET', path, undefined, appAdminCookie)).json();
+    assert.partialDeepStrictEqual(await read('/admin/users/' + owner.account.id), {
+      cars: 0,
+      yards: [{ id: yard.id, role: 'ADMIN', onlyAdmin: true }],
+    });
+    assert.equal((await send('DELETE', '/admin/users/' + owner.account.id, undefined, appAdminCookie)).status, 204);
+    assert.partialDeepStrictEqual(await read('/admin/yards?status=NO_ADMIN'), {
+      total: 1,
+      items: [{ id: yard.id, admins: [], creator: null }],
+    });
+    assert.partialDeepStrictEqual(await read('/admin/summary'), { withoutAdmin: 1 });
+
+    const path = `/admin/yards/${yard.id}/admins`;
+    const appoint = (username: unknown, who = appAdminCookie) => send('POST', path, { username }, who);
+    assert.equal((await appoint(heir.account.username, heir.cookie)).status, 403);
+    assert.equal((await appoint('nobody@example.test')).status, 404);
+    assert.equal((await appoint(null)).status, 400);
+    const appointed = await appoint(heir.account.username);
+    assert.partialDeepStrictEqual(await appointed.json(), { admins: [{ id: heir.account.id }], members: 1 });
+    const members = await send('GET', `/yards/${yard.id}/members`, undefined, heir.cookie);
+    assert.deepEqual(await members.json(), {
+      items: [{ id: heir.account.id, name: 'fictional-heir', username: heir.account.username, role: 'ADMIN' }],
+    });
+
+    const dismiss = () => send('DELETE', `${path}/${heir.account.id}`, undefined, appAdminCookie);
+    assert.partialDeepStrictEqual(await (await dismiss()).json(), { admins: [], members: 1 });
+    assert.equal((await dismiss()).status, 404);
+    // A resident does not see who else lives there.
+    assert.equal((await send('GET', `/yards/${yard.id}/members`, undefined, heir.cookie)).status, 403);
+  });
+
+  test('a new password ends the sessions, and never replaces the one of an administrator', async () => {
+    const { account, cookie } = await register('fictional-forgetful');
+    const reset = (id: string, who = appAdminCookie) => send('POST', `/admin/users/${id}/password`, {}, who);
+    assert.equal((await reset(account.id, cookie)).status, 403);
+    assert.equal((await reset(MISSING)).status, 404);
+    const { rows } = await db.query('SELECT id FROM users WHERE username = $1', [appAdmin.username]);
+    assert.equal((await reset(rows[0].id)).status, 403);
+
+    const response = await reset(account.id);
+    assert.equal(response.status, 200);
+    const { password: next } = (await response.json()) as { password: string };
+    assert.match(next, /^(?:[a-z2-9]{4}-){3}[a-z2-9]{4}$/);
+    assert.equal((await send('GET', '/yards', undefined, cookie)).status, 401);
+    const signIn = (password: string) => send('POST', '/auth/sign-in', { username: account.username, password }, '');
+    assert.equal((await signIn(password)).status, 401);
+    assert.equal((await signIn(next)).status, 200);
   });
 
   test('an application administrator changes and deletes an account, and nobody else does', async () => {
@@ -1155,10 +1292,11 @@ describe('accounts and the review of yards', () => {
     assert.partialDeepStrictEqual(await changed.json(), { name: 'New Name', username: 'fictional-moved@example.test' });
     const signIn = await send('POST', '/auth/sign-in', { username: 'fictional-moved@example.test', password }, '');
     assert.equal(signIn.status, 200);
-    assert.equal((await change(id, { name: 'Same Email', email: null })).status, 200);
+    // An account with an email cannot lose it, and nothing else of such a change is stored.
+    assert.equal((await change(id, { name: 'No Email', email: null })).status, 400);
     const users = await send('GET', '/admin/users?limit=100', undefined, appAdminCookie);
     const row = ((await users.json()) as AdminUserPage).items.find((item) => item.id === id);
-    assert.equal(row?.email, 'fictional-moved@example.test');
+    assert.partialDeepStrictEqual(row, { name: 'New Name', email: 'fictional-moved@example.test' });
     assert.equal((await change(MISSING, next)).status, 404);
     assert.equal((await remove(MISSING)).status, 404);
 
@@ -1191,11 +1329,25 @@ describe('accounts and the review of yards', () => {
     await made(cookie);
     const { rows } = await db.query('SELECT count(*)::int AS accounts FROM users');
     const summary = await send('GET', '/admin/summary', undefined, appAdminCookie);
-    assert.deepEqual(await summary.json(), { pending: 1, approved: 0, rejected: 0, accounts: rows[0].accounts });
+    assert.deepEqual(await summary.json(), {
+      pending: 1,
+      yards: 1,
+      withoutAdmin: 0,
+      accounts: rows[0].accounts,
+    });
 
     const first = await send('GET', '/admin/users?limit=1', undefined, appAdminCookie);
     const page = (await first.json()) as AdminUserPage;
-    assert.deepEqual(Object.keys(page.items[0]!).sort(), ['appAdmin', 'email', 'id', 'name', 'username']);
+    assert.deepEqual(Object.keys(page.items[0]!).sort(), [
+      'appAdmin',
+      'cars',
+      'email',
+      'id',
+      'name',
+      'username',
+      'yards',
+    ]);
+    assert.equal(page.total, rows[0].accounts);
     const second = await send('GET', '/admin/users?limit=100&after=' + page.nextAfter, undefined, appAdminCookie);
     assert.equal(((await second.json()) as AdminUserPage).items.length + 1, rows[0].accounts);
     assert.equal((await send('GET', '/admin/users?status=PENDING', undefined, appAdminCookie)).status, 400);

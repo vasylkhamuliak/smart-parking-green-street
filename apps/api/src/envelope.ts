@@ -8,7 +8,8 @@ import type {
   ParkRequest,
   PhotoPlacement,
   Place,
-  ReviewState,
+  YardDecision,
+  YardFilter,
   YardSearch,
 } from '@spgs/shared';
 import {
@@ -151,18 +152,37 @@ export function readSearch(body: unknown): YardSearch {
   return { listed, address };
 }
 
-export function readReviewPage(query: unknown): { status: ReviewState | 'ALL'; limit: number; after?: string } {
-  const { query: fields, ...page } = readCursor(query, ['status', 'limit', 'after']);
-  const { status = 'PENDING' } = fields;
-  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED' && status !== 'ALL') {
-    throw invalid('Invalid status');
-  }
-  return { status, ...page };
+const YARD_FILTERS: readonly unknown[] = ['PENDING', 'APPROVED', 'REJECTED', 'ALL', 'NO_ADMIN'] satisfies YardFilter[];
+
+/** An empty text lists everything: only administration reads these pages. */
+function readSearchText(value: unknown): string {
+  const text = value === undefined ? '' : typeof value === 'string' ? value.trim() : null;
+  if (text === null || text.length > TEXT_LIMIT || /\p{C}/u.test(text)) throw invalid('Invalid search text');
+  return text;
 }
 
-export function readUserPage(query: unknown): { limit: number; after?: string } {
-  const { query: _, ...page } = readCursor(query, ['limit', 'after']);
-  return page;
+export function readAdminYards(input: unknown): { status: YardFilter; text: string; limit: number; after?: string } {
+  const { query, ...page } = readCursor(input, ['status', 'query', 'limit', 'after']);
+  const { status = 'PENDING' } = query;
+  if (!YARD_FILTERS.includes(status)) throw invalid('Invalid status');
+  return { status: status as YardFilter, text: readSearchText(query.query), ...page };
+}
+
+export function readAdminUsers(input: unknown): { text: string; limit: number; after?: string } {
+  const { query, ...page } = readCursor(input, ['query', 'limit', 'after']);
+  return { text: readSearchText(query.query), ...page };
+}
+
+const NOTE_LIMIT = 300;
+
+export function readDecision(body: unknown): YardDecision {
+  const { status, note } = exactBody(body, ['status', 'note']);
+  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');
+  if (note !== null && (status !== 'REJECTED' || typeof note !== 'string')) throw invalid('Invalid note');
+  const text = note?.trim() || null;
+  // Line breaks are fine in a reason. Other control and direction characters could disguise it.
+  if (text && (text.length > NOTE_LIMIT || /[^\P{C}\n]/u.test(text))) throw invalid('Invalid note');
+  return { status, note: text };
 }
 
 const CAR_LABEL_LIMIT = 40;

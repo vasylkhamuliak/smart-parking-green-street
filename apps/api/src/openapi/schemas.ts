@@ -16,6 +16,7 @@ const shape = (properties: Record<string, object>, optional: string[] = []) => (
   additionalProperties: false,
 });
 
+const person = { id: uuid, username: text, name: text };
 const labeled = { id: text, label: text };
 const point = ref('Point');
 const points = array(point);
@@ -80,6 +81,7 @@ export const schemas = {
     id: uuid,
     role: oneOf('ADMIN', 'RESIDENT'),
     review,
+    reviewNote: orNull(text),
     place: ref('Place'),
     viewer: { type: 'boolean' },
     revision: integer,
@@ -185,26 +187,48 @@ export const schemas = {
     name: text,
     appAdmin: { type: 'boolean' },
   }),
-  YardReview: shape({
+  Person: shape(person),
+  AdminYard: shape({
     id: uuid,
     name: text,
     status: review,
+    note: orNull(text),
     members: integer,
-    creator: orNull(shape({ username: text, name: text })),
+    admins: array(ref('Person')),
+    creator: orNull(ref('Person')),
     requestedAt: orNull(instant),
     decidedAt: orNull(instant),
+    sketch: orNull(ref('YardSketch')),
     ...place,
   }),
-  YardReviewPage: shape({
-    items: array(ref('YardReview')),
-    nextAfter: orNull(uuid),
-    pending: integer,
+  YardSketch: shape({
+    boundary: array(ref('Point')),
+    obstacles: array(shape({ tree: { type: 'boolean' }, polygon: array(ref('Point')) })),
+    spaces: array(shape({ center: ref('Point'), headingDeg: number, length: number, width: number })),
   }),
-  AdminSummary: shape({ pending: integer, approved: integer, rejected: integer, accounts: integer }),
-  AdminUser: shape({ id: uuid, username: text, name: text, appAdmin: { type: 'boolean' }, email: orNull(text) }),
-  AdminUserPage: shape({ items: array(ref('AdminUser')), nextAfter: { anyOf: [uuid, { type: 'null' }] } }),
+  AdminYardPage: shape({ items: array(ref('AdminYard')), nextAfter: orNull(uuid), total: integer }),
+  AdminSummary: shape({ pending: integer, yards: integer, withoutAdmin: integer, accounts: integer }),
+  AdminUser: shape({
+    ...person,
+    appAdmin: { type: 'boolean' },
+    email: orNull(text),
+    cars: integer,
+    yards: array(
+      shape({
+        id: uuid,
+        name: text,
+        address: orNull(text),
+        role: oneOf('ADMIN', 'RESIDENT'),
+        onlyAdmin: { type: 'boolean' },
+      }),
+    ),
+  }),
+  AdminUserPage: shape({ items: array(ref('AdminUser')), nextAfter: orNull(uuid), total: integer }),
+  NewPassword: shape({ password: text }),
+  YardMembers: shape({ items: array(shape({ ...person, role: oneOf('ADMIN', 'RESIDENT') })) }),
+  Appointment: shape({ username: { ...text, maxLength: 254 } }),
   AccountChange: shape({ name: text, email: orNull(text) }),
-  Decision: shape({ status: oneOf('APPROVED', 'REJECTED') }),
+  Decision: shape({ status: review, note: orNull({ ...text, maxLength: 300 }) }),
   AccountState: shape({ account: { anyOf: [ref('Account'), { type: 'null' }] } }),
   Join: shape({ token, account: { anyOf: [ref('Registration'), { type: 'null' }] } }),
   Joined: shape({ yardId: uuid }),
