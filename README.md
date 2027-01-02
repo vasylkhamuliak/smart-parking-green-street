@@ -94,7 +94,7 @@ Claude Code and Codex write most of the code, and it has to pass the same checks
 | Parallel work | Each worktree runs its own application and database: [parallel stacks](docs/ai/workflow.md#parallel-stacks). |
 | Finish | Work without evidence is not done, unless the owner waives a check. Report the result and what was left out. Merging into `master` needs the owner's approval. |
 
-Quotas are checked at the start and before a worker, a scan or a large stage. At 30% remaining the scope shrinks; at 20% or less the
+Quotas are checked at the start, before a worker, a scan or a large stage, and about once an hour. At 30% remaining the scope shrinks; at 20% or less the
 chat saves a safe checkpoint and pauses.
 
 [Orca](https://orca.dev), a desktop app that runs several coding agents side by side, is used on request. A
