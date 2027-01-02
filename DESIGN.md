@@ -133,6 +133,7 @@ Golos for text and Noto Serif Display (regular weight) for headings and the bran
 | Size | Use |
 | --- | --- |
 | 38 px, 400 display | Desktop parking summary, administration and statistics |
+| 56 px, 400 display | Free count of the own yard in the cabinet |
 | 28 px, 400 display | Mobile administration and statistics titles |
 | 28 px, 700 text | Free count on the phone |
 | 23 px, 400 display | Sheet titles and headings inside an administration record |
@@ -180,8 +181,18 @@ form first on phones and use 48 px controls with 16 px input text.
 
 Use the administration menu as the reference for cabinet and yard navigation. The [header](apps/web/src/editor/PublicHeader.tsx)
 keeps the brand, theme, language and sign-in or account controls at the top. It reserves the account position during loading.
-The [account button](apps/web/src/editor/AccountButton.tsx) shows initials. Its menu holds identity, Home, Yards,
-Find a yard, Administration for application administrators, and Sign out.
+The [account button](apps/web/src/editor/AccountButton.tsx) shows initials. Its menu is the same on every
+page, the map and the editor included: identity, My yards, My cars, Profile, then Manage the yard for its administrator with
+the count of requests, Administration for application administrators, and Sign out.
+
+The [cabinet](apps/web/src/cabinet/Cabinet.tsx) has three sections, My yards, My cars and Profile. [Manage the
+yard](apps/web/src/cabinet/Manage.tsx) has People, Invitations, Address and Statistics under the small plan and the name.
+
+- One yard is shown large: the plan with cars beside the name, the free count at 56 px and the own car. At 860 px and below
+  the plan stands above them. Other yards are rows with a small plan.
+- Forms and lists take up to 860 px. A group is a heading at 24 px with at most one action, then rows divided by hairlines.
+- Leaving and deletion are underlined text at the end of their record, and always ask first.
+- An empty page asks one question and leads with one filled action. What happened is told in a strip above the lists.
 
 [Administration](apps/web/src/admin/AdminFrame.tsx) puts To review, All yards and People below the header. To review shows
 a pending count when positive. The current section has an accent underline. Content is up to 1280 px wide.
@@ -205,7 +216,7 @@ button. Deletion says what goes, and offers Keep first and an outlined button in
 New screens are compared with these in [visual acceptance](.claude/skills/playwright-check/SKILL.md#visual-acceptance).
 
 - Public pages: the home page. Map: the parking panel.
-- Cabinet, yards and administration: To review, for its list, record, decisions and states.
+- Administration: To review, for its list, record, decisions and states. Cabinet and one yard: People.
 
 ## Map symbols
 

@@ -102,12 +102,12 @@ function Lists({ account, yard, requests, reloadRequests }: ManageContext) {
                 {member.role === 'ADMIN' && (
                   <small>{t(member.id === account.id ? 'administratorYou' : 'administrator')}</small>
                 )}
+                {member.phone && (
+                  <a className="access-link" href={'tel:' + member.phone.replace(/[^+\d]/g, '')}>
+                    {member.phone}
+                  </a>
+                )}
               </span>
-              {member.phone && (
-                <a className="access-link" href={'tel:' + member.phone.replace(/[^+\d]/g, '')}>
-                  {member.phone}
-                </a>
-              )}
               {member.role === 'RESIDENT' && (
                 <button
                   className="text-btn"

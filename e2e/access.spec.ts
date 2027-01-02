@@ -174,6 +174,8 @@ test.describe('public pages', () => {
     isMobile,
     hasTouch,
   }) => {
+    // Two people and some twenty pages.
+    test.slow();
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 49.5, longitude: 24.25 });
     const id = crypto.randomUUID().slice(0, 8);
@@ -188,7 +190,7 @@ test.describe('public pages', () => {
     await button(page, 'Створити обліковий запис').click();
     await expect(page).toHaveURL('/yards');
 
-    await page.getByRole('link', { name: tr('Створіть його') }).click();
+    await page.locator('.first-visit a[href="/yards/new"]').click();
     await field(page, 'Назва двору').fill(yardTitle);
     await page.getByText(tr('Адреса й місце (необов’язково)')).click();
     await field(page, 'Адреса').fill('вул. Вигадана, 1');

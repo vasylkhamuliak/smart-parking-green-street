@@ -26,10 +26,17 @@ function Cars() {
   const parking = useTranslations('parking');
   const { data, failure, reload } = useLoad<OwnCars>('account/cars');
   const consent = useSend();
+  /** The choice on its way to the server, shown at once. */
+  const [sharing, setSharing] = useState<Record<string, boolean>>({});
   const [asked, setAsked] = useState<{ yard: OwnCarYard; car?: Car } | 'phone' | null>(null);
 
   if (!data) return failure ? <Failed text={t('carsFailed')} retry={reload} /> : <p role="status">{app('loading')}</p>;
   const close = () => setAsked(null);
+  async function share(yardId: string, value: boolean) {
+    setSharing((previous) => ({ ...previous, [yardId]: value }));
+    if (!(await consent.send(`account/yards/${yardId}/share`, { share: value }, 'PUT')))
+      setSharing(({ [yardId]: _refused, ...others }) => others);
+  }
   const saved = () => {
     close();
     reload();
@@ -111,13 +118,9 @@ function Cars() {
                 <label className="check">
                   <input
                     type="checkbox"
-                    checked={yard.share}
+                    checked={sharing[yard.id] ?? yard.share}
                     disabled={consent.busy}
-                    onChange={(event) =>
-                      void consent
-                        .send(`account/yards/${yard.id}/share`, { share: event.target.checked }, 'PUT')
-                        .then(reload)
-                    }
+                    onChange={(event) => void share(yard.id, event.target.checked)}
                   />
                   <span className="person">
                     {t('shareIn', { name: yard.name })}

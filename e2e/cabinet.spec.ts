@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import type { StoredYard } from '../packages/shared/src/index.ts';
 import type { YardDocument } from '../packages/yard/src/model.ts';
 import demo from '../packages/yard/fixtures/valid/demo.json' with { type: 'json' };
 import { join, origin, PASSWORD, person, type Person } from './people.ts';
-import { button, createViaApi, expect, field, invented, isEnglish, test, tr, unique } from './support.ts';
+import { appAdminAccount } from './test-stack.ts';
+import { button, createViaApi, expect, field, invented, isEnglish, patiently, test, tr, unique } from './support.ts';
 
 const spaceYard = (name = 'Двір кабінету'): YardDocument => {
   const { yard } = structuredClone(demo) as YardDocument;
@@ -169,13 +171,9 @@ test('cars and the phone are kept outside the map, and a typed car survives clos
   const dialog = page.getByRole('dialog');
   const label = dialog.getByLabel(tr('Назва авто, її побачать сусіди'));
   await label.fill('Зелена вигадана');
-  let questions = 0;
-  page.once('dialog', (question) => {
-    questions++;
-    void question.dismiss();
-  });
   await page.keyboard.press('Escape');
-  expect(questions).toBe(1);
+  await expect(button(page, 'Відкинути зміни')).toBeVisible();
+  await button(page, 'Повернутися до редагування').click();
   await expect(label).toHaveValue('Зелена вигадана');
   await dialog.getByRole('button', { name: tr('Додати авто') }).click();
   await expect(dialog).toHaveCount(0);
@@ -194,6 +192,8 @@ test('cars and the phone are kept outside the map, and a typed car survives clos
   const consent = page.getByRole('checkbox');
   await expect(consent).not.toBeChecked();
   await consent.check();
+  // The box waits for the answer of the server.
+  await expect(consent).toBeEnabled();
   await page.reload();
   await expect(consent).toBeChecked();
   expect(await fits(page)).toBe(true);
@@ -303,8 +303,14 @@ test('an administrator sees the phones of members and removes a resident @phone'
   for (const { context } of [owner, resident, waiting]) await context.close();
 });
 
-test('the account menu is the same on the map, in the editor and in the cabinet @phone', async ({ page, request }) => {
-  const yard = await createViaApi(request, spaceYard());
+test('the account menu is the same on the map, in the editor and in the cabinet @phone', async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await person(browser, baseURL!);
+  const created = await api(owner, 'post', 'yards', { document: spaceYard() });
+  const yard = (await created.json()) as StoredYard;
+  const page = await owner.context.newPage();
   const entries: string[][] = [];
   for (const path of ['', '/edit', '/manage', '/statistics']) {
     await page.goto(`/yards/${yard.id}${path}`);
@@ -314,6 +320,7 @@ test('the account menu is the same on the map, in the editor and in the cabinet 
     entries.push(await menu.locator('a, button').allTextContents());
   }
   for (const other of entries) expect(other).toEqual(entries[0]);
+  await owner.context.close();
 });
 
 test('an unsaved plan is not lost by a link of the menu', async ({ page, request }) => {
@@ -334,4 +341,22 @@ test('an unsaved plan is not lost by a link of the menu', async ({ page, request
   expect(questions).toBe(1);
   await expect(page).toHaveURL(`/yards/${yard.id}/edit`);
   await expect(button(page, 'Двори')).toHaveText('Змінена назва');
+});
+
+test('an application administrator manages a yard of others', async ({ browser, baseURL, request }) => {
+  const yard = await createViaApi(request, spaceYard());
+  const context = await browser.newContext({
+    baseURL: baseURL!,
+    ...(isEnglish() && { locale: 'en-GB' }),
+    storageState: { cookies: [], origins: [] },
+  });
+  const signedIn = await patiently(() =>
+    context.request.post('/api/auth/sign-in', { headers: origin(), data: appAdminAccount }),
+  );
+  expect(signedIn.ok()).toBe(true);
+  const manager = await context.newPage();
+  await manager.goto(`/yards/${yard.id}/manage`);
+  await expect(manager.getByRole('heading', { level: 1, name: yard.document.yard.name })).toBeVisible();
+  await expect(manager.locator('.people li')).toHaveCount(1);
+  await context.close();
 });

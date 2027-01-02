@@ -151,7 +151,7 @@ export const yardName = (page: Page) => button(page, 'Двори');
 /** The start page of a new yard, behind the form that opens with it. */
 export async function startPage(page: Page) {
   await page.goto('/yards/new');
-  await expect(page.getByRole('dialog', { name: tr('Новий двір') })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }

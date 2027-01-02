@@ -253,7 +253,7 @@ export function ParkingMap(props: { yardId: string; account: Account } | { demo:
         viewer={viewer}
         manages={yard.role === 'ADMIN'}
       />
-      {account && yard.role === 'ADMIN' && <Waiting yardId={yard.id} />}
+      {account && (yard.role === 'ADMIN' || account.appAdmin) && <Waiting yardId={yard.id} />}
       <Stage
         yard={layout}
         scene={scene}

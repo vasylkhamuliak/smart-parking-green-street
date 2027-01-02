@@ -1837,14 +1837,13 @@ header:has(> .brand) {
   }
   .sections .page {
     justify-content: space-between;
+    gap: 4px;
     padding: 0 10px;
   }
   .sections a {
     min-height: 44px;
     padding: 0 4px;
     gap: 4px;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .admin > .page:first-child {
     padding-block: 18px;
@@ -2338,7 +2337,7 @@ header:has(> .brand) {
   color: var(--muted);
   font: 400 14px/1.4 var(--text);
 }
-.cabinet-head {
+.cabinet .cabinet-head {
   display: grid;
   gap: 8px;
 }
@@ -2378,6 +2377,16 @@ header:has(> .brand) {
   padding: 0 8px 0 0;
   color: var(--ink);
 }
+.cabinet .back {
+  margin-bottom: -16px;
+}
+.person .access-link {
+  align-self: flex-start;
+  padding: 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .cabinet-start {
   justify-self: start;
 }
@@ -2392,6 +2401,7 @@ header:has(> .brand) {
   gap: 24px 44px;
 }
 .main-yard .plan-picture.large {
+  grid-column: 1;
   max-height: min(500px, 56dvh);
 }
 .main-yard-facts {
@@ -2430,13 +2440,17 @@ header:has(> .brand) {
 }
 .first-visit a:not(.public-action) {
   display: inline-block;
-  padding-block: 12px;
+  padding-block: 6px;
   color: var(--ink);
 }
-.manage-head {
-  display: flex;
+.cabinet header {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cabinet .manage-head {
   flex-wrap: wrap;
-  align-items: center;
   gap: 12px 16px;
 }
 .manage-head > div {

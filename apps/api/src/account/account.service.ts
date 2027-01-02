@@ -23,6 +23,8 @@ import { Sessions, forbidden } from '../sessions/sessions.ts';
 
 /** More yards than a person lives in. Each one is drawn and counted. */
 const YARDS = 50;
+/** Names only, so the menu of a yard finds it even when its administrator has many. */
+const MANAGED = 500;
 /** A refused request is news for a week. */
 const REFUSED_MS = 7 * 24 * 60 * 60 * 1000;
 const PASSWORD_CHECKS = 10;
@@ -147,7 +149,7 @@ export class AccountService {
         _count: { select: { joinRequests: { where: { state: 'PENDING' } } } },
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      take: YARDS,
+      take: MANAGED,
     });
     const items = rows.map(({ id, name, _count }) => ({ id, name, pending: _count.joinRequests }));
     return { items: items.sort((a, b) => b.pending - a.pending) };

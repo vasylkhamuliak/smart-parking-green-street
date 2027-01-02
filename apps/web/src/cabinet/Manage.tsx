@@ -55,7 +55,7 @@ export function Manage({
       }
     >
       {(account) => (
-        <Yard path={base}>
+        <Yard path={base} appAdmin={account.appAdmin}>
           {(yard) => children({ account, yard, requests: requests.data, reloadRequests: requests.reload })}
         </Yard>
       )}
@@ -63,14 +63,23 @@ export function Manage({
   );
 }
 
-function Yard({ path, children }: { path: string; children: (yard: StoredYard) => ReactNode }) {
+function Yard({
+  path,
+  appAdmin,
+  children,
+}: {
+  path: string;
+  /** Has the rights of the administrator in every yard. */
+  appAdmin: boolean;
+  children: (yard: StoredYard) => ReactNode;
+}) {
   const t = useTranslations('manage');
   const app = useTranslations('app');
   const parking = useTranslations('parking');
   const { data: yard, failure, reload } = useLoad<StoredYard>(path.slice(1));
   if (!yard && failure !== 'closed')
     return failure ? <Failed text={parking('loadFailed')} retry={reload} /> : <p role="status">{app('loading')}</p>;
-  if (!yard || yard.role !== 'ADMIN')
+  if (!yard || (yard.role !== 'ADMIN' && !appAdmin))
     return (
       <div className="desk-note">
         <p>{t('closed')}</p>

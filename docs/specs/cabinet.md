@@ -23,7 +23,8 @@ in the menu of the plan editor. The owner agreed to the plan and chose variant A
    out), signs out, and deletes the account (with the password). Yards that lose their only administrator are named first.
 7. A person leaves a yard: the cars go, and marks end. An only administrator is told that nobody is left to manage it.
 8. Manage the yard (`/yards/:id/manage`) has People, Invitations, Address and Statistics. People holds the waiting requests
-   and the members with phone numbers. An administrator removes a resident, never another administrator.
+   and the members with phone numbers. An administrator removes a resident, never another administrator. An application administrator has
+   the same pages for every yard.
 9. One account menu on every page, the map and the editor included: My yards, My cars, Profile, Manage the yard with the
    count of requests, Administration, Sign out. In the editor a link asks before unsaved changes are lost.
 10. The map of an administrator links to Manage the yard instead of Statistics, and the requests button opens People.
