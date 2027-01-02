@@ -307,6 +307,8 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
           review={review}
           reason={source.stored?.reviewNote ?? null}
           viewer={!!source.stored?.viewer}
+          // A yard that was just created belongs to who created it.
+          manages={source.stored?.role !== 'RESIDENT'}
         />
       )}
       <div className="work" inert={busy}>

@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test as base, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type APIRequestContext,
+  type APIResponse,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import type { StoredYard } from '../packages/shared/src/index.ts';
 import en from '../apps/web/src/messages/en.json' with { type: 'json' };
 import uk from '../apps/web/src/messages/uk.json' with { type: 'json' };
@@ -120,6 +127,19 @@ export function tr(text: string): string {
   // "Будівля 1" is a kind and a number.
   const numbered = /^(.+) (\d+)$/.exec(text);
   return numbered ? `${tr(numbered[1]!)} ${numbered[2]}` : text;
+}
+
+/**
+ * Sends a sign-in or a registration. The server takes 60 of them in a minute from everybody together, and parallel
+ * tests can spend that, so a refusal waits for the next minute.
+ */
+export async function patiently(send: () => Promise<APIResponse>): Promise<APIResponse> {
+  for (;;) {
+    const response = await send();
+    if (response.status() !== 429) return response;
+    test.setTimeout(test.info().timeout + 5_000);
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  }
 }
 
 export const map = (page: Page) => page.getByRole('application', { name: tr('Карта двору') });

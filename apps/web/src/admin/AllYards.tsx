@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AdminSummary, AdminYard, Person, YardDecision, YardFilter } from '@spgs/shared';
+import type { AdminSummary, AdminYard, Appointment, Person, ReviewState, YardFilter } from '@spgs/shared';
 import { Avatar } from '../editor/Avatar';
 import { PlaceDialog } from '../editor/PlaceFields';
 import { post } from '../editor/access-client';
@@ -13,10 +13,11 @@ import { AppointDialog } from './AppointDialog';
 import { DeclineDialog } from './DeclineDialog';
 import { DeleteDialog } from './DeleteDialog';
 import { Desk, type News } from './Desk';
-import { CreatorFact, Fact, PlanFact, useDay, YardPlan, YardRow } from './YardParts';
+import { CreatorFact, Fact, PlanFact, useDay, YardPlan, YardRow, yardTitle } from './YardParts';
 import { decide } from './decisions';
 import { readRecord } from './records';
 import { useDesk } from './use-desk';
+import { useAsked } from './use-asked';
 import { useWork } from './use-work';
 
 const filters = ['ALL', 'APPROVED', 'REJECTED', 'NO_ADMIN'] as const satisfies YardFilter[];
@@ -34,10 +35,10 @@ function Yards({ summary, recount }: { summary: AdminSummary | null; recount: ()
   const start = useTranslations('start');
   const params = useSearchParams();
   const filter = filters.find((name) => name === params.get('status')) ?? 'ALL';
-  const desk = useDesk<AdminYard>('admin/yards', { status: filter });
+  const desk = useDesk<AdminYard>('yards', 'admin/yards', { status: filter });
   const work = useWork(desk.refresh);
   const [news, setNews] = useState<News | null>(null);
-  const [asked, setAsked] = useState<{ yard: AdminYard; what: Ask } | null>(null);
+  const [asked, setAsked, close] = useAsked<{ yard: AdminYard; what: Ask }>();
 
   function show(next: YardFilter) {
     const url = new URL(location.href);
@@ -56,28 +57,27 @@ function Yards({ summary, recount }: { summary: AdminSummary | null; recount: ()
 
   const message = { APPROVED: 'approved', REJECTED: 'declined', PENDING: 'waitsAgain' } as const;
   function decided(before: AdminYard, next: AdminYard) {
-    changed(next, t(message[next.status], { name: next.name }), () =>
-      decideOn(next, { status: before.status, note: before.status === 'REJECTED' ? before.note : null }, false),
+    changed(next, t(message[next.status], { name: yardTitle(next) }), () =>
+      decideOn(next, before.status, before.status === 'REJECTED' ? before.note : null, false),
     );
   }
   /** Taking a rejection back goes through the waiting state, the only one a yard is declined from. */
-  async function decideOn(yard: AdminYard, decision: YardDecision, undoable = true) {
-    if (yard.status === 'APPROVED' && decision.status === 'REJECTED') {
-      await decide(yard.id, { status: 'PENDING', note: null });
-    }
-    const next = await decide(yard.id, decision);
+  async function decideOn(yard: AdminYard, status: ReviewState, note: string | null = null, undoable = true) {
+    const from = yard.status === 'APPROVED' && status === 'REJECTED' ? await decide(yard, 'PENDING') : yard;
+    const next = await decide(from, status, note);
     if (undoable) decided(yard, next);
-    else changed(next, t(message[next.status], { name: next.name }));
+    else changed(next, t(message[next.status], { name: yardTitle(next) }));
   }
 
-  async function appoint(yard: AdminYard, username: string) {
-    const response = await post('admin/yards/' + yard.id + '/admins', { username });
-    changed((await response.json()) as AdminYard, t('appointed', { name: username }));
+  /** By id: the sign-in name may belong to somebody else by now. */
+  async function appointAgain(yard: AdminYard, { id, name }: Person) {
+    const response = await post('admin/yards/' + yard.id + '/admins', { userId: id } satisfies Appointment);
+    changed((await response.json()) as AdminYard, t('appointed', { name }));
   }
   async function dismiss(yard: AdminYard, person: Person) {
     const response = await post('admin/yards/' + yard.id + '/admins/' + person.id, {}, 'DELETE');
     changed((await response.json()) as AdminYard, t('dismissed', { name: person.name }), () =>
-      appoint(yard, person.username),
+      appointAgain(yard, person),
     );
   }
 
@@ -120,34 +120,29 @@ function Yards({ summary, recount }: { summary: AdminSummary | null; recount: ()
             yard={yard}
             work={work}
             ask={(what) => setAsked({ yard, what })}
-            decide={(decision) => void work.run(yard.id, () => decideOn(yard, decision))}
+            decide={(status) => void work.run(yard.id, () => decideOn(yard, status))}
             dismiss={(person) => void work.run(yard.id, () => dismiss(yard, person))}
           />
         )}
       </Desk>
       {asked?.what === 'decline' && (
-        <DeclineDialog yard={asked.yard} close={() => setAsked(null)} declined={(next) => decided(asked.yard, next)} />
+        <DeclineDialog yard={asked.yard} close={close} declined={(next) => decided(asked.yard, next)} />
       )}
       {asked?.what === 'appoint' && (
         <AppointDialog
           yard={asked.yard}
-          close={() => setAsked(null)}
-          appointed={(next, username) =>
-            changed(
-              next,
-              t('appointed', { name: next.admins.find((one) => one.username === username)?.name ?? username }),
-            )
-          }
+          close={close}
+          appointed={(next, name) => changed(next, t('appointed', { name }))}
         />
       )}
       {asked?.what === 'place' && (
         <PlaceDialog
           yardId={asked.yard.id}
-          close={() => setAsked(null)}
+          close={close}
           saved={() =>
             void work.run(asked.yard.id, async () => {
               const next = await readRecord<AdminYard>('admin/yards', asked.yard.id);
-              if (next) changed(next, t('placeSaved', { name: next.name }));
+              if (next) changed(next, t('placeSaved', { name: yardTitle(next) }));
             })
           }
         />
@@ -162,11 +157,11 @@ function Yards({ summary, recount }: { summary: AdminSummary | null; recount: ()
             </YardRow>
           }
           warning={t('deleteYardWarning')}
-          close={() => setAsked(null)}
+          close={close}
           deleted={() => {
             desk.leave(asked.yard.id, 'list');
             recount();
-            setNews({ text: t('deleted', { name: asked.yard.name }) });
+            setNews({ text: t('deleted', { name: yardTitle(asked.yard) }) });
           }}
         />
       )}
@@ -208,7 +203,7 @@ function YardRecord({
   yard: AdminYard;
   work: ReturnType<typeof useWork>;
   ask: (what: Ask) => void;
-  decide: (decision: YardDecision) => void;
+  decide: (status: ReviewState) => void;
   dismiss: (person: Person) => void;
 }) {
   const t = useTranslations('admin');
@@ -237,7 +232,7 @@ function YardRecord({
             {yard.note && <small>{t('reasonWas', { reason: yard.note })}</small>}
             <span className="fact-actions">
               {yard.status !== 'APPROVED' && (
-                <button className="text-btn" disabled={busy} onClick={() => decide({ status: 'APPROVED', note: null })}>
+                <button className="text-btn" disabled={busy} onClick={() => decide('APPROVED')}>
                   {t('approve')}
                 </button>
               )}
@@ -246,7 +241,7 @@ function YardRecord({
                   {t('decline')}
                 </button>
               ) : (
-                <button className="text-btn" disabled={busy} onClick={() => decide({ status: 'PENDING', note: null })}>
+                <button className="text-btn" disabled={busy} onClick={() => decide('PENDING')}>
                   {t('takeBack')}
                 </button>
               )}

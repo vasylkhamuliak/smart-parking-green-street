@@ -8,6 +8,7 @@ import type {
   ParkRequest,
   PhotoPlacement,
   Place,
+  ReviewState,
   YardDecision,
   YardFilter,
   YardSearch,
@@ -175,14 +176,25 @@ export function readAdminUsers(input: unknown): { text: string; limit: number; a
 
 const NOTE_LIMIT = 300;
 
-export function readDecision(body: unknown): YardDecision {
-  const { status, note } = exactBody(body, ['status', 'note']);
-  if (status !== 'PENDING' && status !== 'APPROVED' && status !== 'REJECTED') throw invalid('Invalid status');
+/** A rejection of an approved yard goes through the waiting state. */
+const DECIDED_FROM: Record<ReviewState, ReviewState[]> = {
+  APPROVED: ['PENDING', 'REJECTED'],
+  REJECTED: ['PENDING'],
+  PENDING: ['APPROVED', 'REJECTED'],
+};
+const isReview = (value: unknown): value is ReviewState =>
+  typeof value === 'string' && Object.hasOwn(DECIDED_FROM, value);
+
+export function readDecision(body: unknown): Omit<YardDecision, 'decidedAt'> & { decidedAt: Date | null } {
+  const { status, note, from, decidedAt } = exactBody(body, ['status', 'note', 'from', 'decidedAt']);
+  if (!isReview(status) || !isReview(from) || !DECIDED_FROM[status].includes(from)) throw invalid('Invalid status');
+  const time = decidedAt === null ? null : new Date(typeof decidedAt === 'string' ? decidedAt : NaN);
+  if (time && Number.isNaN(time.getTime())) throw invalid('Invalid decision time');
   if (note !== null && (status !== 'REJECTED' || typeof note !== 'string')) throw invalid('Invalid note');
   const text = note?.trim() || null;
   // Line breaks are fine in a reason. Other control and direction characters could disguise it.
   if (text && (text.length > NOTE_LIMIT || /[^\P{C}\n]/u.test(text))) throw invalid('Invalid note');
-  return { status, note: text };
+  return { status, note: text, from, decidedAt: time };
 }
 
 const CAR_LABEL_LIMIT = 40;

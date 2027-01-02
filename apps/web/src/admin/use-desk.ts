@@ -32,8 +32,13 @@ function keepPlace(key: string, place: Partial<Place>) {
 }
 
 /** A list beside one record. The open record is in the address, so a link, Back and a reload return to it. */
-export function useDesk<T extends { id: string }>(path: string, filter: Record<string, string> = {}) {
-  const key = 'spgs.' + path;
+export function useDesk<T extends { id: string }>(
+  /** Each section keeps a place of its own, also when two of them read one path. */
+  section: string,
+  path: string,
+  filter: Record<string, string> = {},
+) {
+  const key = 'spgs.admin.' + section;
   const [place] = useState(() => placeOf(key));
   const [text, setText] = useState(place.text);
   const [search, setSearch] = useState(place.text.trim());

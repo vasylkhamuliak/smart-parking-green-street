@@ -24,7 +24,7 @@ export function DeclineDialog({
     setBusy(true);
     setFailure(null);
     try {
-      const next = await decide(yard.id, { status: 'REJECTED', note: note.trim() || null });
+      const next = await decide(yard, 'REJECTED', note.trim() || null);
       close();
       declined(next);
     } catch (error) {

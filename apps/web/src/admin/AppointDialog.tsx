@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import type { AdminYard, YardMembers } from '@spgs/shared';
+import type { AdminYard, Appointment, YardMembers } from '@spgs/shared';
 import { post } from '../editor/access-client';
 import { Dialog } from '../editor/Dialogs';
 import { adminFailure, type Failure } from './failure';
@@ -15,7 +15,7 @@ export function AppointDialog({
 }: {
   yard: AdminYard;
   close: () => void;
-  appointed: (next: AdminYard, username: string) => void;
+  appointed: (next: AdminYard, name: string) => void;
 }) {
   const t = useTranslations('admin');
   const app = useTranslations('app');
@@ -40,14 +40,17 @@ export function AppointDialog({
     return () => abort.abort();
   }, [url, attempt]);
 
-  async function appoint(name: string) {
+  async function appoint(who: Appointment) {
     setBusy(true);
     setFailure(null);
     try {
-      const response = await post('admin/' + url + '/admins', { username: name });
+      const response = await post('admin/' + url + '/admins', who);
       const next = (await response.json()) as AdminYard;
       close();
-      appointed(next, name);
+      const one = next.admins.find((person) =>
+        'userId' in who ? person.id === who.userId : person.username === who.username,
+      );
+      appointed(next, one?.name ?? ('username' in who ? who.username : ''));
     } catch (error) {
       setFailure(adminFailure(error));
       setBusy(false);
@@ -55,7 +58,7 @@ export function AppointDialog({
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    void appoint(username.trim().toLowerCase());
+    void appoint({ username: username.trim().toLowerCase() });
   }
 
   return (
@@ -101,7 +104,7 @@ export function AppointDialog({
                     className="outline-btn"
                     disabled={busy}
                     aria-label={t('appointOne', { name: member.name })}
-                    onClick={() => void appoint(member.username)}
+                    onClick={() => void appoint({ userId: member.id })}
                   >
                     {t('appoint')}
                   </button>

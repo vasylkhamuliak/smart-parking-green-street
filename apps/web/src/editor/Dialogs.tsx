@@ -6,16 +6,21 @@ import { PlaceFields, noPlace, toPlace, type PlaceText } from './PlaceFields';
 import { TEXT_LIMIT, createYard, rectangle, type YardDocument } from '@spgs/yard';
 import type { Place, YardListItem, YardPage } from '@spgs/shared';
 import { parseNumber } from './view';
-/** A `dirty` dialog holds something typed, so it asks before it closes. */
+/**
+ * A `dirty` dialog holds something typed, so it asks before it closes. A `locked` one waits for an answer that is shown
+ * only once, so nothing closes it.
+ */
 export function Dialog({
   title,
   close,
   dirty = false,
+  locked = false,
   children,
 }: {
   title: string;
   close: () => void;
   dirty?: boolean;
+  locked?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('app');
@@ -28,21 +33,25 @@ export function Dialog({
     (el.querySelector<HTMLElement>('input, textarea') ?? el.querySelector<HTMLElement>('button'))?.focus();
     return () => el.close();
   }, []);
-  const leave = () => (dirty ? ask(true) : close());
+  const leave = () => {
+    if (locked) return;
+    if (dirty) ask(true);
+    else close();
+  };
   return (
     <dialog
       ref={node}
       aria-label={title}
       onCancel={(e) => {
-        if (e.target !== e.currentTarget || !dirty) return;
+        if (e.target !== e.currentTarget || !(dirty || locked)) return;
         e.preventDefault();
-        ask(true);
+        leave();
       }}
       onClose={(e) => {
         const el = e.currentTarget;
         if (e.target !== el || el.open) return;
         // A browser closes a dialog on the second Escape in a row, whatever the first one was told.
-        if (dirty) el.showModal();
+        if (dirty || locked) el.showModal();
         leave();
       }}
       onClick={(e) => {
@@ -52,7 +61,7 @@ export function Dialog({
       <div className="dialog-body">
         <div className="row">
           <h2>{title}</h2>
-          <button type="button" onClick={leave} aria-label={t('close')}>
+          <button type="button" disabled={locked} onClick={leave} aria-label={t('close')}>
             <X />
           </button>
         </div>

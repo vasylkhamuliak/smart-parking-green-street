@@ -1,6 +1,6 @@
 # The administration desk
 
-Status: in progress
+Status: done
 Date: 2027-01-02
 
 ## Problem
@@ -44,8 +44,8 @@ One migration: `yards.review_note` (up to 300 characters), and Ukrainian sorting
 | Route | Who |
 | --- | --- |
 | `GET /admin/yards?status&query`, `GET /admin/yards/:id` | Application administrator |
-| `PUT /admin/yards/:id` with `status` (also `PENDING`) and `note` | Application administrator |
-| `POST /admin/yards/:id/admins` with `username`, `DELETE /admin/yards/:id/admins/:userId` | Application administrator |
+| `PUT /admin/yards/:id` with `status` (also `PENDING`), `note`, and the `from` and `decidedAt` that were on the screen | Application administrator |
+| `POST /admin/yards/:id/admins` with `username`, or `userId` of a member, `DELETE /admin/yards/:id/admins/:userId` | Application administrator |
 | `GET /admin/users?query`, `GET /admin/users/:id`, `POST /admin/users/:id/password` | Application administrator |
 | `GET /yards/:id/members` | Yard administrator or application administrator |
 
@@ -56,13 +56,13 @@ The list carries a rounded sketch of each plan. A very large plan has none.
 
 | Line | How checked | Result | Evidence |
 | --- | --- | --- | --- |
-| 1, 10 | `e2e/admin.spec.ts` | pending | |
-| 2, 3 | API and browser tests | pending | |
-| 4, 6 | API and browser tests | pending | |
-| 5, 7, 8 | API and browser tests | pending | |
-| 9 | Browser tests with slow and failed answers | pending | |
-| Screens | Images at 390 × 844 light and 1440 × 900 dark | pending | |
-| Independent acceptance | Codex Astra | pending | |
+| 1, 10 | `e2e/admin.spec.ts` in two sizes and two languages | pass | Sections, Back, the requested page after sign-in |
+| 2, 3 | `api.test.ts` and `e2e/admin.spec.ts` | pass | The reason reaches only administrators, a stale decision gets 404 |
+| 4, 6 | `api.test.ts` and `e2e/admin.spec.ts` | pass | Search, filters, long lists, equal names |
+| 5, 7, 8 | `api.test.ts` and `e2e/admin.spec.ts` | pass | Appointment by id, a password shown once, yards left without an administrator |
+| 9 | `e2e/admin.spec.ts` with slow and failed answers | pass | Kept text, retry, a late answer, focus stays in the field |
+| Screens | Images at 390 × 844 light and 1440 × 900 dark, also 320 px and English | pass | Viewed one by one, kept outside Git |
+| Independent acceptance | Codex `gpt-6.3-astra`, revision `ddced17`, one round | not accepted, then fixed | 8 findings, 5 high and 3 medium, each fixed with a test. No second round |
 
 ## Left out
 
@@ -72,6 +72,7 @@ few records. Granting the application role: stays with the operator.
 ## Decisions
 
 - Undo instead of a question before approval: the decision is frequent and now reversible.
+- A decision names the state it was made from, so a stale screen cannot overturn a newer decision.
 - Each yard is recognized by its plan, which equal names cannot hide.
 
 ## Open questions
