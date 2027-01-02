@@ -1,6 +1,6 @@
 # Owner runbook · macOS
 
-Read the [draft and consent rules](../../docs/specs/photo-analysis.md) first. Decide precision, recall and median error targets **before measuring anything**. The suggested 0.90, 0.85 and 1.0 m are unapproved. Never send inputs or identifiers to another person, including in chat. Use a trusted local Mac, unsynced browser with extensions off, Docker Desktop's local socket and the existing main Compose project named `spgs`. No app stack is needed here.
+Read the [draft and consent rules](../../docs/specs/photo-analysis.md) first. Agreed targets: precision 0.90, recall 0.85, median error 1.0 m. Do not change them after seeing results. Never send inputs or identifiers to another person, including in chat. Use a trusted local Mac, unsynced browser with extensions off, Docker Desktop's local socket and the existing main Compose project named `spgs`. No app stack is needed here.
 
 ## Export only the current plan
 
