@@ -16,6 +16,7 @@ import {
   test,
   unique,
   tr,
+  startPage,
 } from './support.ts';
 
 const area = (page: Page) => page.getByRole('definition').nth(0);
@@ -29,10 +30,7 @@ async function expectVertex(page: Page, n: number, x: string, y: string) {
 }
 
 test('rectangle, side length, vertex editing, figures, undo and redo', async ({ page, request }) => {
-  await page.route('**/api/yards{,?*}', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
-  );
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, 'Створити двір').click();
   await field(page, 'Назва двору').fill(unique('Прямокутний двір'));
   await button(page, 'Прямокутник').click();

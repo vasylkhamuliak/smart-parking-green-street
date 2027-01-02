@@ -20,9 +20,8 @@ test('an invitation link opens a private yard and sign-out returns to the locali
   hasTouch,
 }) => {
   const yard = await createViaApi(request, invented('Вигаданий двір'));
-  await open(page, yard);
-  await button(page, 'Обліковий запис').click();
-  await button(page, 'Створити запрошення').click();
+  await page.goto(`/yards/${yard.id}/manage/invitations`);
+  await button(page, 'Створити посилання').click();
   const link = field(page, 'Посилання-запрошення (діє 24 години)');
   await expect(link).toHaveValue(/#invite=/);
   const context = await browser.newContext({
@@ -88,16 +87,12 @@ test('a yard turned on for the search is found, and its administrator accepts a 
 }) => {
   const yard = await createViaApi(request, invented('Двір у пошуку'));
   const name = yard.document.yard.name;
-  await page.goto(`/yards/${yard.id}/edit`);
-  // The menu of the editor replaces the one shown while the yard loads.
-  await expect(page.getByTestId('vertex-0')).toBeVisible();
-  await button(page, 'Обліковий запис').click();
-  await button(page, 'Пошук двору').click();
+  await page.goto(`/yards/${yard.id}/manage/address`);
   const listed = page.getByRole('checkbox', { name: tr('Показувати двір у пошуку') });
   await expect(page.getByRole('checkbox', { name: tr('Показувати в пошуку адресу') })).toBeDisabled();
   await listed.check();
   await button(page, 'Зберегти').last().click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: tr('Зміни збережено.') })).toBeVisible();
 
   const context = await browser.newContext({
     baseURL: baseURL!,
@@ -115,17 +110,17 @@ test('a yard turned on for the search is found, and its administrator accepts a 
     await button(guest, 'Створити обліковий запис').click();
     await expect(guest).toHaveURL('/yards');
     await guest.getByRole('link', { name: tr('Знайти двір') }).click();
-    await field(guest, 'Назва двору').fill(name);
-    await button(guest, 'Шукати').click();
-    await button(guest, 'Попроситися').click();
+    await guest.getByRole('searchbox').fill(name);
+    await button(guest, 'Приєднатися: ' + name).click();
     await expect(guest.getByText(tr('Запит чекає на рішення'))).toBeVisible();
 
     await page.goto('/yards/' + yard.id);
-    await page.getByRole('button', { name: new RegExp('(Запити на приєднання|Requests to join): 1') }).click();
+    await page.getByRole('link', { name: new RegExp('(Запити на приєднання|Requests to join): 1') }).click();
     await page.getByRole('button', { name: new RegExp('^(Прийняти|Accept): Гість ' + id) }).click();
-    await expect(page.getByRole('dialog').getByRole('status')).toHaveText(tr('Запитів більше немає.'));
+    await expect(page.getByRole('status').filter({ hasText: 'Гість ' + id })).toBeVisible();
 
-    await button(guest, 'Шукати').click();
+    await guest.reload();
+    await guest.getByRole('searchbox').fill(name);
     await guest.getByRole('link', { name: tr('Відкрити двір') }).click();
     await expect(guest).toHaveURL('/yards/' + yard.id);
     await expect(guest.getByRole('link', { name: tr('Редагувати план') })).toHaveCount(0);
@@ -178,10 +173,9 @@ test.describe('public pages', () => {
     locale,
     isMobile,
     hasTouch,
-    allowedErrors,
   }) => {
-    // The invitation that the server refuses for a waiting yard.
-    allowedErrors.push(/status of 409/);
+    // Two people and some twenty pages.
+    test.slow();
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 49.5, longitude: 24.25 });
     const id = crypto.randomUUID().slice(0, 8);
@@ -196,7 +190,7 @@ test.describe('public pages', () => {
     await button(page, 'Створити обліковий запис').click();
     await expect(page).toHaveURL('/yards');
 
-    await button(page, 'Створити двір').click();
+    await page.locator('.first-visit a[href="/yards/new"]').click();
     await field(page, 'Назва двору').fill(yardTitle);
     await page.getByText(tr('Адреса й місце (необов’язково)')).click();
     await field(page, 'Адреса').fill('вул. Вигадана, 1');
@@ -209,20 +203,20 @@ test.describe('public pages', () => {
       tr('Двір чекає на розгляд. План можна малювати, а запрошення відкриються після погодження.'),
     );
     await expect(waiting).toBeVisible();
-    await button(page, 'Обліковий запис').click();
-    await button(page, 'Створити запрошення').click();
-    await expect(
-      page.getByRole('alert').filter({ hasText: tr('Запрошення стануть доступними, коли двір погодять.') }),
-    ).toBeVisible();
-    await button(page, 'Адреса й місце').click();
+    await page.goto(`/yards/${yardId}/manage/invitations`);
+    await expect(page.getByText(tr('Запрошення стануть доступними, коли двір погодять.'))).toBeVisible();
+    await expect(button(page, 'Створити посилання')).toHaveCount(0);
+    await page.goto(`/yards/${yardId}/manage/address`);
     await expect(field(page, 'Адреса')).toHaveValue('вул. Вигадана, 1');
     await expect(field(page, 'Довгота')).toHaveValue('24.25');
     await field(page, 'Довгота').fill('');
-    await button(page, 'Зберегти').last().click();
+    await button(page, 'Зберегти').first().click();
     await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
     await field(page, 'Довгота').fill('24');
-    await button(page, 'Зберегти').last().click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await button(page, 'Зберегти').first().click();
+    await expect(page.getByRole('status').filter({ hasText: tr('Зміни збережено.') })).toBeVisible();
+    await page.goto(`/yards/${yardId}/edit`);
+    await expect(waiting).toBeVisible();
 
     const admin = await browser.newContext({
       baseURL: baseURL!,
@@ -292,7 +286,7 @@ test.describe('public pages', () => {
     await page.goto('/yards/' + yardId);
     await button(page, 'Двори').click();
     await page.getByRole('link', { name: tr('Створити двір'), exact: true }).click();
-    await expect(page).toHaveURL('/yards?new=1');
+    await expect(page).toHaveURL('/yards/new');
     await expect(page.getByRole('dialog', { name: tr('Новий двір') })).toBeVisible();
 
     await page.goto('/admin');

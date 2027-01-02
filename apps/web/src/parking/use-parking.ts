@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError, ParkingState, StoredYard, YardSceneState } from '@spgs/shared';
 import type { YardScene } from '@spgs/yard';
+import { toSignIn } from '../editor/access-client';
 import { browserMemory, type Memory } from './memory';
 
 /** How often an open map asks for news, until live events arrive. */
@@ -17,6 +18,9 @@ const known: ParkingError[] = [
   'not_found',
   'invalid_request',
 ];
+
+export const parkingError = (error: unknown): ParkingError =>
+  known.find((code) => error instanceof Error && error.message === code) ?? 'internal';
 
 /** Where the parking screen reads and changes a yard: the server, or the memory of the demo. */
 export interface ParkingSource {
@@ -51,7 +55,7 @@ export function apiSource(yardId: string): ParkingSource {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/yards/' + path, { cache: 'no-store', ...init });
-  if (response.status === 401) location.replace('/login');
+  if (response.status === 401) toSignIn();
   if (!response.ok) {
     const error: ApiError | null = await response.json().catch(() => null);
     throw Error(error?.error.code ?? 'internal');
@@ -121,8 +125,7 @@ export function useParking(source: ParkingSource) {
       return null;
     } catch (error) {
       void reload();
-      const code = error instanceof Error ? error.message : '';
-      return known.find((item) => item === code) ?? 'internal';
+      return parkingError(error);
     } finally {
       setBusy(false);
     }

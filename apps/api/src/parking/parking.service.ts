@@ -17,6 +17,7 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import { Database } from '../database.ts';
 import { invalid, readCar, readMove, readContact, readPark, readCarChange } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
+import { storeConsent, storePhone } from '../members/phone.ts';
 import { forbidden } from '../sessions/sessions.ts';
 
 /** Fresh marks one member can hold, active marks of one yard and cars of one member. */
@@ -29,7 +30,7 @@ export interface Caller {
   appAdmin: boolean;
 }
 
-const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
+export const carColumns = { id: true, label: true, plate: true, length: true, width: true } as const;
 const limitReached = (message: string) => new RequestError(429, 'limit_reached', message);
 
 type Tx = Prisma.TransactionClient;
@@ -61,7 +62,7 @@ async function sharedPhones(tx: Tx, yardId: string, userId: string) {
 }
 
 /** The car of a mark as it stands now, against the current plan. */
-function judge(row: Row, yard: Yard, now: number) {
+export function judge(row: Row, yard: Yard, now: number) {
   const size = row.car ?? CAR_SIZES.medium;
   const center = { x: row.x!, y: row.y! };
   const headingDeg = row.headingDeg ?? 0;
@@ -316,8 +317,8 @@ export class Parking {
     return this.change(
       yardId,
       async (tx) => {
-        await tx.user.update({ where: { id: userId }, data: { phone } });
-        await tx.membership.update({ where: { yardId_userId: { yardId, userId } }, data: { sharePhone: share } });
+        await storePhone(tx, userId, phone);
+        await storeConsent(tx, userId, yardId, share && !!phone);
       },
       caller,
     );

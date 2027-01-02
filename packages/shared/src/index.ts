@@ -1,5 +1,5 @@
 /** HTTP contract between apps/web and apps/api. All routes start with /api. */
-import type { Issue, YardDocument, YardScene, YardSketch } from '@spgs/yard';
+import type { Issue, SpaceState, StandingCar, YardDocument, YardScene, YardSketch } from '@spgs/yard';
 
 /** A yard summary returned in a page from GET /yards. */
 export interface YardListItem {
@@ -61,6 +61,8 @@ export type ApiErrorCode =
   /** 404 */
   | 'not_found'
   | 'unauthorized'
+  /** 403: the password that confirms a change of the own account is wrong. */
+  | 'wrong_password'
   | 'forbidden'
   /** 409: the account already has as many waiting yards as it may. */
   | 'yard_limit'
@@ -204,14 +206,97 @@ export interface NewPassword {
   password: string;
 }
 
-/** GET /yards/:id/members, for its administrators. */
+/** GET /yards/:id/members, for its administrators, who reach the owner of a car by the phone. */
 export interface YardMembers {
-  items: (Person & { role: YardRole })[];
+  items: (Person & { role: YardRole; phone: string | null })[];
 }
 
 export interface YardPage {
   items: YardListItem[];
   nextAfter: string | null;
+}
+
+/** An own car that stands in a yard now. */
+export interface OwnMark {
+  /** Of the car. */
+  id: string;
+  label: string | null;
+  /** The number of the space under it. */
+  space: string | null;
+  confirmedAt: string;
+  fresh: boolean;
+}
+
+/** An item of GET /account/yards: a yard of the signed-in person as it is now. */
+export interface OwnYard {
+  id: string;
+  name: string;
+  address: string | null;
+  role: YardRole;
+  review: ReviewState;
+  /** Waiting requests to join, for an administrator. */
+  pending: number;
+  /** null for a very large plan, which has no states and cars here either. */
+  sketch: YardSketch | null;
+  /** In the order of the spaces of the sketch. */
+  spaces: SpaceState[];
+  cars: (StandingCar & { own: boolean })[];
+  own: OwnMark[];
+}
+
+export interface OwnRequest {
+  yardId: string;
+  name: string;
+  address: string | null;
+  state: 'waiting' | 'rejected';
+  requestedAt: string;
+}
+
+/** GET /account/yards. The yard where an own car stands comes first. */
+export interface OwnYards {
+  /** The clock of the server, for ages. */
+  now: string;
+  items: OwnYard[];
+  requests: OwnRequest[];
+}
+
+/** An item of GET /account/managed: a yard that the signed-in person administers. */
+export interface ManagedYard {
+  id: string;
+  name: string;
+  pending: number;
+}
+
+export interface OwnCarYard {
+  id: string;
+  name: string;
+  address: string | null;
+  cars: (YardCar & { parked: boolean; space: string | null })[];
+  /** Neighbours of this yard see the phone. Its administrators see it anyway. */
+  share: boolean;
+}
+
+/** GET /account/cars. */
+export interface OwnCars {
+  phone: string | null;
+  yards: OwnCarYard[];
+}
+
+/** GET and PUT /account/profile. */
+export interface Profile {
+  name: string;
+  username: string;
+  email: string | null;
+  appAdmin: boolean;
+  /** These yards have no other administrator. */
+  onlyAdminOf: { id: string; name: string; address: string | null }[];
+}
+
+/** PUT /account/profile. The password goes only with another email. */
+export interface ProfileChange {
+  name: string;
+  email: string | null;
+  password: string | null;
 }
 
 /** Where an account stands with a yard of the search. */

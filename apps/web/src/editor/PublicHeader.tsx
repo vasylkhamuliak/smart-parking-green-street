@@ -7,7 +7,16 @@ import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { AccountButton } from './AccountButton';
 
 /** `guest` offers sign-in on the home page. */
-export function PublicHeader({ account, guest }: { account?: Account | null | undefined; guest?: boolean }) {
+export function PublicHeader({
+  account,
+  guest,
+  yardId,
+}: {
+  account?: Account | null | undefined;
+  guest?: boolean;
+  /** The yard of the page, for the menu. */
+  yardId?: string;
+}) {
   const t = useTranslations('access');
   return (
     <header>
@@ -26,7 +35,7 @@ export function PublicHeader({ account, guest }: { account?: Account | null | un
       )}
       <ThemeSwitch />
       <LanguageSwitch />
-      {account && <AccountButton account={account} />}
+      {account && <AccountButton account={account} {...(yardId && { yardId })} />}
       {/* The place of the account while it loads, so the controls do not move when it arrives. */}
       {account === undefined && (
         <span className="account-button pending" aria-hidden="true">

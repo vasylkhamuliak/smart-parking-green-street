@@ -15,7 +15,8 @@ plate and a phone number.
 2. A person saves an optional phone number in the same place. It is hidden until they turn on "Show my number to
    neighbours" for that yard. The switch is off by default.
 3. With the switch on, the details of a fresh mark of their car show a "Call" link. Without it, no number is sent to
-   other people, to the yard administrator or to the application administrator.
+   neighbours. Since 2027-01-02 the administrators of the yard, and the application administrator, see the numbers of its
+   members without this switch, by the owner's decision, and the form says so. See the [cabinet](cabinet.md).
 4. Turning the switch off or clearing the number removes it from the next response. A stale mark and an unknown car
    never show a number.
 5. A wrong plate or number is refused with a message next to the field, and the typed text stays.

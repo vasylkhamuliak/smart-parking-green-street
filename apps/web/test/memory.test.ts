@@ -61,7 +61,7 @@ describe('the yard visited last', () => {
     vi.stubGlobal('localStorage', { getItem: () => '.' });
     const { openingYard } = await import('../src/editor/opening-yard');
     expect(await openingYard(account)).toBe(yard);
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/yards?recent=1']);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/account/yards']);
     vi.unstubAllGlobals();
   });
 });

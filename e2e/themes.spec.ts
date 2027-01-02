@@ -14,6 +14,7 @@ import {
   open,
   status,
   test,
+  startPage,
 } from './support.ts';
 
 // These tests choose the theme and the screen size themselves, so they run in one project only.
@@ -90,9 +91,7 @@ for (const system of ['light', 'dark'] as const)
 
 test('a damaged cookie is ignored', async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: 'spgs-theme', value: '"><b>', url: baseURL! }]);
-  // With a saved yard this address moves on to its map, in the middle of the check.
-  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/yards');
+  await page.goto('/yards/new');
   await expectTheme(page, 'light');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
@@ -118,8 +117,7 @@ test('switching keeps unsaved edits, history, selection and the map position', a
 });
 
 test('switching keeps an unfinished drawing', async ({ page }) => {
-  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, uk.start.create).click();
   await field(page, uk.newYard.name).fill('Чернетка');
   await button(page, uk.newYard.submitPoints).click();
@@ -182,15 +180,14 @@ for (const theme of ['light', 'dark'] as const)
         };
         let release = () => {};
         const held = new Promise<void>((resolve) => (release = resolve));
-        await page.route('**/api/yards{,?*}', async (route) => {
+        await page.route('**/api/auth/account', async (route) => {
           await held;
-          await route.fulfill({ json: { items: [], nextAfter: null } });
+          await route.continue();
         });
-        await page.goto('/yards');
+        await page.goto('/yards/new');
         await expectTheme(page, theme);
         await readable('loading');
         release();
-        await button(page, uk.start.create).click();
         await button(page, uk.newYard.rectangle).click();
         await readable('new yard');
         await button(page, uk.app.close).click();

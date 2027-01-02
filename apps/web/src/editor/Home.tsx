@@ -89,7 +89,7 @@ export function Home() {
               {t('start.demo')}
             </Link>
             <Link className="public-action" href={account ? '/yards' : '/login'}>
-              {t(account ? 'yards.title' : 'access.signIn')}
+              {t(account ? 'cabinet.section.yards' : 'access.signIn')}
             </Link>
           </div>
         </div>
@@ -134,7 +134,7 @@ export function Home() {
         <h2>{t('home.draw')}</h2>
         <div>
           <p>{t('home.drawText')}</p>
-          <Link className="public-action primary" href={account ? '/yards' : '/register'}>
+          <Link className="public-action primary" href={account ? '/yards/new' : '/register'}>
             {t('home.create')}
           </Link>
         </div>

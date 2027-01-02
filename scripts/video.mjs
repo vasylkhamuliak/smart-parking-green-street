@@ -101,18 +101,18 @@ const tool = async (group, kind) => {
   await click(page.getByRole('dialog').getByRole('button', { name: kind, exact: true }));
 };
 
-// Only the first request sees an empty list, so the recording starts on the first screen.
 const signedIn = await page.request.post(base + '/api/auth/sign-in', { headers: { Origin: base }, data: testAccount });
 if (!signedIn.ok()) throw new Error('Could not sign in to the test stack');
-await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }), { times: 1 });
-await page.goto(base);
+// With a query the home page stays, also when the account already has a yard.
+await page.goto(base + '/?home');
 await page.mouse.move(at.x, at.y);
 await say('Smart Parking Green Street: a map editor for shared yards', 3);
-await click(page.getByRole('link', { name: 'Yards', exact: true }));
-await button('Create a yard').waitFor();
+await click(page.getByRole('link', { name: 'My yards', exact: true }).first());
+const create = page.getByRole('link', { name: /^Create (a yard|one)$/ });
+await create.waitFor();
 
 await say('Draw the outline of any yard, point by point', 1);
-await click(button('Create a yard'));
+await click(create);
 const name = page.getByRole('textbox', { name: 'Yard name', exact: true });
 await name.pressSequentially('Maple Court', { delay: 55 });
 await click(button('Draw the outline'));

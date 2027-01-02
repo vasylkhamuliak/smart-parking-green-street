@@ -1,32 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { AdminUser, StoredYard } from '../packages/shared/src/index.ts';
+import { PASSWORD, person } from './people.ts';
 import { appAdminAccount } from './test-stack.ts';
 import { button, createViaApi, expect, field, invented, isEnglish, patiently, stored, test, tr } from './support.ts';
-
-const PASSWORD = 'fictional-person-password';
-
-interface Person {
-  name: string;
-  email: string;
-  context: BrowserContext;
-}
-
-/** A new account without any role, signed in to a browser of its own. */
-async function person(browser: Browser, baseURL: string, name = 'Людина ' + randomUUID().slice(0, 8)): Promise<Person> {
-  const email = `person-${randomUUID().slice(0, 12)}@example.test`;
-  const context = await browser.newContext({
-    baseURL,
-    locale: isEnglish() ? 'en-GB' : 'uk-UA',
-    storageState: { cookies: [], origins: [] },
-  });
-  const headers = { Origin: new URL(baseURL).origin };
-  const response = await patiently(() =>
-    context.request.post('/api/auth/register', { headers, data: { name, email, password: PASSWORD } }),
-  );
-  expect(response.status()).toBe(201);
-  return { name, email, context };
-}
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name, exact: true });
 const news = (page: Page, text: string) => page.getByRole('status').filter({ hasText: tr(text) });

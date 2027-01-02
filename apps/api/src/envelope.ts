@@ -271,6 +271,14 @@ export function readContact(body: unknown): Contact {
   return { phone: readPhone(phone), share };
 }
 
+export const readPhoneChange = (body: unknown): string | null => readPhone(exactBody(body, ['phone']).phone);
+
+export function readShare(body: unknown): boolean {
+  const { share } = exactBody(body, ['share']);
+  if (typeof share !== 'boolean') throw invalid('Invalid consent');
+  return share;
+}
+
 export function readScene(body: unknown, yard: Yard): { scene: YardScene; warnings: Issue[] } {
   const { scene } = exactBody(body, ['scene']);
   const refused = (issues: Issue[]) => new RequestError(422, 'invalid_scene', 'The yard scene has errors', { issues });

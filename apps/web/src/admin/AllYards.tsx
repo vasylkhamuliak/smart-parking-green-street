@@ -88,7 +88,7 @@ function Yards({ summary, recount }: { summary: AdminSummary | null; recount: ()
         desk={desk}
         heading={t('section.yards')}
         action={
-          <Link className="public-action" href="/yards?new=1">
+          <Link className="public-action" href="/yards/new">
             <Plus />
             {start('create')}
           </Link>

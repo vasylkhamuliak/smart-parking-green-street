@@ -16,16 +16,25 @@ function parseInvitation(link: FormDataEntryValue | null) {
 }
 
 /** `next` is the page to open after sign-in, checked by the caller. */
-export function AuthPage({ register = false, next = null }: { register?: boolean; next?: string | null }) {
+export function AuthPage({
+  register = false,
+  next = null,
+  invited = false,
+}: {
+  register?: boolean;
+  next?: string | null;
+  /** Starts with the field for an invitation. */
+  invited?: boolean;
+}) {
   const t = useTranslations('access');
   const app = useTranslations('app');
-  const titles = useTranslations('yards');
+  const titles = useTranslations('cabinet');
   const { account, unavailable, reload } = useAccount();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof failure> | 'badLink' | 'mismatch' | null>(null);
   const [reveal, setReveal] = useState(false);
-  const [pasting, setPasting] = useState(false);
+  const [pasting, setPasting] = useState(invited);
   useEffect(() => {
     const readInvitation = () => setToken(inviteFromHash(location.hash));
     readInvitation();
@@ -59,7 +68,7 @@ export function AuthPage({ register = false, next = null }: { register?: boolean
         location.replace('/yards/' + encodeURIComponent(yardId));
       } else {
         await post('auth/sign-in', credentials);
-        location.replace(token ? '/register#invite=' + token : (next ?? '/yards'));
+        location.replace(token ? '/register#invite=' + token : (next ?? '/open'));
       }
     } catch (error) {
       setError(failure(error));
@@ -74,7 +83,7 @@ export function AuthPage({ register = false, next = null }: { register?: boolean
       <PublicHeader account={account} />
       <Showcase>
         <div className="access-form">
-          <h1>{t(register ? 'registerTitle' : 'signIn')}</h1>
+          <h1>{t(!register ? 'signIn' : account && joining ? 'join' : 'registerTitle')}</h1>
           {register && (
             <p>
               {t(!account ? (joining ? 'registerHint' : 'createHint') : joining ? 'joinAs' : 'signedIn', {
@@ -91,7 +100,7 @@ export function AuthPage({ register = false, next = null }: { register?: boolean
             <p role="status">{app('loading')}</p>
           ) : register && account && !joining ? (
             <Link className="public-action primary" href="/yards">
-              {titles('title')}
+              {titles('section.yards')}
             </Link>
           ) : (
             <form onSubmit={(event) => void submit(event)}>

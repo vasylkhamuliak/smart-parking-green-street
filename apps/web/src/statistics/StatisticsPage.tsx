@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { StatisticsMetric, YardStatistics } from '@spgs/shared';
-import { LanguageSwitch } from '../i18n/Language';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { Manage } from '../cabinet/Manage';
+import { Failed } from '../cabinet/SignedIn';
+import { toSignIn } from '../editor/access-client';
 
 function todayInKyiv(): string {
   const parts = new Intl.DateTimeFormat('en', {
@@ -19,9 +19,18 @@ function todayInKyiv(): string {
 }
 
 export function StatisticsPage({ yardId }: { yardId: string }) {
+  return (
+    <Manage yardId={yardId} section="statistics">
+      {({ yard }) => <Statistics yardId={yard.id} />}
+    </Manage>
+  );
+}
+
+function Statistics({ yardId }: { yardId: string }) {
   const t = useTranslations('statistics');
   const [day, setDay] = useState(todayInKyiv);
   const [result, setResult] = useState<YardStatistics | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [space, setSpace] = useState('');
   const [failure, setFailure] = useState<'forbidden' | 'failed' | null>(null);
   useEffect(() => {
@@ -34,7 +43,7 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
     })
       .then(async (response) => {
         if (response.status === 401) {
-          location.replace('/login');
+          toSignIn();
           return null;
         }
         if (response.status === 403 || response.status === 404) {
@@ -51,25 +60,19 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
         if (!abort.signal.aborted) setFailure('failed');
       });
     return () => abort.abort();
-  }, [yardId, day]);
+  }, [yardId, day, attempt]);
+  // An hour that has not begun says nothing yet, which is not the same as unknown.
+  const hours = result?.hours.filter(({ start }) => Date.parse(start) <= Date.now()) ?? [];
   const spaces = Object.keys(result?.hours[0]?.spaces ?? {});
   const selected = spaces.includes(space) ? space : '';
   return (
-    <main className="statistics-page">
-      <header className="statistics-head">
-        <Link className="access-link" href={`/yards/${yardId}`}>
-          {t('back')}
-        </Link>
-        <div>
-          <LanguageSwitch />
-          <ThemeSwitch />
-        </div>
-      </header>
-      <h1>{t('title')}</h1>
+    <section className="cabinet-group statistics">
+      <h2>{t('title')}</h2>
       <p>{t('explanation')}</p>
       <div className="statistics-controls">
         <label>
-          {t('day')} <input type="date" value={day} onChange={(event) => setDay(event.target.value)} />
+          {t('day')}{' '}
+          <input type="date" value={day} max={todayInKyiv()} onChange={(event) => setDay(event.target.value)} />
         </label>
         {spaces.length > 0 && (
           <label>
@@ -85,17 +88,19 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
           </label>
         )}
       </div>
-      {failure && <p role="alert">{t(failure)}</p>}
+      {failure === 'forbidden' && <p role="alert">{t('forbidden')}</p>}
+      {failure === 'failed' && <Failed text={t('failed')} retry={() => setAttempt((previous) => previous + 1)} />}
       {!failure && !result && <p role="status">{t('loading')}</p>}
       {result?.status === 'suppressed' && <p role="status">{t('suppressed')}</p>}
       {result?.status === 'unavailable' && <p role="status">{t('unavailable')}</p>}
-      {result?.status === 'ok' && (
+      {result?.status === 'ok' && !hours.length && <p role="status">{t('notYet')}</p>}
+      {result?.status === 'ok' && hours.length > 0 && (
         <>
           <p className="statistics-note">
-            {t('timezone')} ·{' '}
-            {t('sessionLength', {
-              minutes: result.meanSessionMinutes === null ? t('unknown') : Math.round(result.meanSessionMinutes),
-            })}
+            {t('timezone')}.{' '}
+            {result.meanSessionMinutes === null
+              ? t('noSessions')
+              : t('sessionLength', { minutes: Math.round(result.meanSessionMinutes) })}
           </p>
           <div className="statistics-legend">
             <span className="statistics-known" />
@@ -103,7 +108,7 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
             {t('unknown')}
           </div>
           <div className="statistics-chart" role="list" aria-label={t('chart')}>
-            {result.hours.map((hour) => {
+            {hours.map((hour) => {
               const value: StatisticsMetric = selected ? hour.spaces[selected]! : hour.yard;
               const label = `${hour.localHour} UTC${hour.offsetMinutes >= 0 ? '+' : ''}${hour.offsetMinutes / 60}`;
               return (
@@ -126,11 +131,9 @@ export function StatisticsPage({ yardId }: { yardId: string }) {
               );
             })}
           </div>
-          <p className="statistics-note">
-            {t('counts', { count: result.hours.length })} · {t('unknownMeaning')}
-          </p>
+          <p className="statistics-note">{t('unknownMeaning')}</p>
         </>
       )}
-    </main>
+    </section>
   );
 }

@@ -14,9 +14,10 @@ import { exactBody, invalid, readAdminUsers, readAdminYards, readDecision } from
 import { notFound } from '../errors.ts';
 import { accountColumns, accountConflict, personColumns, toAccount, toPerson } from '../members/accounts.ts';
 import { generatePassword, hashPassword, readAccountChange, readAppointee } from '../members/credentials.ts';
+import { removeAccount } from '../members/removal.ts';
 import { placeColumns, toPlace } from '../review.ts';
 import { forbidden } from '../sessions/sessions.ts';
-import { sketches } from './sketches.ts';
+import { sketches } from '../plans.ts';
 
 const yardColumns = {
   id: true,
@@ -237,32 +238,8 @@ export class Admin {
     return { password };
   }
 
-  /**
-   * Removes the account with its cars. Their marks end and stay in the history without the car, and the database
-   * takes the name of the reporter off everything else.
-   */
   async removeUser(id: string): Promise<void> {
-    await this.database.client.$transaction(async (tx) => {
-      // The lock of a change of marks, for the yards where this account has cars.
-      await tx.$queryRaw`
-        SELECT id FROM yards WHERE id IN (SELECT yard_id FROM cars WHERE owner_id = ${id}::uuid) ORDER BY id FOR UPDATE`;
-      // Yards before the account, as parking locks them. Then no car can be added and no role granted.
-      await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${id}::uuid FOR UPDATE`;
-      const user = await tx.user.findUnique({
-        where: { id },
-        select: { isAdmin: true, cars: { select: { yardId: true, id: true } } },
-      });
-      if (!user) throw notFound();
-      if (user.isAdmin) throw forbidden();
-      // The id of a car is unique only within its yard.
-      const theirs = user.cars.map((car) => ({ yardId: car.yardId, carId: car.id }));
-      if (theirs.length) {
-        await tx.parkingSession.updateMany({ where: { OR: theirs, endedAt: null }, data: { endedAt: new Date() } });
-        await tx.parkingSession.updateMany({ where: { OR: theirs }, data: { carId: null } });
-      }
-      await tx.car.deleteMany({ where: { ownerId: id } });
-      await tx.user.delete({ where: { id } });
-    });
+    await this.database.client.$transaction((tx) => removeAccount(tx, id));
   }
 
   /**

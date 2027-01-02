@@ -26,6 +26,10 @@ describe('message files', () => {
   it('have no Ukrainian text in English', () => {
     for (const [key, text] of flat(catalogs.en)) expect(text, key).not.toMatch(/\p{Script=Cyrillic}/u);
   });
+  it('put no quotes around a name, which may have its own', () => {
+    for (const locale of locales)
+      for (const [key, text] of flat(catalogs[locale])) expect(text, key).not.toMatch(/[«“"]\{/);
+  });
   it.each(locales)('have every plural form in %s', (locale) => {
     const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
     for (const [key, text] of flat(catalogs[locale]))

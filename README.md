@@ -160,10 +160,12 @@ The email is not verified. Any account can create a yard, with an optional
 address and location. It waits until an application administrator approves it; that administrator has the
 rights of a yard administrator in every yard. The administration has three sections. **To review** holds waiting yards, and
 a decision there can be taken back. **All yards** searches and filters the yards, appoints their administrators and deletes
-a yard. **People** changes a name or email, makes a new password and deletes an account. A yard administrator opens **Account** in an approved yard to create a one-time invitation link
-and shares it privately within 24 hours.
-The administrator can also turn on the search by name in **Account**. A signed-in person finds the yard at
-`/yards/find` and asks to join; the request appears on the map for the yard and application administrators.
+a yard. **People** changes a name or email, makes a new password and deletes an account. A yard administrator opens **Manage the yard** from the map or the account menu. It holds the
+people and their requests, one-time invitation links that work for 24 hours, the address with the search by name, and statistics.
+A signed-in person finds a yard at `/yards/find` and asks to join; the map tells its administrator.
+
+Every person has **My yards**, **My cars** and **Profile** in the account menu: leave a yard, keep cars and a phone number,
+change the name, email or password, and delete the account. The application itself opens at the map, `/open`.
 
 To assign yards saved before accounts existed, pipe a password to the provisioning command and list their UUIDs:
 
@@ -174,7 +176,7 @@ bash -c 'read -rsp "Password: " password; printf "\n" >&2; printf "%s" "$passwor
 
 See the [access spec](docs/specs/stage-01-access.md), the [yard requests spec](docs/specs/yard-requests.md),
 the [registration form spec](docs/specs/registration-form.md),
-the [administration spec](docs/specs/admin-desk.md) and the
+the [administration spec](docs/specs/admin-desk.md), the [cabinet spec](docs/specs/cabinet.md) and the
 [OpenAPI contract](docs/openapi.json).
 
 Run `make up` again after changing dependencies or configuration files, also after a pull that changes them.

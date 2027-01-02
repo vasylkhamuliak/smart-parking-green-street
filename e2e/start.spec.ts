@@ -11,19 +11,18 @@ import {
   test,
   yardName,
   tr,
+  startPage,
 } from './support.ts';
 
-test('the first visit offers create, import and a demo', async ({ page }) => {
-  // Other tests share the database, so only the empty list itself is stubbed.
-  await page.route('**/api/yards{,?*}', (route) => route.fulfill({ json: { items: [], nextAfter: null } }));
-  await page.goto('/yards');
+test('a new yard is drawn, imported or taken from the demo', async ({ page }) => {
+  await startPage(page);
 
-  await expect(page.getByRole('heading', { name: tr('Створіть перший двір') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('Створити двір') })).toBeVisible();
   await expect(button(page, 'Створити двір')).toBeVisible();
   await expect(button(page, 'Імпортувати JSON')).toBeVisible();
   await expect(button(page, 'Відкрити демо')).toBeVisible();
   await expect(map(page)).toHaveCount(0);
-  await expect(page).toHaveURL('/yards');
+  await expect(page).toHaveURL('/yards/new');
 });
 
 test('one click opens the demo, and nothing is stored until it is saved @phone', async ({ page, request }) => {
@@ -31,10 +30,7 @@ test('one click opens the demo, and nothing is stored until it is saved @phone',
   page.on('request', (r) => {
     if (r.method() !== 'GET') writes.push(r.method());
   });
-  await page.route('**/api/yards{,?*}', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: { items: [], nextAfter: null } }) : route.continue(),
-  );
-  await page.goto('/yards');
+  await startPage(page);
   await button(page, 'Відкрити демо').click();
   await expect(yardName(page)).toHaveText(tr('Липовий двір'));
   await expect(page.getByTestId(/^vehicle-/)).toHaveCount(19);
@@ -58,7 +54,7 @@ test('the demo leaves a stored yard unchanged and closes without a question', as
   await yardName(page).click();
   await button(page, 'Відкрити демо').click();
   await expect(yardName(page)).toHaveText(tr('Липовий двір'));
-  await expect(page).toHaveURL('/yards');
+  await expect(page).toHaveURL('/yards/new');
   await page.goto(`/yards/${record.id}/edit`);
   await expect(yardName(page)).toHaveText(record.document.yard.name);
   expect(questions).toEqual([]);

@@ -11,7 +11,7 @@ test('the application opens at the yard visited last, at first at the one saved 
   const older = await createViaApi(request, invented('Перший двір'));
   const newer = await createViaApi(request, invented('Другий двір'));
 
-  await page.goto('/yards');
+  await page.goto('/open');
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
 
   await expect(page).toHaveURL('/yards/' + newer.id);
@@ -20,7 +20,7 @@ test('the application opens at the yard visited last, at first at the one saved 
   await page.reload();
   await expect(yardName(page)).toHaveText(newer.document.yard.name);
   // Saved later does not matter once a yard was visited: typing the address or the home screen icon leads there.
-  for (const address of ['/yards', '/']) {
+  for (const address of ['/open', '/']) {
     await page.goto(address);
     await expect(page).toHaveURL('/yards/' + newer.id);
   }
@@ -34,7 +34,7 @@ test('the application opens at the yard visited last, at first at the one saved 
   await expect(page).toHaveURL('/yards/' + older.id);
 
   const manifest = await request.get('/manifest.webmanifest');
-  expect(await manifest.json()).toMatchObject({ start_url: '/yards', display: 'standalone' });
+  expect(await manifest.json()).toMatchObject({ start_url: '/open', display: 'standalone' });
   for (const icon of ['/icons/192.png', '/icons/512.png']) expect((await request.get(icon)).status()).toBe(200);
 
   await yardName(page).click();
@@ -50,7 +50,7 @@ test('the application opens at the yard visited last, at first at the one saved 
       const key = Object.keys(localStorage).find((name) => name.endsWith(':yard'))!;
       localStorage.setItem(key, text);
     }, value);
-    await page.goto('/yards');
+    await page.goto('/open');
     await expect(page).toHaveURL('/yards/' + older.id);
   }
 });

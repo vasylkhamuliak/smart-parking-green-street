@@ -30,6 +30,11 @@ test('an administrator reads observed and unknown minutes in both themes @phone'
     }),
   );
   await page.goto(`/yards/${yard.id}`);
+  // The header has the same link in its closed menu.
+  await page
+    .locator('.parking-panel')
+    .getByRole('link', { name: tr('Керувати двором') })
+    .click();
   await page.getByRole('link', { name: tr('Статистика') }).click();
   await expect(page.getByRole('heading', { name: tr('Статистика двору') })).toBeVisible();
   const chart = page.getByRole('list', { name: tr('Погодинні спостереження паркування') });
@@ -50,4 +55,39 @@ test('an administrator reads observed and unknown minutes in both themes @phone'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );
+});
+
+test('hours that have not begun are not shown as unknown, and a day without a finished stay says so', async ({
+  page,
+  request,
+}) => {
+  const { yard: layout } = structuredClone(demo) as YardDocument;
+  const yard = await createViaApi(request, { yard: { ...layout, id: crypto.randomUUID() } });
+  const unknown = { occupiedMinutes: 0, unknownMinutes: 60, coverage: 0, averageOccupied: null };
+  const now = Date.now();
+  await page.route(`**/api/yards/${yard.id}/statistics?**`, (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        day: '2026-01-01',
+        timezone: 'Europe/Kyiv',
+        meanSessionMinutes: null,
+        hours: [-2, -1, 1, 2, 3].map((hours) => ({
+          start: new Date(now + hours * 3_600_000).toISOString(),
+          localHour: '00:00',
+          offsetMinutes: 120,
+          durationMinutes: 60,
+          yard: unknown,
+          spaces: {},
+        })),
+      },
+    }),
+  );
+  await page.goto(`/yards/${yard.id}/statistics`);
+  await expect(
+    page.getByRole('list', { name: tr('Погодинні спостереження паркування') }).getByRole('listitem'),
+  ).toHaveCount(2);
+  await expect(page.getByText(tr('Завершених стоянок ще немає.'))).toBeVisible();
+  const day = page.getByLabel(tr('День'));
+  await expect(day).toHaveAttribute('max', await day.inputValue());
 });

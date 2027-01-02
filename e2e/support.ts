@@ -148,6 +148,14 @@ export const field = (page: Page, name: string) => page.getByRole('textbox', { n
 export const status = (page: Page, name: string) => page.getByRole('status', { name: tr(name), exact: true });
 export const yardName = (page: Page) => button(page, 'Двори');
 
+/** The start page of a new yard, behind the form that opens with it. */
+export async function startPage(page: Page) {
+  await page.goto('/yards/new');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 export async function open(page: Page, record: StoredYard) {
   await page.goto(`/yards/${record.id}/edit`);
   await expect(yardName(page)).toHaveText(record.document.yard.name);

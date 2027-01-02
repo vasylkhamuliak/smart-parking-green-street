@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { DirectoryPage, JoinRequestPage, JoinState, YardSearch } from '@spgs/shared';
 import { Database, containing } from './database.ts';
 import { exactBody, readDirectoryQuery, readJoinDecision, readJoinPage, readSearch } from './envelope.ts';
+import { Budget } from './budget.ts';
 import { RequestError, notFound } from './errors.ts';
 
 const PAGE = 20;
@@ -25,15 +26,14 @@ const standing = ({ members, joinRequests }: Standing): JoinState => {
 
 @Injectable()
 export class Join {
-  private windowEnds = 0;
-  private readonly searches = new Map<string, number>();
+  private readonly searches = new Budget(SEARCH_LIMIT);
 
   constructor(private readonly database: Database) {}
 
   /** The name of a listed yard, and its address when the administrator shows it. Never the point. */
   async directory(userId: string, query: unknown): Promise<DirectoryPage> {
     const { text, after } = readDirectoryQuery(query);
-    this.limitSearches(userId);
+    this.searches.spend(userId);
     const rows = await this.database.client.yard.findMany({
       where: { ...open, name: containing(text), ...(after && { id: { gt: after } }) },
       select: {
@@ -133,17 +133,5 @@ export class Join {
     });
     if (!count) throw new RequestError(409, 'yard_pending', 'The yard is not approved');
     return search;
-  }
-
-  /** One window for all accounts, so the map never holds more than the searches of one minute. */
-  private limitSearches(userId: string): void {
-    const now = Date.now();
-    if (now >= this.windowEnds) {
-      this.windowEnds = now + 60_000;
-      this.searches.clear();
-    }
-    const count = (this.searches.get(userId) ?? 0) + 1;
-    if (count > SEARCH_LIMIT) throw new RequestError(429, 'rate_limited', 'Try again in a minute');
-    this.searches.set(userId, count);
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type {
   DirectoryPage,
   InvitationLink,
@@ -12,7 +12,7 @@ import type {
   YardPage,
   YardSearch,
 } from '@spgs/shared';
-import { readId, readYardPage } from './envelope.ts';
+import { exactBody, readId, readYardPage } from './envelope.ts';
 import { Join } from './join.service.ts';
 import { MembershipGuard, YardAdmin, type YardRequest } from './members/membership.guard.ts';
 import { Members } from './members/members.service.ts';
@@ -124,6 +124,15 @@ export class YardsController {
   @YardAdmin()
   people(@Param('id') id: string): Promise<YardMembers> {
     return this.members.list(readId(id));
+  }
+
+  @Delete(':id/members/:userId')
+  @HttpCode(204)
+  @UseGuards(MembershipGuard)
+  @YardAdmin()
+  removeMember(@Param('id') id: string, @Param('userId') userId: string, @Body() body: unknown): Promise<void> {
+    exactBody(body, []);
+    return this.members.removeResident(readId(id), readId(userId));
   }
 
   @Post(':id/invitations')
