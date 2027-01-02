@@ -1,6 +1,6 @@
 # Administration sections
 
-Status: done
+Status: replaced by the [administration desk](admin-desk.md)
 Date: 2026-12-30
 
 ## Problem

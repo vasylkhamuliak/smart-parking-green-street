@@ -1,6 +1,6 @@
 # Users in administration
 
-Status: agreed
+Status: replaced by the [administration desk](admin-desk.md)
 Date: 2027-01-02
 
 ## Problem
