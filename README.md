@@ -87,14 +87,14 @@ Claude Code and Codex write most of the code, and it has to pass the same checks
 
 | Step | What a new chat does |
 | --- | --- |
-| Start | Check Git status and `make ai-status`. Keep the Mac awake. Preserve local changes and private data. |
-| Find and plan | Use CodeGraph before code searches and apply the relevant [task skills](.claude/skills). A new route, table, permission or save format gets a spec first. |
-| Build | Work in the real app on a task branch. A new design starts with two or three options for the owner to choose from. |
-| Verify | Run the affected checks (`make check`, `make test-api`, `make test-e2e`). Before a PR with a significant change, a model of the other provider does one [short review](docs/ai/workflow.md#review-before-a-pr). Model security scans are not routine. |
+| Start | Check Git status and `make ai-status`. Keep the Mac awake. Preserve local changes and private data. Size the task: small, standard or large. |
+| Find and plan | Use CodeGraph before code searches and apply the relevant [task skills](.claude/skills). A new screen, route, table, permission or save format gets a spec first. It says who uses the screen, for what, and what is left out. |
+| Build | Work in the real app on a task branch. A new visual direction starts with two or three options for the owner to choose from. |
+| Verify | Pass the [gates](docs/ai/workflow.md#gates) of the task size. Run the affected tests while working and the whole suite once per stage. The author looks at every changed screen. Before a PR with a significant change, a model of the other provider does one [review](docs/ai/workflow.md#review-before-a-pr) of the code and the screens. Model security scans are not routine. |
 | Parallel work | Each worktree runs its own application and database: [parallel stacks](docs/ai/workflow.md#parallel-stacks). |
-| Finish | Report what passed and what was not checked. Merging into `master` needs the owner's approval. |
+| Finish | Work without evidence is not done, unless the owner waives a check. Report the result and what was left out. Merging into `master` needs the owner's approval. |
 
-Quotas are checked before substantial work and after each step. At 30% remaining the scope shrinks; at 20% or less the
+Quotas are checked at the start, before a worker, a scan or a large stage, and about once an hour. At 30% remaining the scope shrinks; at 20% or less the
 chat saves a safe checkpoint and pauses.
 
 [Orca](https://orca.dev), a desktop app that runs several coding agents side by side, is used on request. A
@@ -111,9 +111,10 @@ In the editor stage independent reviews found failures that the first tests had 
 | GPT-6.3 Astra (Codex) | Geometry, complex frontend work, independent review |
 
 Models are switched for three reasons: the difficulty of the task, a second opinion from a model that did not write
-the code, and the remaining subscription limits, which `make ai-status` shows before each stage.
+the code, and the remaining subscription limits, which `make ai-status` shows.
 
-More: [shared rules](AGENTS.md) · [workflow](docs/ai/workflow.md) · [model selection](docs/ai/models.md) ·
+More: [shared rules](AGENTS.md) · [workflow](docs/ai/workflow.md) · [prompts for the owner](docs/ai/prompts.md) ·
+[improvement plan](docs/ai/improvement-plan.md) · [model selection](docs/ai/models.md) ·
 [security checks](docs/ai/security.md) · [task skills](.claude/skills)
 
 ## Start

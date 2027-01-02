@@ -8,8 +8,7 @@ description: Prevent injection, access-control and dependency risks while implem
 Use the [threat model](../../../docs/architecture/threat-model.md) and the current feature's spec. Keep this pass
 focused on the changed behavior; the [security policy](../../../docs/ai/security.md) prioritizes prevention and focused tests.
 Separate model scans are optional and exceptional, limited to functionality and files changed in the stage. They do not
-replace this implementation pass. Check `make ai-status` first; do not begin with unknown quota, 30% or less in a relevant
-window, or insufficient reserve to finish above 20%. Record the gap instead of launching another scan.
+replace this implementation pass.
 
 ## Before coding
 

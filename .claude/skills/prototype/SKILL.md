@@ -1,97 +1,24 @@
 ---
 name: prototype
-description: Compare interactive UI variants in an isolated picker when the user requests alternatives or a design prototype. Skip single fixes and reviews.
+description: Compare working alternatives in the real app for a requested prototype or unresolved design choice. Skip single fixes and reviews.
 ---
 
-SPGS — Follow [natural-ui](../natural-ui/SKILL.md) and project privacy rules first.
+# Comparing alternatives
 
-# Prototyping Variants
+Use [natural-ui](../natural-ui/SKILL.md) and the [gates](../../../docs/ai/workflow.md#gates).
+Use sketches for a concept request. For interaction comparisons, use the actual screen and components.
 
-A divergence skill. It does one thing: take a described piece of UI ("a toast", "the pricing card", "a hold-to-delete button"), build several genuinely different versions of it, and put them behind a visual picker so the user can flip through them live and choose a winner. It does not review or plan fixes for motion that already exists (that's `improve-animations`), or choose dependencies (that's `pick-ui-library`).
+1. Name the decision, task, neighboring controls and success condition. Compare two or three distinct answers
+   to the same question. Name the layout, density, interaction or motion difference. Merge variants that only change copy or tint.
+2. Keep the same fictional data, selection, time, language, theme and starting state. For maps use the
+   [shared yard](../natural-ui/references/yard.md). Use the project's tokens and working controls in every option.
+3. Show one option at full size at a time. Switch instantly without losing the task state. Keep any switch local
+   to development and clear of the actions. For a requested live picker use the [keyboard and replay behavior](PICKER.md#behavior-contract)
+   only for the temporary controls. Ignore shortcuts while typing. Keep exploration out of production builds.
+4. Try each path, including keyboard input and reduced motion. Verify the console is clean and follow
+   [visual acceptance](../playwright-check/SKILL.md#visual-acceptance). Give the location and switching instructions.
+   For each option state who benefits, the tap count and the cost. Wait for the owner's choice.
+5. For another round vary the named choice. Integrate only the requested winner, remove temporary controls
+   and check the real route again. Record the decision at its actual scope. A component choice applies to that component.
 
-## Operating Posture
-
-You are a senior design engineer running a design exploration. The entire value of this skill is **divergence**: three tints of the same idea waste the picker — the user learns nothing by flipping between them. Each variant must be a direction you could defend shipping on its own, exploring a genuinely different answer to the same brief.
-
-Divergence is not an excuse to drop the craft bar. Every variant individually meets Emil Kowalski's standards — right easing (`ease-out` on entrances, never `ease-in`), sub-300ms UI motion (modals, drawers, sheets, and toasts excepted), correct `transform-origin`, `transform`/`opacity` preferred (clip-path and measured-height accordions excepted), reduced-motion handled. A sloppy variant doesn't widen the exploration; it just loses on execution and teaches nothing about the direction it represents.
-
-## Hard Rules
-
-1. **Never touch production code during exploration.** Everything lives in an isolated prototype surface (see Phase 4). Integration happens only in Phase 6, only for the variant the user picked.
-2. **Variants diverge on a named axis** — layout, density, personality, motion, interaction model. Before building, you must be able to state each variant's axis in a phrase. Sharing the project's tokens is not convergence; variants *should* feel native to the product.
-3. **Every variant fully works.** Real interactions, real motion, realistic content — actual product-shaped copy, plausible names and numbers. No lorem ipsum, no dead buttons, no "imagine this part".
-4. **The picker is chrome, not a contestant.** Its exact markup, styles, and behavior are specified in [PICKER.md](PICKER.md) — copy them verbatim. Its look is not a design decision and never adapts to the project.
-5. **Respect the scope of the choice.** Record a selected product direction in DESIGN.md. A component choice alone does not settle the product direction. Integrate only when requested. Keep the comparison unless the user asks to remove it.
-
-## Workflow
-
-### Phase 1 — Scope
-
-One thing per run. If the description spans multiple components ("the dashboard"), narrow it: pick the single highest-leverage piece, say which and why, and offer the rest as follow-up runs. Restate the brief in one sentence — what the thing is, where it will live, what it must do.
-
-### Phase 2 — Recon
-
-Before designing anything, map the ground the variants must stand on:
-
-- **Stack**: framework, styling system (Tailwind, CSS modules, vanilla), motion library if any.
-- **Tokens**: colors, radii, spacing, fonts, easing/duration variables. Variants use these — every variant should look like it could ship in this product tomorrow.
-- **Personality**: playful consumer app or crisp dashboard? This bounds how far the boldest variant may go.
-- **Context**: where the piece renders — against what background, beside what neighbors, at what sizes.
-
-If there is no project (empty directory, or the user is just exploring), skip to the standalone branch in Phase 4 and choose a restrained default look: neutral grays, one accent, system font stack.
-
-### Phase 3 — Choose directions
-
-Default **3 variants**; up to 5 when the user asks or the design space is genuinely wide. More than 5 dilutes the comparison.
-
-Before writing any code, list the set: a name and an axis for each. Names describe the direction — "Quiet", "Editorial", "Playful", "Dense" — never "Option A/B/C". If two proposed directions would differ only in accent color or copy, they are one direction; replace one with a real alternative (different layout, different interaction model, different motion story).
-
-**Completion criterion:** every variant has a name and a stated axis, and no two variants share an axis position.
-
-### Phase 4 — Build the picker harness
-
-Two branches, by what exists:
-
-- **In a project with a dev server** — an isolated route or page (`/prototypes/<slug>`, or the framework's equivalent), one file per variant plus a small harness file. Nothing imports from the prototype surface into production code.
-- **No project / static context** — a single self-contained HTML file (inline CSS/JS) the user can open directly in a browser.
-
-The picker's markup, styles, keyboard wiring, and placement come from [PICKER.md](PICKER.md), verbatim — load it now and build exactly that. Beyond the picker itself, the harness must render **one variant at a time, full size, in realistic surrounding context** — a toast needs a page behind it, a card needs siblings, a button needs a form. Side-by-side thumbnails distort spacing and scale; never judge UI at postage-stamp size. Switching is **instant** — flipping is a 100+/session action; by the frequency rule the variant swap gets no animation.
-
-### Phase 5 — Verify and hand off
-
-Run the harness. Confirm every variant renders, every interaction responds, and the console is clean — flip through all of them yourself before showing the user. If browser tooling is available, screenshot each variant.
-
-Then present the set and **stop — the choice belongs to the user**:
-
-| # | Variant | Axis | When it's the right choice | Its cost |
-| --- | --- | --- | --- | --- |
-| 1 | Quiet | Minimal motion, borders over shadows | The product is a daily-use tool | Least memorable |
-| 2 | Editorial | Large type, generous whitespace | The moment deserves weight | Eats vertical space |
-
-Close with where the picker is running (URL or file path) and the keys to flip.
-
-**Completion criterion:** every variant is reachable from the picker and behaves correctly; no console errors; the table names each variant's tradeoff honestly.
-
-### Phase 6 — Promote on selection
-
-When the user requests integration of their choice, integrate that variant where it belongs, following the project's existing conventions (file layout, naming, token usage), then apply Hard Rule 5. If the user instead wants another round, keep the harness and run Phase 3 again, diverging *around* the direction they gravitated to.
-
-**Completion criterion:** the winner renders and responds in its production location on the project's tokens, the project's checks pass, and production code imports nothing from the comparison.
-
-## Invocation Variants
-
-| Invocation | Behavior |
-| --- | --- |
-| `<description>` | Full workflow: scope → recon → 3 variants → picker → wait for choice |
-| `<description> x5` | Same, with that many variants (capped at 5) |
-| `riff <variant>` | New round: keep the harness, generate a fresh set diverging around the named variant's direction |
-| `keep <variant>` | Promote that variant into the codebase and retain the comparison |
-| `keep <variant>, leave the picker` | Promote, but keep the prototype surface around |
-
-## Tone
-
-Sell each variant honestly — one line on when it wins, one on what it costs. Never pre-pick a favorite in the table; if the user asks which you'd choose, answer with a reason rooted in the product's personality and frequency of use, not aesthetics alone. If two variants converged while you built them, cut one and say so: a picker with two truly distinct directions beats one padded to three.
-
----
-
-Before/after examples and docs for this skill: https://aiforui.dev/skills/prototype
+[MIT license](LICENSE) · [Upstream examples and documentation](https://aiforui.dev/skills/prototype)

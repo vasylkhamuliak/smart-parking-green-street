@@ -1,41 +1,45 @@
 # Smart Parking Green Street
 
 Shared yard parking map. Reply in Ukrainian. Explain important decisions briefly.
-Lead with results, checks, gaps and any decision needed. Aim for 15 lines or fewer.
+Lead with results, then what was left out and any decision needed. Aim for 15 lines or fewer.
 Link details instead of listing files or logs. Number questions together.
 
 ## Start and budget
 
 - Check Git status first. Preserve local changes. No other agents without a user request, except the
   [review before a PR](docs/ai/workflow.md#review-before-a-pr).
-- Run `make ai-status` at session start. Keep the Mac awake throughout active work.
-  Follow [sleep prevention](docs/ai/tasks.md#sleep-prevention) on setup, renewal or failure.
-  Stop and verify only your own process when done, paused, blocked or waiting. Only the coordinator handles this in autonomous Orca work.
-- Use `AWAKE_PID=12345 make ai-brief` with the recorded PID before substantial steps and after each completed step.
-  One fresh result covers adjacent boundaries. Use bounded waits and check at least every 15 minutes.
-  Use full `make ai-status` before scans, delegation and handover.
-- Use the lowest relevant session, weekly and model quota. At 30% or less shrink scope.
-  At 20% or less save the smallest safe checkpoint and pause. Retry missing or mismatched quota once,
-  then report unknown and pause. Follow [handover](docs/ai/tasks.md#handover) when saving or transferring work.
+- Run `make ai-status` at session start, before a worker, a scan or a Large stage, and about once an hour in long work.
+  Above 30% skip it between steps. At 21-30% prepare the checkpoint at once and check again before each next step.
+  Use the lowest relevant session, weekly and model quota. At 30% or less shrink scope. At 20% or less save the smallest
+  safe checkpoint and pause. Retry missing or mismatched quota once, then report unknown and pause.
+  Follow [handover](docs/ai/tasks.md#handover) when saving or transferring work.
+- Keep the Mac awake with one process for the whole task, see [sleep prevention](docs/ai/tasks.md#sleep-prevention).
+  Stop only your own when done, blocked or waiting. In autonomous Orca work only the coordinator handles quota and sleep.
 
 ## Scope
 
-Read only relevant sections. Load each applicable skill once from `.claude/skills/<name>/SKILL.md`.
+An empty `<placeholder>` in a request: write your assumption and go on. Ask first if the goal or the target is missing, or if
+the answer changes the design, data, rights or publication. An empty placeholder never means approval.
+Read only relevant sections. Load each applicable skill from `.claude/skills/<name>/SKILL.md`.
 Follow skill references only when their trigger applies. Explicitly requested skills always apply.
+After the context was compacted load them again, and reopen the plan or spec with its brief, acceptance table and open questions.
+Use `codegraph` before code searches or reading whole source files, and `make codegraph` after switching branches or large edits.
 
-- **Small** (question, copy, docs, configuration). Inspect the target and verify the answer,
-  changed links or command. Use `codegraph` before code searches or reading whole source files.
-  Run `make codegraph` after switching branches or large edits.
-- **Standard** (fix or feature). Add `clean-code` for implementation or refactoring,
-  `secure-code` for trust boundaries and dependencies, `feature-test` for API coverage and
-  `test-edge-cases` for failure paths. Run affected checks (`make check`, `make test-api`, `make test-e2e`).
-- **Large** (stage or cross-component change). Also check the [roadmap](docs/roadmap.html)
-  against the code and [project decisions](docs/ai/tasks.md#project). Follow
-  [stage completion](docs/ai/tasks.md#stage-completion) at the end of a stage.
-- After changing `AGENTS.md`, `CLAUDE.md`, a skill or `docs/ai/`, update
-  [Working with AI](README.md#working-with-ai) if the behavior it describes changed.
-- At any size, write a `spec` first for a new module, route, table, permission or save format.
-  Apply [security policy](docs/ai/security.md) before any scan. No routine scans. No extra reviewers beyond the one before a PR.
+Take the highest size that applies. A change that needs a [review before a PR](docs/ai/workflow.md#review-before-a-pr) is never Small.
+
+- **Small** (question, copy, docs, configuration that reaches no data or services, a local fix that keeps behavior, placement
+  of actions and access). Verify the answer, changed links or command.
+  After a visible change look at the changed screen once.
+- **Standard** (fix or feature, and always a new screen or a new or moved action on one). Add `clean-code` for
+  implementation, `secure-code` for trust boundaries and dependencies, `feature-test` for API coverage and
+  `test-edge-cases` for failure paths.
+- **Large** (stage or cross-component change). Also check the [roadmap](docs/roadmap.html) against the code and
+  [project decisions](docs/ai/tasks.md#project), and follow [stage completion](docs/ai/tasks.md#stage-completion).
+- Work is done when it passed the [gates](docs/ai/workflow.md#gates) of its size. Missing evidence means **not done**:
+  finish it, or ask the owner to waive that line. Never report it as a gap of finished work.
+- Write a `spec` first for a new screen, module, route, table, permission or save format.
+- Apply [security policy](docs/ai/security.md) before any scan. No routine scans. No extra reviewers beyond the one before a PR.
+- After changing these rules, a skill or `docs/ai/`, update [Working with AI](README.md#working-with-ai) if it describes them.
 
 ## Project
 
@@ -56,12 +60,12 @@ Use [project guidance](docs/ai/tasks.md#project) for architecture, case studies 
 
 - Before UI work apply [natural-ui](.claude/skills/natural-ui/SKILL.md). It names the other design skills to use.
 - Colors, type, radii and spacing come only from the tokens in [DESIGN.md](DESIGN.md). Every screen works in both themes.
-- For a new design compare two or three options and wait for the user's choice. For reviews and local fixes keep the style.
+- For a new visual direction or an open interaction choice compare two or three options and wait for the user's choice.
+  A page in an approved style needs a [screen brief](.claude/skills/spec/SKILL.md#template) instead.
 
 ## Git
 
 - Commit to a task branch at any time, without asking. Never commit to `master`.
-- Before a PR with a significant change, get one [quick review](docs/ai/workflow.md#review-before-a-pr) from the other provider.
 - Keep one stage in one branch and separate its steps with commits. Push or open a PR when the user asks.
   Only the coordinator of requested autonomous Orca work may push task branches without asking.
 - Before **each** merge into `master`, ask whether to merge or open a PR, and wait for approval of that exact revision.
