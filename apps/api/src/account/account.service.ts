@@ -6,7 +6,7 @@ import { coveredSpaceIndex, parkingSpaces, sketchOf, spaceState, type MapSpace, 
 import { Prisma } from '../../generated/prisma/client.ts';
 import { Budget } from '../budget.ts';
 import { Database } from '../database.ts';
-import { invalid, readPhoneChange, readShare } from '../envelope.ts';
+import { exactBody, invalid, readPhoneChange, readShare } from '../envelope.ts';
 import { RequestError, notFound } from '../errors.ts';
 import { accountConflict } from '../members/accounts.ts';
 import {
@@ -214,8 +214,15 @@ export class AccountService {
 
   async changePhone(userId: string, body: unknown): Promise<{ phone: string | null }> {
     const phone = readPhoneChange(body);
-    await this.database.client.$transaction((tx) => storePhone(tx, userId, phone));
+    await this.database.client.$transaction((tx) => storePhone(tx, userId, phone, true));
     return { phone };
+  }
+
+  /** Another tab may have signed in somebody else since the notice was shown, and that person has not read it. */
+  async readPhoneNotice(userId: string, body: unknown): Promise<void> {
+    const { accountId } = exactBody(body, ['accountId']);
+    if (accountId !== userId) throw forbidden();
+    await this.database.client.user.update({ where: { id: userId }, data: { phoneTold: true } });
   }
 
   async share(userId: string, yardId: string, body: unknown): Promise<{ share: boolean }> {

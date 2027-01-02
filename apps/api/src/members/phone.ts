@@ -5,9 +5,12 @@ import { notFound } from '../errors.ts';
 
 type Tx = Prisma.TransactionClient;
 
-/** Without a number nothing is left to show, so a later one is not shown by an old consent of any yard. */
-export async function storePhone(tx: Tx, userId: string, phone: string | null): Promise<void> {
-  await tx.user.update({ where: { id: userId }, data: { phone } });
+/**
+ * Without a number nothing is left to show, so a later one is not shown by an old consent of any yard. `told` is true for
+ * a form that says who sees the number. A page opened before that change does not, and its person still gets the notice.
+ */
+export async function storePhone(tx: Tx, userId: string, phone: string | null, told: boolean): Promise<void> {
+  await tx.user.update({ where: { id: userId }, data: { phone, ...(told && { phoneTold: true }) } });
   if (!phone) await tx.membership.updateMany({ where: { userId }, data: { sharePhone: false } });
 }
 

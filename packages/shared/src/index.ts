@@ -123,6 +123,8 @@ export interface Account {
   name: string;
   /** Reviews new yards, and may read any yard without changing it. */
   appAdmin: boolean;
+  /** The person has not read yet that the administrators of a yard see the phone. */
+  phoneNotice?: true;
 }
 
 /** A person as the administrators of a yard see them. */
@@ -338,6 +340,8 @@ export interface YardCar {
 export interface Contact {
   phone: string | null;
   share: boolean;
+  /** The form said that administrators see the number too. Only in the request. */
+  told?: boolean;
 }
 
 /** A car that stands in the yard now. It holds nothing about who reported it. */

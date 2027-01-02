@@ -48,13 +48,18 @@ type Row = Awaited<ReturnType<typeof activeMarks>>[number];
 
 /**
  * Numbers by car, of other people who let members of this yard see them. Nothing else selects a phone of someone else.
+ * An application administrator from outside the yard is no neighbour, so the owner has to know about that one.
  */
-async function sharedPhones(tx: Tx, yardId: string, userId: string) {
+async function sharedPhones(tx: Tx, yardId: string, { userId, viewer }: Caller) {
   const cars = await tx.car.findMany({
     where: {
       yardId,
       ownerId: { not: userId },
-      owner: { phone: { not: null }, memberships: { some: { yardId, sharePhone: true } } },
+      owner: {
+        phone: { not: null },
+        ...(viewer && { phoneTold: true }),
+        memberships: { some: { yardId, sharePhone: true } },
+      },
     },
     select: { id: true, owner: { select: { phone: true } } },
   });
@@ -106,7 +111,7 @@ export class Parking {
       select: carColumns,
       orderBy: { id: 'asc' },
     });
-    const phones = await sharedPhones(tx, yardId, userId);
+    const phones = await sharedPhones(tx, yardId, caller);
     const membership = await tx.membership.findUnique({
       where: { yardId_userId: { yardId, userId } },
       select: { sharePhone: true, user: { select: { phone: true } } },
@@ -312,12 +317,12 @@ export class Parking {
   }
 
   contact(yardId: string, caller: Caller, body: unknown): Promise<ParkingState> {
-    const { phone, share } = readContact(body);
+    const { phone, share, told } = readContact(body);
     const { userId } = caller;
     return this.change(
       yardId,
       async (tx) => {
-        await storePhone(tx, userId, phone);
+        await storePhone(tx, userId, phone, told);
         await storeConsent(tx, userId, yardId, share && !!phone);
       },
       caller,

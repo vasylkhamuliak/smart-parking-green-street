@@ -22,6 +22,7 @@ import type {
   OwnYards,
   ParkingState,
   StoredYard,
+  YardMembers,
   YardPage,
   AdminYardPage,
 } from '@spgs/shared';
@@ -1701,6 +1702,60 @@ describe('accounts and the review of yards', () => {
       assert.equal(late.status, 400);
       await phone('+38 000 000 00 03');
       assert.deepEqual(await shared(), [false, false]);
+    });
+
+    test('a number saved earlier waits until its owner knows who sees it', async () => {
+      const olha = await fresh('fictional-olha');
+      const yard = await demo(olha.cookie);
+      const petro = await resident(yard.id, 'fictional-petro');
+      const iryna = await resident(yard.id, 'fictional-iryna');
+      await parkedCar(yard.id, petro.cookie);
+      const number = '+38 000 000 00 01';
+      const contact = (body: object) => send('PUT', `/yards/${yard.id}/contact`, body, petro.cookie);
+      const notice = async () => {
+        const answer = await send('GET', '/auth/account', undefined, petro.cookie);
+        const { account } = (await answer.json()) as { account: object };
+        assert.ok(!('phone' in account));
+        return 'phoneNotice' in account;
+      };
+      const listed = async (cookie: string) => {
+        const members = await send('GET', `/yards/${yard.id}/members`, undefined, cookie);
+        const { items } = (await members.json()) as YardMembers;
+        return items.find(({ id }) => id === petro.account.id)!.phone;
+      };
+      const onMap = async (cookie: string) => {
+        const state = await send('GET', `/yards/${yard.id}/parking`, undefined, cookie);
+        return ((await state.json()) as ParkingState).marks[0]!.phone;
+      };
+      const read = (body: object, cookie = petro.cookie) => send('PUT', '/account/phone-notice', body, cookie);
+      assert.equal(await notice(), false);
+
+      // A page opened before the change saves without saying who sees the number.
+      assert.equal((await contact({ phone: number, share: true })).status, 200);
+      assert.equal(await notice(), true);
+      assert.equal(await onMap(iryna.cookie), number);
+      for (const cookie of [olha.cookie, appAdminCookie]) assert.equal(await listed(cookie), null);
+      assert.equal(await onMap(appAdminCookie), null);
+
+      // Nobody reads it for another person, also when a second tab changed who is signed in.
+      assert.equal((await read({ accountId: petro.account.id }, '')).status, 401);
+      assert.equal((await read({})).status, 400);
+      assert.equal((await read({ accountId: olha.account.id })).status, 403);
+      assert.equal(await notice(), true);
+      assert.equal((await read({ accountId: petro.account.id })).status, 204);
+      assert.equal(await notice(), false);
+      for (const cookie of [olha.cookie, appAdminCookie]) assert.equal(await listed(cookie), number);
+      assert.equal(await onMap(appAdminCookie), number);
+
+      // The forms of today say it themselves.
+      const untold = () => db.query('UPDATE users SET phone_told = false WHERE id = $1', [petro.account.id]);
+      await untold();
+      assert.equal((await contact({ phone: number, share: false, told: 'yes' })).status, 400);
+      assert.equal((await contact({ phone: number, share: false, told: true })).status, 200);
+      assert.equal(await notice(), false);
+      await untold();
+      assert.equal((await send('PUT', '/account/phone', { phone: number }, petro.cookie)).status, 200);
+      assert.equal(await listed(olha.cookie), number);
     });
 
     test('a new email asks for the password, and becomes the sign-in name', async () => {

@@ -265,10 +265,12 @@ export function readCarChange(body: unknown): ChangeCarRequest {
   };
 }
 
-export function readContact(body: unknown): Contact {
-  const { phone, share } = exactBody(body, ['phone', 'share']);
+export function readContact(body: unknown): Contact & { told: boolean } {
+  const keys = isObject(body) && 'told' in body ? ['phone', 'share', 'told'] : ['phone', 'share'];
+  const { phone, share, told = false } = exactBody(body, keys);
+  if (typeof told !== 'boolean') throw invalid('Invalid consent');
   if (typeof share !== 'boolean') throw invalid('Invalid consent');
-  return { phone: readPhone(phone), share };
+  return { phone: readPhone(phone), share, told };
 }
 
 export const readPhoneChange = (body: unknown): string | null => readPhone(exactBody(body, ['phone']).phone);

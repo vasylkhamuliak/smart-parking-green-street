@@ -233,8 +233,12 @@ test.describe('public pages', () => {
       await expect(review).toHaveURL('/login?next=%2Fadmin');
       await field(review, 'Email або ім’я користувача').fill(appAdminAccount.username);
       await review.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
-      await button(review, 'Увійти').click();
-      await expect(review).toHaveURL('/admin');
+      // Parallel tests can spend the sign-ins of this minute, and then the form is sent again.
+      test.setTimeout(test.info().timeout + 60_000);
+      await expect(async () => {
+        if (review.url().includes('/login')) await button(review, 'Увійти').click();
+        await expect(review).toHaveURL('/admin', { timeout: 5_000 });
+      }).toPass({ timeout: 65_000 });
 
       const row = review.getByRole('listitem').getByRole('link').filter({ hasText: yardTitle });
       const title = review.getByRole('heading', { level: 2, name: yardTitle, exact: true });

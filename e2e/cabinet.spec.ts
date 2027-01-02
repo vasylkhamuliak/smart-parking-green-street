@@ -198,7 +198,9 @@ test('cars and the phone are kept outside the map, and a typed car survives clos
   await expect(row(page, 'Зелена вигадана')).toBeVisible();
 
   // The field says who sees the number, before it is saved.
-  const promise = tr('Номер бачить адміністратор двору. Сусіди бачать його лише з вашого дозволу.');
+  const promise = tr(
+    'Номер бачать адміністратор двору й адміністратор застосунку. Сусіди бачать його лише з вашого дозволу.',
+  );
   await button(page, 'Додати телефон').click();
   await expect(dialog.getByText(promise)).toBeVisible();
   await dialog.getByRole('textbox').fill('немає');
@@ -383,7 +385,8 @@ test('an administrator sees the phones of members and removes a resident @phone'
   await expect(page.getByRole('heading', { level: 1, name: created.document.yard.name })).toBeVisible();
   await button(page, 'Прийняти: ' + waiting.name).click();
   await expect(news(page, waiting.name)).toBeVisible();
-  await expect(row(page, waiting.name)).toBeVisible();
+  // The two lists are read again one by one, so for a moment the person can be in both.
+  await expect(row(page, waiting.name).getByRole('button')).toHaveText([tr('Прибрати…')]);
   await expect(page.getByRole('navigation').locator('b')).toHaveCount(0);
 
   const member = row(page, resident.name);
@@ -404,6 +407,36 @@ test('an administrator sees the phones of members and removes a resident @phone'
   await guest.goto(`/yards/${created.id}/manage`);
   await expect(guest.getByText(tr('Ця сторінка доступна лише адміністратору двору.'))).toBeVisible();
   for (const { context } of [owner, resident, waiting]) await context.close();
+});
+
+test('only Got it ends the notice about a phone saved earlier @phone', async ({ browser, baseURL, request }) => {
+  const yard = await createViaApi(request, spaceYard());
+  const resident = await person(browser, baseURL!);
+  await join(request, yard.id, resident);
+  // As a page of the previous version saves it.
+  await api(resident, 'put', `yards/${yard.id}/contact`, { phone: '+380 00 000 00 06', share: false });
+  const page = await resident.context.newPage();
+  const dialog = page.getByRole('dialog', { name: tr('Хто бачить ваш телефон') });
+  await page.goto('/yards/' + yard.id);
+  await expect(dialog).toBeVisible();
+  expect(await fits(page)).toBe(true);
+
+  // The way to change the number agrees to nothing, and the page it leads to is not covered again.
+  await link(page, 'Змінити або прибрати').click();
+  await expect(page).toHaveURL('/cars');
+  await expect(button(page, 'Змінити телефон')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  const stored = page.waitForResponse('**/api/account/phone-notice');
+  await button(page, 'Зрозуміло').click();
+  expect((await stored).status()).toBe(204);
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, 'Змінити телефон')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await resident.context.close();
 });
 
 test('the account menu is the same on the map, in the editor and in the cabinet @phone', async ({

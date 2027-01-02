@@ -12,6 +12,14 @@ export const toAccount = (user: { id: string; username: string; name: string | n
   appAdmin: user.isAdmin,
 });
 
+/** The signed-in person also learns whether the notice about the phone waits. The number itself stays here. */
+export const ownColumns = { ...accountColumns, phone: true, phoneTold: true } as const;
+
+export const toOwnAccount = (user: Prisma.UserGetPayload<{ select: typeof ownColumns }>): Account => ({
+  ...toAccount(user),
+  ...(user.phone && !user.phoneTold && { phoneNotice: true }),
+});
+
 /** What the administrators of a yard see of a person. */
 export const personColumns = { id: true, username: true, name: true } as const;
 

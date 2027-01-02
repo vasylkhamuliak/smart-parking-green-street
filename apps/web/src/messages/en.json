@@ -526,7 +526,7 @@
     "move": "Move",
     "moveHere": "Move here",
     "movePlace": "Tap the new place of the car",
-    "phoneHint": "The yard administrator sees the number. Neighbours see it only if you allow it."
+    "phoneHint": "The yard administrator and the application administrator see the number. Neighbours see it only if you allow it."
   },
   "statistics": {
     "title": "Yard statistics",
@@ -740,6 +740,13 @@
     "deleteAlone": "Nobody will manage these yards:",
     "keepAccount": "Keep",
     "deleteNow": "Delete for good"
+  },
+  "phoneNotice": {
+    "title": "Who sees your phone number",
+    "text": "The administrators of your yards and the application administrator now see the phone numbers of members, to call when a car is in the way. They will see yours when you choose “Got it”.",
+    "choice": "Neighbours still see it only if you allow it. You can change or remove the number now or at any time.",
+    "change": "Change or remove",
+    "read": "Got it"
   },
   "manage": {
     "sections": "Yard management sections",

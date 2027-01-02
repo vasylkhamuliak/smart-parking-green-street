@@ -5,6 +5,7 @@ import { Car, ChevronDown, LogOut, Map, Settings, UserRound, Users } from 'lucid
 import { useTranslations } from 'next-intl';
 import type { Account, ManagedYard } from '@spgs/shared';
 import { Avatar } from './Avatar';
+import { PhoneNotice } from './PhoneNotice';
 import { failure, signOut } from './access-client';
 
 /** More yards than this are reached from the list of yards. */
@@ -103,6 +104,7 @@ export function AccountButton({
           {t('signOut')}
         </button>
       </div>
+      {account.phoneNotice && <PhoneNotice accountId={account.id} guard={guard} />}
     </>
   );
 }
