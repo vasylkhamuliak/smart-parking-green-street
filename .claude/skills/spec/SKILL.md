@@ -1,55 +1,61 @@
 ---
 name: spec
-description: Write a short spec before a non-trivial feature, such as a new module, route, table, permission or save-format change. Use when the user asks to plan or specify a feature, or when a file in docs/specs is read or edited. Skip bug fixes with a clear cause, copy, styling and small edits.
+description: Write or update a short spec for a feature, new screen, module, route, table, permission or save format. Use the screen brief for new or moved actions. Also use when planning or reading docs/specs. Skip Small work.
 ---
 
 # Feature spec
 
-One file per feature: `docs/specs/<slug>.md`, with a kebab-case slug. Create the directory with the first spec.
+Check existing [specs](../../../docs/specs/), [decisions](../../../docs/ideas/parking-map.md) and the [roadmap](../../../docs/roadmap.html).
+Update one English `docs/specs/<slug>.md` per feature. Use fictional data. In Orca link to it from the current task.
+Follow the [gates](../../../docs/ai/workflow.md#gates). Keep the spec about one screen long.
 
-## Steps
-
-1. Check `docs/specs`, the [idea and decisions](../../../docs/ideas/parking-map.md) and the
-   [roadmap](../../../docs/roadmap.html). Update an existing spec instead of adding a second one.
-2. Fill in the template. Ask the user only for what cannot be derived from the code or documents.
-3. If an open question is a material choice, ask and wait. If requirements are clear, record them and continue.
-4. While coding, tick acceptance items and record decisions with their reasons.
-5. When finished, set the status to done and name the tests that cover the behavior.
-
-For autonomous Orca work, `.orca/current-task.md` links to the spec and holds only the current stage.
-Do not maintain the same criteria in both files.
+Start in `draft`. Follow the gates for owner agreement and reporting **Left out**. For a change without a full spec,
+put the applicable sections in the plan. Reopen the acceptance table after context compaction.
+Record each decision with its reason. Use [feature-test](../feature-test/SKILL.md) for API checks and
+[test-edge-cases](../test-edge-cases/SKILL.md) for failures.
 
 ## Template
 
 ```markdown
-# <Feature name>
-
+# <Feature>
 Status: draft | agreed | in progress | done
 Date: YYYY-MM-DD
 
 ## Problem
-One or two sentences in the user's words.
+The owner's goal in one or two sentences.
 
 ## Behavior
-Numbered, testable lines: who does what, what they see, and what happens on failure.
+Number each action, visible outcome and failure path by role.
+
+## Screen brief
+Up to eight lines for UI work. Omit for work without a screen.
+- Who, job, frequency and starting point. Mark assumptions.
+- Main path and total taps on phone and clicks on laptop, including confirmation. Count typing and scrolling separately.
+- Expected next tasks. Mark each supported, left out with a reason, or an open question.
+- Each action, where it lives and why. What changes on a phone?
+- Relevant loading, empty, no match, long list, denied, dirty, pending, failure, retry and success states.
 
 ## Data and access
-Schema or document format changes, compatibility with saved yards, who may read and write.
+Format, compatibility with saved yards and who can read or write.
 
-## Acceptance
-- [ ] Each behavior line has a named test or a manual check
-- [ ] `make check` passes, plus `make test-api` or `make test-e2e` when relevant
+## Acceptance table
+One row per behavior, screen job and applicable gate. Link the check or image and record the observed outcome.
 
-## Out of scope
+| Line | How checked | Result | Evidence |
+| --- | --- | --- | --- |
+| <number and expected outcome> | <test or manual steps> | <pending, pass, fail or owner waiver> | <path or decision> |
+
+## Left out
+Expected tasks outside this change and why.
+
 ## Decisions
 ## Open questions
 ```
 
-## Rules
+## Example screen brief (fictional)
 
-- Keep it to about one screen, in plain sentences without code.
-- Never invent behavior. Put unknowns in open questions.
-- Write the spec in English, like everything in `docs/`. Keep identifiers as in the code.
-- Use fictional data. Exclude the real layout, addresses and contacts.
-- Derive tests from the behavior lines with [feature-test](../feature-test/SKILL.md)
-  and [test-edge-cases](../test-edge-cases/SKILL.md).
+- An application administrator occasionally corrects a visible account name in Users, e.g. Lada Example (assumed).
+- On phone and laptop choose Edit, replace the name, then Save. Two taps or clicks plus typing with the name already selected.
+- Edit sits beside the name to identify the target. Save and Cancel stay with the fields. On phones actions move below the name.
+- Keep the sign-in visible for duplicate names. Keep drafts on failure, block repeat saves and focus the updated row on success.
+- Next, edit another visible account. Role changes are left out because they require the operator.

@@ -5,7 +5,7 @@ description: Review SPGS yard map screenshots, prototypes or implemented screens
 
 # Yard map review
 
-Read the [product rules](../natural-ui/SKILL.md). For a review, provide observations and suggestions.
+Read the [map rules](../natural-ui/SKILL.md#map-only). For a review, provide observations and suggestions.
 If fixes are requested, repeat the relevant check after each change. Use fictional data.
 
 ## First impression
@@ -30,7 +30,7 @@ For a local fix, select only relevant scenarios.
 | Increase text size to 200% | Labels and actions remain accessible. The bottom panel scrolls independently of the map. |
 | Block the exit, if supported | The obstructing car is identifiable. An unknown owner has no fictitious contact button. |
 
-Test at 320, 390 and 1440 CSS px, with reduced motion and in grayscale.
+Use the widths and captures from [visual acceptance](../playwright-check/SKILL.md#visual-acceptance). Also check grayscale.
 For mobile interaction, separately report results from a device. A screenshot confirms only visible details.
 If only a description is available, identify risks and propose a test. Do not present assumptions as observed defects.
 

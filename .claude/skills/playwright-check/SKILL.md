@@ -1,78 +1,80 @@
 ---
 name: playwright-check
-description: Token-saving browser checks, DOM first. Use at the end of a stage with major or important frontend changes, when asked to check the UI in a browser, or when writing Playwright tests. Skip after small edits.
+description: Verify SPGS screens in the browser, collect visual acceptance evidence or write Playwright tests. Use the same criteria for independent acceptance.
 ---
 
-# Playwright check
+# Browser checks
 
-Browser output is expensive in tokens. Check rarely, read little, look at images last.
+Follow the [gates](../../../docs/ai/workflow.md#gates) for timing and scope. Run one file with
+`make test-e2e ARGS='e2e/access.spec.ts'`. Use a fictional worktree stack or the throwaway stack below.
+Never browse or capture the development stack, its yards or lists. Keep acceptance images outside Git.
 
-## When to run
+## Visual acceptance
 
-Run one pass at the end of a stage that made major or important frontend changes:
-a new screen or flow, changed layout or navigation, map drawing or gestures, saving and loading,
-or shared styles and components. Also run it when the user asks.
+For a Small visible change, look at the affected screen once and report the observed result.
+For Standard or Large UI changes capture each distinct layout in Ukrainian at two viewport sizes, **390 × 844 light** and **1440 × 900 dark**.
+Allow at most one additional crop for a risky dialog. Check other states, English, the opposite themes and 320 px
+by DOM. Reuse the same images for independent acceptance.
 
-Between steps use unit tests and `make typecheck`. Do not open the browser after each edit,
-or for copy, small style, refactoring, backend or documentation changes.
-A bug that reproduces only in the browser is an exception: check that one case.
+The author runs the path, inspects the images and records pass or fail per [acceptance table](../spec/SKILL.md#template)
+line with route, state, observed result and image paths or test evidence. For [independent acceptance](../../../docs/ai/workflow.md#review-before-a-pr)
+the reviewer judges the same images against the owner's words and screen brief before reading the author's verdict.
+Both use these checks and verify behavior against the recorded evidence. Name what the person will look for and fail to find.
 
-After fixing a finding, repeat only the failed check. In Orca work, one agent runs the pass
-and reports the results; the others do not repeat it.
+| Check | Pass only if |
+| --- | --- |
+| First look | Identify the current section, target, main action and way back without the author's explanation. The action matches the brief. A destructive row action has no stronger styling or larger target than the main action. |
+| Layout | Long and duplicate records stay distinguishable. No overlap, clipped text or lost actions, including in nested containers and the last row. Shared controls stay put across modes and languages. |
+| Access | Verify [contrast](../../../DESIGN.md#colors) on actual backgrounds including selection, and measure [targets](../../../DESIGN.md#shape-and-space). Keyboard focus, touch, reduced motion and non-color cues work. |
+| Task | Real input reaches the promised outcome and next step within the brief's tap and click counts. Related views, focus and values agree after save and return. |
+| Recovery | Applicable [UX rules](../natural-ui/references/ux-rules.md) pass with empty and long lists, slow and failed requests, retry, repeated input and dismissal. |
 
-## Which tool
+Fail a line on any mismatch or missing proof. A screenshot proves appearance only. Distinguish browser emulation
+from hardware. Record the failed state and repeat affected checks after a fix.
 
-- **E2E tests** (`make test-e2e`, `@playwright/test`) for flows that must keep working.
-  They run on a throwaway stack on a free port and cost few tokens. Read only the failures.
-- **Playwright MCP** (`browser_*` tools) for exploring a new or changed screen
-  on the development stack, `make up`, http://127.0.0.1:3080.
+## Taking the pair on a throwaway stack
 
-If the MCP tools are unavailable, use E2E tests and report what was not explored. Do not install another browser tool.
+From the repository root with Docker running, dependencies and Playwright Chromium installed, paste this command.
+It reuses the Makefile's free port and cleanup trap. Adapt the fixture, route and readiness check together.
+This example opens Users with one editable fictional account and prints the temporary image directory.
 
-## Order of an MCP pass
+```sh
+make -f Makefile -f - capture <<'MAKE'
+capture: ; @$(with_web_stack) && node --input-type=module -e "$$shots"
+define shots
+import { chromium } from '@playwright/test'
+import { mkdtemp } from 'node:fs/promises'
+import { requireTestStack, testAccount } from './e2e/test-stack.ts'
+const baseURL = process.env.E2E_BASE_URL
+await requireTestStack(baseURL)
+const browser = await chromium.launch()
+try {
+  const dir = await mkdtemp('/tmp/spgs-shots-')
+  const post = (ctx, path, data) => ctx.request.post('/api/auth/' + path,
+    { headers: { Origin: baseURL }, data, failOnStatusCode: true })
+  const guest = await browser.newContext({ baseURL })
+  await post(guest, 'register', { name: 'Лада Приклад', email: 'lada@example.test', password: 'fictional-user-password' })
+  await guest.close()
+  const page = await browser.newPage({ baseURL, locale: 'uk-UA' })
+  await post(page, 'sign-in', testAccount)
+  for (const [width, height, colorScheme] of [[390, 844, 'light'], [1440, 900, 'dark']]) {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/admin/users')
+    await page.getByRole('button', { name: 'Редагувати: Лада Приклад' }).waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: dir + '/users-' + width + '.png', animations: 'disabled' })
+  }
+  console.log(dir)
+} finally { await browser.close() }
+endef
+export shots
+MAKE
+```
 
-1. List the changed screens and the expected result for each. Check only those.
-2. Open one browser and keep the same tab for the whole pass. Change the width with `browser_resize`.
-3. Read `browser_console_messages` at level `error`, then `browser_network_requests` for failed requests.
-4. Check the DOM with the narrowest tool that answers the question:
-   - `browser_find` for a text or control;
-   - `browser_evaluate` returning compact JSON: text, roles, `aria-*`, disabled state, computed styles,
-     and `getBoundingClientRect` for overlap, overflow and touch target size;
-   - `browser_snapshot` with `target` or `depth` for structure. Avoid a full-page snapshot.
-5. Perform the main action with real input (`browser_click`, `browser_drag`, `browser_press_key`),
-   then check the resulting DOM state. Map gestures need real pointer input, not synthetic events.
-6. For several widths, use one `browser_run_code_unsafe` loop over 390 and 1440 px, plus 320 px
-   for the map, that returns only the problems. Do not take a snapshot per width.
+## DOM and E2E
 
-The map is SVG, so its objects, coordinates and labels are also in the DOM
-(`data-testid` such as `object-*`, `vertex-*`, `edge-*`, `vehicle-*`).
-
-## When a screenshot is justified
-
-- The DOM cannot answer: a canvas or Three.js scene, colors and contrast over the map, drawing order, icon shape.
-- A visual doubt remains after the geometry check.
-- The task is about appearance: comparing design options, or a visual review with
-  [map-critique](../map-critique/SKILL.md).
-- The user asks for one.
-
-Take one screenshot per question and relevant width. Capture an element with `target`
-rather than the full page. Look at it once and do not reopen the file.
-
-## Data and files
-
-- Use fictional yards. The development database may contain the real pilot yard: do not open, snapshot
-  or capture it. Create a synthetic yard, and do not change or delete existing ones.
-- MCP output belongs in `.playwright-mcp/`, which is ignored by Git.
-
-## E2E tests
-
-- Cover a few key user flows. Leave geometry and state logic to unit tests.
-- Locate by role and accessible name, then label, then `data-testid`. Avoid CSS classes.
-- Use web-first assertions such as `await expect(locator).toBeVisible()`. Do not use fixed timeouts.
-- Assert DOM state, not pixels. Keep traces and screenshots for failures only.
-- While working, run the affected file or test; run the whole suite at the end of the stage.
-
-## Report
-
-State what was checked, at which widths, what failed and what remains unverified.
-Say whether each result came from the DOM, a screenshot or an E2E test. Do not paste snapshots or logs.
+- Reuse one browser. Check console errors and failed requests. Inspect roles, names, states, computed styles,
+  bounds and scroll widths. Return only failures and counts. Use real pointer input for map gestures.
+- Prefer role and accessible name, then label, then test ID. Use web-first assertions and [localized labels](../../../docs/ai/tasks.md#language).
+- Cover key paths with DOM assertions. Leave geometry and state logic to unit tests. Keep automated traces and captures for failures only.

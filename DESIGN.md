@@ -177,11 +177,20 @@ form first on phones and use 48 px controls with 16 px input text.
 
 ## Pages outside a yard
 
-The owner chose the frame of an ordinary web cabinet. The header holds the brand, theme, a language menu and either sign-in
-or the account button with initials, name and role. It opens a menu with Home, Yards, Administration
-and Sign out. Administration adds a section row with icons and an accent underline, a `--paper` background with cards
-sections (a serif head ruled off by a hairline, no box), and a footer with links. Overview shows the waiting
-requests as a stack of sheets, at most five, next to the exact number. Cards become one column under 860 px.
+Use the administration menu as the reference for cabinet and yard navigation. The [header](apps/web/src/editor/PublicHeader.tsx)
+keeps the brand, theme, language and sign-in or account controls at the top. It reserves the account position during loading.
+The [account button](apps/web/src/editor/AccountButton.tsx) shows initials. Its menu holds identity, Home, Yards,
+Find a yard, Administration for application administrators, and Sign out.
+
+[Administration](apps/web/src/editor/Admin.tsx) puts Overview, Requests, Yards and Users below the header.
+Requests shows a pending count when positive. The current section has an accent underline.
+Keep the serif headings, hairlines and footer links.
+Overview pairs the exact pending count with up to five sheets and switches to one column at 860 px and below.
+
+[Requests](apps/web/src/editor/AdminRequests.tsx) places status filters above the list. Rows show names before secondary details.
+At 560 px and below the section icons disappear, text stays and row actions move below the details.
+[Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. Account forms and deletion dialogs put fields
+or consequences before the submit button.
 
 ## Map symbols
 

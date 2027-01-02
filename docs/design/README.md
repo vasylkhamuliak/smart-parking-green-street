@@ -1,38 +1,23 @@
 # Design: references and skills
 
-Goal: an interface that looks like a real product, not a typical generated page. The project rules are in the
-[natural-ui](../../.claude/skills/natural-ui/SKILL.md) skill.
+The chosen look is Address. Start with [DESIGN.md](../../DESIGN.md) and [natural-ui](../../.claude/skills/natural-ui/SKILL.md).
+Use the [gates](../ai/workflow.md#gates) to decide when a comparison is needed.
 
-## Getting started
+## Working on a screen
 
-An example request for Codex or Claude Code:
-
-> Create three interactive map variants on the shared sample yard. Compare an architectural plan,
-> an illustrated yard and a view focused on manoeuvring. Keep the selected zone when switching.
-> Show how to find a confirmed free space, park and leave. Check each variant and explain the trade-offs.
-
-All concepts share [one scene and set of states](../../.claude/skills/natural-ui/references/yard.md).
-The chosen editor style is recorded in the root [DESIGN.md](../../DESIGN.md). Palettes of new variants are temporary.
-
-## How the skills work
-
-Claude Code reads `.claude/skills/`. For Codex, `.agents/skills` points to the same directory.
-If a client does not list skills, open the relevant SKILL.md through the links in [AGENTS.md](../../AGENTS.md).
-
-- `ui-research` studies one specific question. Candidates: Apple Maps and Google Maps for landmarks and label density,
-  Uber for the bottom sheet, Waze for the character of silhouettes.
-- `frontend-design` helps to find the character of the map. [prototype](../../.claude/skills/prototype/SKILL.md)
-  compares variants in the browser. Choosing a concept and integrating it are separate steps.
-- `mobile-native` covers phone behaviour, `apple-design` gestures and `emil-design-eng` element feedback.
-- `break-ui` tests extreme data. [map-critique](../../.claude/skills/map-critique/SKILL.md) reviews the map with a rubric
-  from Impeccable. The commands of the full Impeccable package are not installed.
-- [learn-taste](../../.claude/skills/learn-taste/SKILL.md) turns confirmed corrections into rules, only on request.
-  Record each decision with its reason and scope.
+- Describe the job in the [screen brief](../../.claude/skills/spec/SKILL.md#template). Check [actions and states](../../.claude/skills/natural-ui/references/ux-rules.md).
+- Compare [working options](../../.claude/skills/prototype/SKILL.md) in the real app with the same fictional data and starting state.
+  Map comparisons use the [shared yard](../../.claude/skills/natural-ui/references/yard.md) and [map critique](../../.claude/skills/map-critique/SKILL.md).
+- Use [visual acceptance](../../.claude/skills/playwright-check/SKILL.md#visual-acceptance) for the actual changed screen.
+  Record [confirmed preferences](../../.claude/skills/learn-taste/SKILL.md) only on request, with reason and scope.
 
 ## Product styles
 
-[references/](references/) covers Uber, Apple, Airbnb, Wise, Linear and Google Material 3. These are third-party analyses,
-not official company documents. They are a source of principles. Logos, brand fonts and illustrations are not copied.
+Use one or two [references](references/) for a specific unresolved question. These are third-party analyses, mostly
+of marketing pages. Borrow proportions and interaction principles. Avoid copying brand fonts, logos or illustrations.
+
+- [Linear](references/linear.md) for dense tools, [Apple](references/apple.md) for hierarchy and [Uber](references/uber.md) for action priority.
+- [Material 3](references/google-material-3/) for states and sheets, [Airbnb](references/airbnb.md) and [Wise](references/wise.md) for tone and contrast.
 
 ## Sites
 

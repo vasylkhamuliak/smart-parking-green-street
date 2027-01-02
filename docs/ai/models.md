@@ -1,8 +1,9 @@
 # Orca model selection for Smart Parking
 
-Use these preferences for autonomous Orca tasks. Explicit user choices take priority.
+Use these preferences in autonomous Orca work. Explicit user choices take priority.
 The chat that starts the run coordinates it. Prefer Claude Opus 5.6 at medium effort for that chat.
 Worker settings do not change the coordinator's model.
+In an ordinary chat the user picks the model. If the table names another one for a Large stage, say so once before starting.
 
 | Work | Agent | Preferred model ID | Effort |
 | --- | --- | --- | --- |
@@ -13,20 +14,17 @@ Worker settings do not change the coordinator's model.
 | Unresolved architecture tradeoffs or critical algorithms | claude | claude-opus-5-6 | high |
 | Ideas, alternative approaches, React, CSS, accessibility | codex | gpt-6-sol | medium |
 | Three.js, geometry, complex frontend work | codex | gpt-6.3-astra | medium |
-| Independent review of significant implementation changes | codex | gpt-6.3-astra | medium |
-| Independent review of Codex implementation | claude | claude-sonnet-5-6 | medium |
+| Independent review and acceptance of Claude's work, including screens | codex | gpt-6.3-astra | medium |
+| Independent review and acceptance of Codex's work, including screens | claude | claude-sonnet-5-6 | medium |
 | Exceptional, explicitly scoped security diff | claude | claude-sonnet-5-6 | medium |
 | Unresolved serious risk in the changed functionality | claude | claude-opus-5-6 | high |
 | Second opinion, only when justified or requested | codex | gpt-6.3-astra | high |
 
-The [security guide](security.md) makes scans optional and limits them to changed functionality and files.
-Do not start a model scan unless every relevant quota window exceeds 30% and the planned work can finish above 20%.
+The [security guide](security.md) says when a model scan is allowed.
 
 ## Decision order
 
-1. Follow the [workflow](workflow.md) for quota checks, recovery and checkpoints.
-   Run `make ai-status` before significant stages. Use the smallest relevant remaining
-   percentage. A provider at or below 20% is ineligible for new implementation work or scans.
+1. Follow the [workflow](workflow.md) for quota, recovery and checkpoints.
    Switching models within the same subscription may share the same limit.
    If Claude is low, use Codex Sol medium for routine implementation. If Codex
    is low, use Sonnet medium for frontend or high for difficult tasks. When

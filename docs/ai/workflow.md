@@ -9,10 +9,8 @@ reference. Involve Codex through Orca workers.
 1. Check the working directory, git status, AGENTS.md and the local skills.
    Work with the current uncommitted files. Create a worktree only when needed and make sure
    it has the required materials. Preserve other people's changes.
-2. Run `make ai-status` before the start, every substantial step, scan and delegation, and after each completed step.
-   During long work, check at least every 15 minutes between tool calls. Nothing monitors the quota in the background or interrupts requests.
-   Check the short, weekly and any model-specific windows of both providers.
-   The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
+2. Check the quotas of both providers as [AGENTS.md](../../AGENTS.md#start-and-budget) says. Nothing monitors them in the
+   background. The CLI reads the system accounts. If Orca uses another account, these numbers do not apply to it.
 3. Claude implements the core code and fixes. Involve Codex for ideas when needed,
    frontend tasks and review of significant changes. Small edits need no separate review.
    Only one worker at a time changes files in the current directory, unless the user allows
@@ -21,21 +19,45 @@ reference. Involve Codex through Orca workers.
 4. To save tokens, start with one worker and give it exact paths and completion criteria.
    Choose the model and effort by the [selection guide](models.md) and any explicit user
    instructions. Models of one provider may share a quota.
-5. Use the smallest remaining percentage among the provider's relevant windows.
-   Above 30%, work normally. At 21-30%, shrink the next step and prepare a checkpoint.
-   At 20% or less, start no new implementation or scan; finish only the smallest safe checkpoint.
-   Use the 15–20% reserve for saving state and coordination, not another stage. Recheck both providers and automatically
-   hand work over through Orca if autonomous Orca work is already authorized and the other provider has more than 20%
-   in every relevant window. Otherwise propose delegation and wait for the user's choice.
-   If neither provider has more than 20%, pause. Verify Orca's delivery receipt; it does not prove the recipient has read the task.
-6. If the quota is unknown or the command fails, do not treat it as zero or unlimited.
-   Retry once. Without reliable data, report a blocker. If neither provider has a reserve,
-   save the state and report the reset time.
-7. Run the relevant checks, go through the review findings and fix the confirmed problems.
-   At the end of a stage, follow the [security policy](security.md): prevention, relevant dependency audits and tests first.
-   Separate model scans are optional and exceptional, cover only changed functionality and files, and require a fresh quota
-   check with more than 30% in every relevant window and enough reserve to finish above 20%. Do not start a scan otherwise.
-   Report the result, the checks and specific remaining blockers.
+5. At 20% or less start no new implementation or scan. Use the rest for saving state and coordination.
+   If the other provider has more than 20% in every relevant window, hand the work over through Orca when autonomous work
+   is authorized, otherwise propose it. Orca's delivery receipt does not prove the recipient has read the task.
+   If neither provider has a reserve, save the state, pause and report the reset time.
+6. Pass the [gates](#gates), go through the review findings and fix the confirmed problems.
+   At the end of a stage follow the [security policy](security.md). Report the result, the checks and remaining blockers.
+
+## Gates
+
+These apply to every chat. A gate is passed when its evidence exists. Missing evidence means the work is not done:
+finish it, or ask the owner to waive that line.
+
+| Gate | Evidence | Small | Standard | Large |
+| --- | --- | --- | --- | --- |
+| 1. Intake: the request in one sentence and its size | The first reply | yes | yes | yes |
+| 2. Scope: what is included, and what this person will want next | **Left out**, in the spec or plan and in the chat | no | yes | yes |
+| 3. [Screen brief](../../.claude/skills/spec/SKILL.md#template) for a new screen or a new or moved action | The brief, written before the code | no | yes | yes |
+| 4. Options, only for a new visual direction, an open interaction choice or on request | The owner's choice | no | if open | if open |
+| 5. Checks | Commands and results, see below | affected | yes | yes |
+| 6. [Visual acceptance](../../.claude/skills/playwright-check/SKILL.md#visual-acceptance) by the author | Acceptance table with a result in each line, image paths | one look | changed screens | changed screens |
+| 7. [Independent acceptance](#review-before-a-pr) | The reviewer's verdict in the PR | no | significant change | significant change |
+| 8. Delivery: the application answers after the change | HTTP status of the worktree stack, and of port 3080 once the change is there. No yards or lists opened | app code | app code | app code |
+
+Repeat **Left out** to the owner in plain words. It does not stop clear work. Ask first only when the answer changes the
+design, the data or the rights. Only the owner makes a spec `agreed`. Clear work may start while it is `draft`.
+
+### When each check runs
+
+| Moment | Run |
+| --- | --- |
+| While editing | The unit test or type check of what changed |
+| Before a commit | `make check`, and `make test-api` if `apps/api` changed |
+| After a batch of edits to a screen or flow | The affected file: `make test-e2e ARGS='e2e/access.spec.ts'` |
+| After a failure | Only the failed test: `make test-e2e ARGS='e2e/access.spec.ts:120'` |
+| Once per stage | The whole suite: in CI when there is a PR, otherwise `make test-e2e` before the merge question |
+| Shared test support, Playwright configuration, header or styles changed | The whole suite locally too |
+
+CI skips the repeat in English on pull requests, so run the affected files locally: they cover both languages.
+Push fixes in one batch. Watch CI in the background and work on the next gate meanwhile.
 
 ## Branches and review
 
@@ -60,15 +82,19 @@ and cleanup in `.orca/progress.md`.
 
 This applies to every chat, with or without autonomous work, and is a standing permission to start this one reviewer.
 
-1. Review a significant change: code across components, a trust boundary, permissions, stored data, or a script or
-   configuration that can reach data or running services. Skip documentation, UI copy, test-only and small fixes.
+1. Review a significant change: code across components, a trust boundary, permissions, stored data, a script or
+   configuration that can reach data or running services, a new screen or a changed path to finish a task.
+   Skip documentation, UI copy, test-only and small fixes.
 2. Use one Orca worker of the other provider, with the model from the [selection guide](models.md) at medium effort.
-3. Keep it cheap: read-only, the diff of the branch against `master` at one revision, what to look for, at most
-   8 findings with a file, a line and a failing case. One round.
-4. Check each serious finding yourself. Fix the confirmed high and medium ones, verify the fix with the affected
+   Read-only, one round, one revision, at most 8 findings with a place and a failing case.
+3. For code give it the diff of the branch against `master` and what to look for.
+4. For a screen give it the owner's words, the screen brief and the image paths, after visual acceptance has passed.
+   It judges the images before it reads the author's verdict: pass or fail for each line of the acceptance table,
+   and what this person will look for and not find. A failed line is fixed or waived by the owner.
+5. Check each serious finding yourself. Fix the confirmed high and medium ones, verify the fix with the affected
    tests, and record the reason for anything left open. No second review unless the user asks.
-5. Write the reviewer, the revision and the result in the PR. If quota is at 30% or less, or no reviewer is
-   available, skip the review and say so there.
+6. Write the reviewer, the revision and the verdict in the PR. If quota is at 30% or less, or no reviewer is
+   available, skip the review and say openly there that only the author accepted the work.
 
 This is not a security scan: scans follow the [security policy](security.md).
 
