@@ -56,6 +56,7 @@ design, the data or the rights. Only the owner makes a spec `agreed`. Clear work
 | After a failure | Only the failed test: `make test-e2e ARGS='e2e/access.spec.ts:154'`, with the line where the test starts |
 | Once per stage | The whole suite: in CI when there is a PR, otherwise `make test-e2e` before the merge question |
 | Shared test support, Playwright configuration, shared header or global styles changed | The whole suite locally too, once, on the final batch |
+| Once per Large stage with a changed screen | `make test-phones`, on the final batch and not at the same time as another browser suite. It needs the browsers of [README](../../README.md#checks) |
 
 CI skips the repeat in English on pull requests, so run the affected files locally: they cover both languages.
 Push fixes in one batch. Watch CI in the background and work on the next gate meanwhile.
@@ -87,15 +88,18 @@ This applies to every chat, with or without autonomous work, and is a standing p
    configuration that can reach data or running services, a new screen or a changed path to finish a task.
    Skip documentation, UI copy, test-only and small fixes.
 2. Use one Orca worker of the other provider, with the model from the [selection guide](models.md) at medium effort.
-   Read-only, one round, one revision, at most 8 findings with a place and a failing case.
+   Read-only, one revision, at most 8 findings with a place and a failing case, each marked high, medium or low.
 3. For code give it the diff of the branch against `master` and what to look for.
 4. For a screen give it the owner's words, the screen brief, the expected outcomes and the image paths, after the author's
    visual acceptance has passed. It judges the images before it reads the author's results: pass or fail for each line,
    and what this person will look for and not find. A failed line is fixed or waived by the owner.
    The lines for review, CI and delivery stay pending until their own step.
 5. Check each serious finding yourself. Fix the confirmed high and medium ones, verify the fix with the affected
-   tests, and record the reason for anything left open. No second review unless the user asks.
-6. Write the reviewer, the revision and the verdict in the PR. A review that the owner asked for earlier counts if it covers
+   tests, and record the reason for anything left open.
+   After a confirmed high finding the same reviewer checks the fixes once more, before the PR. Give it only the findings, the
+   diff of the fixes and the new revision. It says for each finding: fixed or not, and names new high problems in that diff.
+   A finding that is still open after this second round goes to the owner. There is no third round unless the user asks.
+6. Write the reviewer, the revision and the verdict of each round in the PR. A review that the owner asked for earlier counts if it covers
    the same work. If quota is at 30% or less, or no reviewer is available, skip it and say in the PR and in the merge question
    that only the author accepted the work. The owner's approval then waives this gate.
 
