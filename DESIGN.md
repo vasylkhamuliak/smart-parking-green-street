@@ -135,9 +135,10 @@ Golos for text and Noto Serif Display (regular weight) for headings and the bran
 | 38 px, 400 display | Desktop parking summary, administration and statistics |
 | 28 px, 400 display | Mobile administration and statistics titles |
 | 28 px, 700 text | Free count on the phone |
-| 23 px, 400 display | Sheet titles and mobile administration section headings |
-| 18 px, 500 text | Admin counts |
+| 23 px, 400 display | Sheet titles and headings inside an administration record |
+| 18 px, 500 text | A new password |
 | 16 px, 500 text | Yard links, list names, phone heading and car choices |
+| 15 px | Facts of a record |
 | 23 px, 600 | Heading of the start screen |
 | 18 px, 620 | Dialog heading |
 | 16 px, 620 | Panel heading. On phones also fields, lists and paragraphs |
@@ -182,24 +183,29 @@ keeps the brand, theme, language and sign-in or account controls at the top. It 
 The [account button](apps/web/src/editor/AccountButton.tsx) shows initials. Its menu holds identity, Home, Yards,
 Find a yard, Administration for application administrators, and Sign out.
 
-[Administration](apps/web/src/editor/Admin.tsx) puts Overview, Requests, Yards and Users below the header.
-Requests shows a pending count when positive. The current section has an accent underline.
-Keep the serif headings, hairlines and footer links.
-Overview pairs the exact pending count with up to five sheets and switches to one column at 860 px and below.
+[Administration](apps/web/src/admin/AdminFrame.tsx) puts To review, All yards and People below the header. To review shows
+a pending count when positive. The current section has an accent underline. Content is up to 1280 px wide.
 
-[Requests](apps/web/src/editor/AdminRequests.tsx) places status filters above the list. Rows show names before secondary details.
-At 560 px and below the section icons disappear, text stays and row actions move below the details.
-[Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. Account forms and deletion dialogs put fields
-or consequences before the submit button.
+Every section is a [desk](apps/web/src/admin/Desk.tsx): a list of 300-430 px beside one open record, each with its own scroll.
+At 860 px and below the record is a page of its own over the list, with Back above it.
+
+- The heading, its one list action, the search, the filters and the count stand above the rows. A row is at least 72 px high:
+  a plan of 68 × 50 px or an avatar, the name, then what tells equal names apart. The open row has `--soft`.
+- A record starts with its name and at most one filled action. A yard shows its plan next, up to 430 px high. Facts are a
+  column of labels and a column of values. Actions on a fact are underlined text under it. Deletion is last, as plain text.
+- On a phone the plan stands first, and a decision stays at the bottom edge while the record scrolls.
+- The last action is told in a strip above the record, with Undo when it can be taken back. A failure stays by its button.
+
+[Dialogs](apps/web/src/editor/Dialogs.tsx) put Close by the title. A dialog about one record names it in a box with the detail
+that equal names do not share. A dialog with typed text asks before it closes. Forms put fields before the filled submit
+button. Deletion says what goes, and offers Keep first and an outlined button in `--error` second.
 
 ## Reference screens
 
 New screens are compared with these in [visual acceptance](.claude/skills/playwright-check/SKILL.md#visual-acceptance).
 
 - Public pages: the home page. Map: the parking panel.
-- Cabinet, yards and administration: the header and section menu of Administration. Its lists are not a reference until
-  their [known problems](docs/ai/improvement-plan.md#first-stage-administration) are fixed. Until the owner picks a content
-  screen, compare the type, spacing and color roles with the home page.
+- Cabinet, yards and administration: To review, for its list, record, decisions and states.
 
 ## Map symbols
 

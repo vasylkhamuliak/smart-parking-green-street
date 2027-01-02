@@ -1,22 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { Account, InvitationLink } from '@spgs/shared';
-import { Prisma } from '../../generated/prisma/client.ts';
+import type { Account, InvitationLink, YardMembers } from '@spgs/shared';
 import { Database } from '../database.ts';
 import { exactBody, invalid } from '../envelope.ts';
 import { RequestError } from '../errors.ts';
 import { digest, newToken, Sessions, unauthorized, validToken } from '../sessions/sessions.ts';
-import { accountColumns, toAccount } from './accounts.ts';
+import { accountColumns, accountConflict, personColumns, toAccount, toPerson } from './accounts.ts';
 import { hashPassword, readCredentials, readRegistration, verifyPassword } from './credentials.ts';
 
 const identityOf = ({ username, name, email }: ReturnType<typeof readRegistration>) => ({ username, name, email });
 
 const invalidInvitation = () => new RequestError(404, 'invalid_invitation', 'Invalid or expired invitation');
-
-const accountConflict = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
-    ? new RequestError(409, 'account_conflict', 'Account already exists')
-    : error;
 
 @Injectable()
 export class Members {
@@ -30,7 +24,13 @@ export class Members {
     const account = await this.database.client.user.findUnique({ where: { username } });
     const valid = await verifyPassword(password, account?.passwordHash);
     if (!account || !valid) throw unauthorized();
-    const token = await this.database.client.$transaction((tx) => this.sessions.rotate(tx, request, account.id));
+    const token = await this.database.client.$transaction(async (tx) => {
+      // A password that changed while this one was checked ends the sign-in, like the sessions of the old one.
+      const current = await tx.$queryRaw<unknown[]>`
+        SELECT 1 FROM users WHERE id = ${account.id}::uuid AND password_hash = ${account.passwordHash} FOR SHARE`;
+      if (!current.length) throw unauthorized();
+      return this.sessions.rotate(tx, request, account.id);
+    });
     this.sessions.setCookie(response, token);
     return toAccount(account);
   }
@@ -58,6 +58,16 @@ export class Members {
     exactBody(body, []);
     await this.sessions.revoke(this.database.client, request);
     this.sessions.clearCookie(response);
+  }
+
+  /** Administrators first, then by name. */
+  async list(yardId: string): Promise<YardMembers> {
+    const rows = await this.database.client.membership.findMany({
+      where: { yardId },
+      select: { role: true, user: { select: personColumns } },
+      orderBy: [{ role: 'asc' }, { user: { name: 'asc' } }, { userId: 'asc' }],
+    });
+    return { items: rows.map(({ role, user }) => ({ ...toPerson(user), role })) };
   }
 
   async invite(yardId: string, body: unknown): Promise<InvitationLink> {

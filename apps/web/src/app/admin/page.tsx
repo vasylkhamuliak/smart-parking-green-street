@@ -1,5 +1,5 @@
-import { AdminOverview } from '../../editor/AdminOverview';
+import { Review } from '../../admin/Review';
 
 export default function Page() {
-  return <AdminOverview />;
+  return <Review />;
 }

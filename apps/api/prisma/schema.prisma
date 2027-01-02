@@ -27,6 +27,8 @@ model Yard {
   reviewRequestedAt DateTime?   @map("review_requested_at") @db.Timestamptz(3)
   reviewedAt        DateTime?   @map("reviewed_at") @db.Timestamptz(3)
   reviewedById      String?     @map("reviewed_by_id") @db.Uuid
+  /// Why it was rejected, for its administrator.
+  reviewNote        String?     @map("review_note")
   address           String?
   latitude          Float?
   longitude         Float?

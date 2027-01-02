@@ -37,8 +37,8 @@ const operations = {
   admin: {
     list: {
       auth: true,
-      response: 'YardReviewPage',
-      summary: 'List yards by review state as an application administrator',
+      response: 'AdminYardPage',
+      summary: 'Find yards as an application administrator',
       errors: [400, 403],
     },
     remove: {
@@ -49,7 +49,7 @@ const operations = {
     changeUser: {
       auth: true,
       body: 'AccountChange',
-      response: 'Account',
+      response: 'AdminUser',
       summary: 'Change the name and email of an account, as an application administrator',
       errors: [403, 404, 409],
     },
@@ -61,8 +61,40 @@ const operations = {
     decide: {
       auth: true,
       body: 'Decision',
-      response: 'YardReview',
-      summary: 'Approve or reject a yard as an application administrator',
+      response: 'AdminYard',
+      summary: 'Approve or reject a yard, or take the decision back, as an application administrator',
+      errors: [403, 404],
+    },
+    yard: {
+      auth: true,
+      response: 'AdminYard',
+      summary: 'Read one yard as an application administrator',
+      errors: [400, 403, 404],
+    },
+    appoint: {
+      auth: true,
+      body: 'Appointment',
+      response: 'AdminYard',
+      summary: 'Make an account an administrator of a yard, as an application administrator',
+      errors: [403, 404],
+    },
+    dismiss: {
+      auth: true,
+      response: 'AdminYard',
+      summary: 'Make an administrator of a yard a resident of it, as an application administrator',
+      errors: [400, 403, 404],
+    },
+    user: {
+      auth: true,
+      response: 'AdminUser',
+      summary: 'Read one account as an application administrator',
+      errors: [400, 403, 404],
+    },
+    resetPassword: {
+      auth: true,
+      body: 'Empty',
+      response: 'NewPassword',
+      summary: 'Replace the password of an account and end its sessions, as an application administrator',
       errors: [403, 404],
     },
     summary: {
@@ -162,6 +194,12 @@ const operations = {
       response: 'ReviewState',
       summary: 'Send a rejected yard to review again, as its administrator',
       errors: [404, 409, 429],
+    },
+    people: {
+      auth: true,
+      response: 'YardMembers',
+      summary: 'List the members of a yard, as a yard or application administrator',
+      errors: [400, 403, 404],
     },
     invite: {
       auth: true,
@@ -280,7 +318,13 @@ for (const [tag, controller] of Object.entries({
         schema: { type: 'string', format: 'uri' },
       });
     if (tag === 'admin' && operation === 'list')
-      parameters.push({ in: 'query', name: 'status', schema: { enum: ['PENDING', 'APPROVED', 'REJECTED', 'ALL'] } });
+      parameters.push({
+        in: 'query',
+        name: 'status',
+        schema: { enum: ['PENDING', 'APPROVED', 'REJECTED', 'ALL', 'NO_ADMIN'] },
+      });
+    if (tag === 'admin' && (operation === 'list' || operation === 'users'))
+      parameters.push({ in: 'query', name: 'query', schema: { type: 'string', maxLength: 120 } });
     if (tag === 'statistics')
       parameters.push({ in: 'query', name: 'day', required: true, schema: { type: 'string', format: 'date' } });
     if (operation === 'directory')

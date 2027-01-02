@@ -15,6 +15,7 @@ interface Row {
   createdAt: Date;
   updatedAt: Date;
   review: ReviewState;
+  reviewNote: string | null;
   address: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -25,6 +26,8 @@ const stored = (row: Row, document: YardDocument, warnings: Issue[], role: YardR
   role,
   viewer,
   review: row.review,
+  // The reason is for whoever can send the yard again.
+  reviewNote: role === 'ADMIN' ? row.reviewNote : null,
   place: toPlace(row),
   revision: row.revision,
   createdAt: row.createdAt.toISOString(),
@@ -160,7 +163,13 @@ export class YardsService {
     return this.database.client.$transaction(async (tx) => {
       const [sent] = await tx.yard.updateManyAndReturn({
         where: { id, review: 'REJECTED' },
-        data: { review: 'PENDING', reviewRequestedAt: new Date(), reviewedAt: null, reviewedById: null },
+        data: {
+          review: 'PENDING',
+          reviewRequestedAt: new Date(),
+          reviewedAt: null,
+          reviewedById: null,
+          reviewNote: null,
+        },
         select: { creatorId: true },
       });
       if (sent?.creatorId) await limitWaiting(tx, sent.creatorId);

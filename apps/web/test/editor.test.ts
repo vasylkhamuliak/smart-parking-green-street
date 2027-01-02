@@ -41,6 +41,7 @@ describe('history', () => {
         document: doc,
         role: 'ADMIN',
         review: 'APPROVED',
+        reviewNote: null,
         place: { address: null, point: null },
         viewer: false,
         id: 'remote',

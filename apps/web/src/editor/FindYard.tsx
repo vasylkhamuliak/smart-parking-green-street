@@ -6,6 +6,7 @@ import { TEXT_LIMIT } from '@spgs/yard';
 import type { DirectoryPage, JoinState } from '@spgs/shared';
 import { failure, post, useAccount } from './access-client';
 import { PublicHeader } from './PublicHeader';
+import { signInPath } from './return-path';
 
 type Items = DirectoryPage['items'];
 
@@ -26,7 +27,7 @@ export function FindYard() {
   const [error, setError] = useState<ReturnType<typeof failure> | null>(null);
 
   useEffect(() => {
-    if (account === null) location.replace('/login');
+    if (account === null) location.replace(signInPath());
   }, [account]);
 
   async function search(query: string, cursor: string | null) {

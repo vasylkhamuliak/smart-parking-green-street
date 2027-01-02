@@ -17,7 +17,7 @@ export interface Source {
   doc: YardDocument;
   revision: number;
   /** What the server said about a saved yard. */
-  stored?: Pick<StoredYard, 'role' | 'review' | 'viewer'>;
+  stored?: Pick<StoredYard, 'role' | 'review' | 'reviewNote' | 'viewer'>;
   /** Of a yard that was not saved yet. */
   place?: Place;
   warnings: Issue[];
@@ -92,9 +92,9 @@ export function Workspace({
       if (signal.aborted) return;
       // Once cars are marked on the map, the map is the one place for them: the plan drops its own copies.
       const plan: YardDocument = { yard: record.document.yard };
-      const { role, review, viewer } = record;
+      const { role, review, reviewNote, viewer } = record;
       activate(parking.marks.length ? plan : record.document, record.revision, [], false, {
-        stored: { role, review, viewer },
+        stored: { role, review, reviewNote, viewer },
       });
       address(record.id);
     } catch (e) {

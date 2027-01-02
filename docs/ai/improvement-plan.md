@@ -45,7 +45,8 @@ reviewer saw only the diff, a compacted chat lost its skills, and `make test-e2e
 
 ## First stage: administration
 
-Found on a test stack with fictional data or in the code, and checked again on 2 January:
+Found on a test stack with fictional data or in the code, and checked again on 2 January. All eleven are fixed by the
+[administration desk](../specs/admin-desk.md), each with a test:
 
 1. The deletion dialogs of accounts and yards show only the name, so two equal names cannot be told apart.
 2. Closing a dialog loses typed changes without a warning, and a late answer for one account closes the dialog of another.
@@ -59,13 +60,15 @@ Found on a test stack with fictional data or in the code, and checked again on 2
 10. After an action on a later page the list returns to the first page, and the place in it is lost.
 11. Signing in again always opens the overview instead of the section that was requested.
 
-## Questions for the owner
+## Answers of the owner
 
-1. Which administration jobs repeat most, with how many yards and people? How do you look for one: by name, email or address?
-2. Which action comes first for a yard, "Open" or "Edit"? Is anything worth doing for several rows at once? Should "Create a yard" stand on the Yards page too, and how should the two "Yards" pages be named?
-3. What tells two equal names apart: email, address, creator?
-4. Should approving a yard ask first, or may it be taken back later?
-5. When the administrator of a yard is deleted, who appoints the next one, and where?
-6. May you approve a merge in advance with "merge when CI is green"? Today each revision needs its own approval.
-7. Which model should run the chat for stages with screens: the stronger and dearer one, or the present one?
-8. Which administration screen, once fixed, becomes the reference that new ones are compared with?
+Agreed on 2 January 2027:
+
+1. Yards are found by name, address or administrator, people by name or email. Up to 100 yards and 500 people are assumed.
+2. "Open the map" leads, "Edit plan" follows. No actions on several rows. "Create a yard" stands by "All yards".
+3. Address and plan tell yards apart, email tells people apart.
+4. An approval acts at once and can be taken back.
+5. The application administrator appoints the next administrator in the record of the yard.
+6. "Merge when CI is green" may be given for one pull request. A new commit cancels it.
+7. The model stays Opus 5.6.
+8. "To review" is the reference for new screens.

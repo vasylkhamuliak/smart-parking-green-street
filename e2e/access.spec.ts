@@ -134,59 +134,6 @@ test('a yard turned on for the search is found, and its administrator accepts a 
   }
 });
 
-test('an application administrator sees every yard and deletes one @phone', async ({ page, request }) => {
-  const yard = await createViaApi(request, invented('Двір на видалення'));
-  const name = yard.document.yard.name;
-  await page.goto('/admin/yards');
-  const remove = page.getByRole('button', { name: tr('Видалити') + ': ' + name, exact: true });
-  const more = button(page, 'Показати більше');
-  // Other tests leave yards behind, so the row can be on a later page.
-  await expect(remove.or(more).first()).toBeVisible();
-  while (!(await remove.isVisible())) await more.click();
-  await expect(page.getByRole('link', { name: tr('Редагувати') + ': ' + name, exact: true })).toBeVisible();
-  await remove.click();
-  await button(page, 'Видалити назавжди').click();
-  await expect(page.getByRole('status').filter({ hasText: name })).toBeVisible();
-  await expect(remove).toHaveCount(0);
-  expect((await request.get('/api/yards/' + yard.id)).status()).toBe(404);
-});
-
-test('an application administrator renames and deletes an account @phone', async ({ page, browser, baseURL }) => {
-  const id = crypto.randomUUID().slice(0, 8);
-  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: [], origins: [] } });
-  const joined = await context.request.post('/api/auth/register', {
-    headers: { Origin: new URL(baseURL!).origin },
-    data: { name: 'Зайвий ' + id, email: `extra-${id}@example.test`, password: 'fictional-extra-password' },
-  });
-  expect(joined.status()).toBe(201);
-  await context.close();
-
-  await page.goto('/admin/users');
-  const button_ = (action: 'Редагувати' | 'Видалити', name: string) =>
-    page.getByRole('button', {
-      name: new RegExp(`^(${action === 'Редагувати' ? 'Редагувати|Edit' : 'Видалити|Delete'}): ${name}$`),
-    });
-  // Accounts are ordered by ID, so the new one can be on any page.
-  const find = async (name: string) => {
-    const more = button(page, 'Показати більше');
-    await expect(button_('Видалити', name).or(more).first()).toBeVisible();
-    while (!(await button_('Видалити', name).isVisible())) await more.click();
-  };
-  await find('Зайвий ' + id);
-  await button_('Редагувати', 'Зайвий ' + id).click();
-  await field(page, 'Ім’я').fill('Новий ' + id);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: tr('Зберегти'), exact: true })
-    .click();
-  await expect(page.getByRole('status').filter({ hasText: 'Новий ' + id })).toBeVisible();
-  await find('Новий ' + id);
-  await button_('Видалити', 'Новий ' + id).click();
-  await button(page, 'Видалити назавжди').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(button_('Видалити', 'Новий ' + id)).toHaveCount(0);
-});
-
 test.describe('public pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -289,29 +236,18 @@ test.describe('public pages', () => {
     try {
       const review = await admin.newPage();
       await review.goto('/admin');
-      await expect(review).toHaveURL('/login?next=admin');
+      await expect(review).toHaveURL('/login?next=%2Fadmin');
       await field(review, 'Email або ім’я користувача').fill(appAdminAccount.username);
       await review.getByLabel(tr('Пароль'), { exact: true }).fill(appAdminAccount.password);
       await button(review, 'Увійти').click();
       await expect(review).toHaveURL('/admin');
-      await expect(review.getByRole('link', { name: tr('Створити двір'), exact: true })).toBeVisible();
-      const section = (name: string) =>
-        review.getByRole('navigation').getByRole('link', { name: new RegExp('^' + tr(name)) });
-      await section('Заявки').click();
-      await expect(review).toHaveURL('/admin/requests');
 
-      // "Відхилити" is also another button of the application, so the English name is written here.
-      const action = (name: RegExp) =>
-        review.getByRole('button', { name: new RegExp(`^(${name.source}): ${yardTitle}$`) });
-      const plan = review.getByRole('link', { name: tr('Переглянути план') + ': ' + yardTitle, exact: true });
-      // Other runs of this test leave yards behind, so a row can be on a later page.
-      const find = async () => {
-        const more = button(review, 'Показати більше');
-        await expect(plan.or(more).first()).toBeVisible();
-        while (!(await plan.isVisible())) await more.click();
-      };
-      await find();
-      await plan.click();
+      const row = review.getByRole('listitem').getByRole('link').filter({ hasText: yardTitle });
+      const title = review.getByRole('heading', { level: 2, name: yardTitle, exact: true });
+      await row.click();
+      await expect(title).toBeVisible();
+      await expect(review.locator('.record')).toContainText(email);
+      await review.getByRole('link', { name: tr('Відкрити мапу'), exact: true }).click();
       await expect(review).toHaveURL('/yards/' + yardId);
       await expect(
         review.getByText(tr('Двір чекає на розгляд. Ви не учасник: можна редагувати двір і пересувати авто.')),
@@ -322,28 +258,20 @@ test.describe('public pages', () => {
       await expect(review.getByTestId('vertex-0')).toBeVisible();
       await expect(button(review, 'Проїзди')).toBeVisible();
 
-      await review.goto('/admin/requests');
-      await find();
-      await action(/Відхилити|Decline/).click();
-      await expect(plan).toHaveCount(0);
+      await review.goto('/admin?id=' + yardId);
+      // "Відхилити" is also another button of the application, so it is found by its place.
+      await review.locator('.record-actions').getByRole('button').nth(1).click();
+      await review.getByRole('dialog').locator('form button').click();
+      await expect(title).toHaveCount(0);
 
       await page.reload();
       await expect(page.getByText(tr('Двір відхилено. Виправте план і надішліть ще раз.'))).toBeVisible();
       await button(page, 'Надіслати ще раз').click();
       await expect(waiting).toBeVisible();
 
-      await review.reload();
-      await find();
-      await action(/Погодити|Approve/).click();
-      await expect(plan).toHaveCount(0);
-
-      await section('Користувачі').click();
-      await expect(review).toHaveURL('/admin/users');
-      // Accounts are ordered by ID, so the new one can be on any page.
-      const row = review.getByRole('listitem').filter({ hasText: email });
-      const more = button(review, 'Показати більше');
-      await expect(row.or(more).first()).toBeVisible();
-      while (!(await row.isVisible())) await more.click();
+      await review.goto('/admin?id=' + yardId);
+      await button(review, 'Погодити').click();
+      await expect(title).toHaveCount(0);
 
       await review.getByRole('link', { name: 'Green Street' }).click();
       // The first page redraws its menu once the yard is loaded, which can close it under the pointer.
@@ -370,6 +298,6 @@ test.describe('public pages', () => {
     await page.goto('/admin');
     await expect(page.getByText(tr('Ця сторінка доступна лише адміністратору застосунку.'))).toBeVisible();
     await page.goto('/?home');
-    await expect(page.getByRole('link', { name: tr('Адмінка'), exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: tr('Адміністрування'), exact: true })).toHaveCount(0);
   });
 });

@@ -1,5 +1,5 @@
-import { AdminYards } from '../../../editor/AdminYards';
+import { AllYards } from '../../../admin/AllYards';
 
 export default function Page() {
-  return <AdminYards />;
+  return <AllYards />;
 }

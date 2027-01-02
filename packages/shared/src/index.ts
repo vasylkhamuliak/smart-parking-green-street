@@ -1,5 +1,5 @@
 /** HTTP contract between apps/web and apps/api. All routes start with /api. */
-import type { Issue, YardDocument, YardScene } from '@spgs/yard';
+import type { Issue, YardDocument, YardScene, YardSketch } from '@spgs/yard';
 
 /** A yard summary returned in a page from GET /yards. */
 export interface YardListItem {
@@ -26,6 +26,8 @@ export interface StoredYard {
   id: string;
   role: YardRole;
   review: ReviewState;
+  /** Why the yard was rejected, for its administrator. */
+  reviewNote: string | null;
   place: Place;
   /** true for an application administrator who is not a member: everything is readable, nothing can change. */
   viewer: boolean;
@@ -121,38 +123,90 @@ export interface Account {
   appAdmin: boolean;
 }
 
-/** An item of GET /admin/yards and the answer of PUT /admin/yards/:id. */
-export interface YardReview extends Place {
+/** A person as the administrators of a yard see them. */
+export interface Person {
+  id: string;
+  name: string;
+  username: string;
+}
+
+/** An item of GET /admin/yards, and the answer of every change of one yard there. */
+export interface AdminYard extends Place {
   id: string;
   name: string;
   status: ReviewState;
+  note: string | null;
   members: number;
+  /** Empty when nobody is left to administer the yard. */
+  admins: Person[];
   /** null when the account that created the yard is gone. */
-  creator: { name: string; username: string } | null;
+  creator: Person | null;
   requestedAt: string | null;
+  decidedAt: string | null;
+  /** null for a yard without a plan, or with a very large one. */
+  sketch: YardSketch | null;
+}
+
+export type YardFilter = ReviewState | 'ALL' | 'NO_ADMIN';
+
+export interface AdminYardPage {
+  items: AdminYard[];
+  /** The id to continue after. After a change continue after the last item that is still shown. */
+  nextAfter: string | null;
+  /** How many yards match the filter and the search. */
+  total: number;
+}
+
+/**
+ * PUT /admin/yards/:id. PENDING takes a decision back. A note goes only with a rejection. `from` and `decidedAt` are
+ * what the administrator saw: 404 when somebody else decided meanwhile.
+ */
+export interface YardDecision {
+  status: ReviewState;
+  note: string | null;
+  from: ReviewState;
   decidedAt: string | null;
 }
 
-export interface YardReviewPage {
-  items: YardReview[];
-  nextAfter: string | null;
-  /** All waiting yards, whatever status the page lists. */
-  pending: number;
-}
+/** POST /admin/yards/:id/admins. A person in sight goes by id, because a sign-in name can pass to somebody else. */
+export type Appointment = { userId: string } | { username: string };
 
-/** GET /admin/summary. The first three count yards. */
+/** GET /admin/summary. */
 export interface AdminSummary {
   pending: number;
-  approved: number;
-  rejected: number;
+  yards: number;
+  withoutAdmin: number;
   accounts: number;
 }
 
-/** GET /admin/users. */
+/** An item of GET /admin/users, with the stored email, which a sign-in name need not be. */
+export interface AdminUser extends Account {
+  email: string | null;
+  cars: number;
+  yards: {
+    id: string;
+    name: string;
+    address: string | null;
+    role: YardRole;
+    /** Without this account the yard has no administrator. */
+    onlyAdmin: boolean;
+  }[];
+}
+
 export interface AdminUserPage {
-  /** With the stored email, which a sign-in name need not be. */
-  items: (Account & { email: string | null })[];
+  items: AdminUser[];
   nextAfter: string | null;
+  total: number;
+}
+
+/** POST /admin/users/:id/password. Shown once and stored only as a hash. */
+export interface NewPassword {
+  password: string;
+}
+
+/** GET /yards/:id/members, for its administrators. */
+export interface YardMembers {
+  items: (Person & { role: YardRole })[];
 }
 
 export interface YardPage {

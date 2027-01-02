@@ -206,6 +206,7 @@ export function demoSource(t: Text): ParkingSource {
         document,
         role: 'ADMIN',
         review: 'APPROVED',
+        reviewNote: null,
         place: { address: null, point: null },
         viewer: false,
         createdAt: at,

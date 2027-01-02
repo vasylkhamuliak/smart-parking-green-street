@@ -301,7 +301,15 @@ export function Editor({ source, busy, changed, open, reload, cancelNew, account
         </div>
       )}
       {review && !!revision && !guest && (
-        <ReviewNote key={state.id + review} yardId={state.id} review={review} viewer={!!source.stored?.viewer} />
+        <ReviewNote
+          key={state.id + review}
+          yardId={state.id}
+          review={review}
+          reason={source.stored?.reviewNote ?? null}
+          viewer={!!source.stored?.viewer}
+          // A yard that was just created belongs to who created it.
+          manages={source.stored?.role !== 'RESIDENT'}
+        />
       )}
       <div className="work" inert={busy}>
         <EditorStage doc={doc} scene={guest ? demoScene : (look.draft ?? look.scene)}>

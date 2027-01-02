@@ -88,12 +88,13 @@ export function PlaceFields({ value, change }: { value: PlaceText; change: (next
 }
 
 /** Where a saved yard is, changed by its administrator apart from the plan. */
-export function PlaceDialog({ yardId, close }: { yardId: string; close: () => void }) {
+export function PlaceDialog({ yardId, close, saved }: { yardId: string; close: () => void; saved?: () => void }) {
   const t = useTranslations('place');
   const app = useTranslations('app');
   const access = useTranslations('access');
   const locale = useLocale();
   const [value, change] = useState<PlaceText | null>(null);
+  const [stored, setStored] = useState<PlaceText | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const url = 'yards/' + encodeURIComponent(yardId);
@@ -102,7 +103,10 @@ export function PlaceDialog({ yardId, close }: { yardId: string; close: () => vo
     const abort = new AbortController();
     fetch('/api/' + url, { cache: 'no-store', signal: abort.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((yard: StoredYard) => change(toText(yard.place)))
+      .then((yard: StoredYard) => {
+        change(toText(yard.place));
+        setStored(toText(yard.place));
+      })
       .catch(() => {
         if (!abort.signal.aborted) setError(access('internal'));
       });
@@ -119,6 +123,7 @@ export function PlaceDialog({ yardId, close }: { yardId: string; close: () => vo
     setError('');
     try {
       await post(url + '/place', place, 'PUT');
+      saved?.();
       close();
     } catch (error) {
       setError(access(failure(error)));
@@ -126,8 +131,10 @@ export function PlaceDialog({ yardId, close }: { yardId: string; close: () => vo
     }
   }
 
+  const keys = ['address', 'lat', 'lng'] as const;
+  const dirty = !!value && !!stored && keys.some((key) => value[key] !== stored[key]);
   return (
-    <Dialog title={t('title')} close={close}>
+    <Dialog title={t('title')} close={close} dirty={dirty}>
       {value ? (
         <form onSubmit={(event) => void save(event)}>
           <p>{t('privacy')}</p>
