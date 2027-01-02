@@ -207,11 +207,12 @@ At 860 px and below the record is a page of its own over the list, with Back abo
 - On a phone the plan stands first, and a decision stays at the bottom edge while the record scrolls.
 - The last action is told in a strip above the record, with Undo when it can be taken back. A failure stays by its button.
 
-[Dialogs](apps/web/src/editor/Dialogs.tsx) are symmetrical. The title stands in the middle with Close in a column of its own,
-and short text is centered. Labels stay left above fields of full width. Actions have equal widths, 48 px height and fill
-the row, or stand one above another when a label is long. A dialog about one record names it on `--soft` with the detail
-that equal names do not share. A dialog with typed text asks before it closes. The page outside an open dialog is dimmed and
-blurred by 6 px. Deletion says what goes, and offers Keep first and an outlined button in `--error` second.
+[Dialogs](apps/web/src/editor/Dialogs.tsx) are symmetrical. The title stands in the middle. The Close icon ends at the right
+edge of the actions, by the first line of the title, and short text is centered. Labels stay left above fields of full width.
+Actions have equal widths, 48 px height and fill the row, or stand one above another when a label is long. A dialog about one
+record names it on `--soft` with the detail that equal names do not share. A dialog with typed text asks before it closes.
+The page outside an open dialog is dimmed and blurred by 6 px. Deletion says what goes, and offers Keep first and an outlined
+button in `--error` second.
 
 Buttons have a weight of 600. One is filled with the accent, the others have an `--edge` outline, and deletion has an `--error` one.
 On phones the actions of a page fill its width. An empty page is centered. A form of a person puts name and email side by side.

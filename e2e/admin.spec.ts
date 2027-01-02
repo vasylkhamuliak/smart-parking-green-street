@@ -275,7 +275,7 @@ test('a typed email survives leaving, and a late answer changes only its own acc
     if (route.request().method() === 'PUT') await held;
     await route.continue();
   });
-  await page.locator('.record form button').first().click();
+  await page.locator('.record form button.primary').click();
   await leave();
   await button(page, 'Відкинути зміни').click();
   if (isMobile) await rows(page).nth(1).click();
@@ -300,7 +300,7 @@ test('an account keeps an email, and a taken one is explained @phone', async ({
   await Promise.all([someone.context.close(), other.context.close()]);
   const user = await find(page, someone.email);
   await page.goto('/admin/users?id=' + user.id);
-  const save = page.locator('.record form button').first();
+  const save = page.locator('.record form button.primary');
   await field(page, 'Email').fill('');
   await save.click();
   await expect(field(page, 'Email')).toBeFocused();

@@ -103,13 +103,16 @@ test('the own yard shows its free spaces and the own car, and is left from the c
   // A dialog is symmetrical: the title in the middle, and actions of one size from edge to edge.
   const box = async (selector: string, nth = 0) => (await dialog.locator(selector).nth(nth).boundingBox())!;
   const middle = ({ x, width }: { x: number; width: number }) => x + width / 2;
-  const [body, title, stay, leave] = [
+  const [cross, body, title, stay, leave] = [
+    await box('.dialog-head svg path'),
     await box('.dialog-body'),
     await box('h2'),
     await box('.actions button'),
     await box('.actions button', 1),
   ];
   expect(Math.abs(middle(title) - middle(body))).toBeLessThan(1);
+  expect(Math.abs(cross.x + cross.width - leave.x - leave.width)).toBeLessThan(1);
+  expect(Math.abs(cross.y + cross.height / 2 - title.y - title.height / 2)).toBeLessThan(1);
   expect(Math.abs(stay.width - leave.width)).toBeLessThan(1);
   expect(Math.abs(stay.height - leave.height)).toBeLessThan(1);
   expect(Math.abs(stay.x - body.x - (body.x + body.width - leave.x - leave.width))).toBeLessThan(1);

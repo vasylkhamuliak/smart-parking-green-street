@@ -812,8 +812,8 @@ dialog::backdrop {
 /* A dialog is symmetrical: the title in the middle with Close in a column of its own, and actions of equal width. */
 .dialog-head {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
+  grid-template-columns: 31px minmax(0, 1fr) 31px;
+  align-items: start;
 }
 .dialog-head h2 {
   grid-column: 2;
@@ -821,10 +821,16 @@ dialog::backdrop {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* The target of 44 px is larger than its 18 px icon. The icon ends where the buttons below end, by the first line. */
 .dialog-head button {
-  color: var(--muted);
   width: 44px;
   min-height: 44px;
+  margin-block: -8px;
+  color: var(--ink);
+}
+/* Lucide leaves a quarter of its box empty beside the cross. */
+.dialog-head svg {
+  transform: translateX(4.5px);
 }
 .dialog-body p {
   justify-content: center;

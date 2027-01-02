@@ -30,7 +30,12 @@ export function Dialog({
   useLayoutEffect(() => {
     const el = node.current!;
     el.showModal();
-    (el.querySelector<HTMLElement>('input, textarea') ?? el.querySelector<HTMLElement>('button'))?.focus();
+    // A question starts at its first answer, which changes nothing.
+    const start = ['input, textarea', '.actions > :first-child', 'button'];
+    start
+      .map((selector) => el.querySelector<HTMLElement>(selector))
+      .find(Boolean)
+      ?.focus();
     return () => el.close();
   }, []);
   const leave = () => {
